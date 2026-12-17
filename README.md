@@ -1,1 +1,52 @@
-# parallax-hud-gta
+# ParallaxHUD
+
+A GTA 6-style user interface for the classic 3D-era GTA games — starting with **GTA San Andreas**.
+
+> **Status:** early development. There is nothing to install yet.
+
+## What it is
+
+ParallaxHUD replaces the game's interface with a single design system:
+
+- **HUD** — health, armor, compass, wanted level, money and vehicle name, shown when they matter and hidden when they don't.
+- **Minimap** — redesigned in the same style.
+- **Pause menu** — a side panel over a blurred frame of the game.
+- **Map** — a 3D scene that tilts from 2D to 2.5D and 3D as you zoom in, with fog of war, custom markers and route planning.
+- **Regional palettes** — the interface colors shift between Los Santos, San Fierro, Las Venturas and the countryside.
+
+San Andreas comes first; Vice City and GTA III follow.
+
+## Principles
+
+- GTA 6 inspires the layout and behavior. Icons, fonts and colors are original — no GTA 6 assets are used.
+- No game files are redistributed. The 3D map is built on the player's PC from their own copy of the game.
+- Single-player only.
+
+## Building
+
+### Requirements
+
+- Windows with Visual Studio 2026 and the **Desktop development with C++** workload (MSVC v145)
+- [plugin-sdk](https://github.com/DK22Pac/plugin-sdk), with the San Andreas library built
+- GTA San Andreas 1.0 US for testing, with an ASI loader
+
+### Environment variables
+
+| Variable | Points to |
+|---|---|
+| `PLUGIN_SDK_DIR` | the plugin-sdk folder |
+| `GTA_SA_DIR` | the game folder used for testing |
+
+### Steps
+
+1. Set up plugin-sdk with its `installer-launcher.exe` and build the `Plugin_SA` project.
+2. Open `src/ParallaxHUD.slnx` and select the **Debug | GTA-SA** configuration.
+3. Build. The ASI is copied to `%GTA_SA_DIR%\scripts`; **F5** starts the game with the debugger attached.
+
+## License
+
+[MIT](LICENSE). plugin-sdk is licensed under zlib.
+
+## Disclaimer
+
+Grand Theft Auto and GTA are trademarks of Take-Two Interactive Software. This project is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
