@@ -53,6 +53,10 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 [MIT](LICENSE). plugin-sdk is licensed under zlib.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Disclaimer
 
 Grand Theft Auto and GTA are trademarks of Take-Two Interactive Software. This project is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
