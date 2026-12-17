@@ -1,0 +1,19 @@
+# Normalize line endings in the repository; see .editorconfig.
+* text=auto eol=lf
+
+# Visual Studio and Windows scripts keep CRLF.
+*.sln              text eol=crlf
+*.slnx             text eol=crlf
+*.vcxproj          text eol=crlf
+*.vcxproj.filters  text eol=crlf
+*.props            text eol=crlf
+*.bat              text eol=crlf
+*.cmd              text eol=crlf
+
+# Binary assets.
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.ttf  binary
+*.otf  binary
+*.dds  binary
