@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio cache and per-user settings
+.vs/
+*.user
+
+# Debug symbols and incremental build files
+*.pdb
+*.ilk
+*.idb
+*.ipch
