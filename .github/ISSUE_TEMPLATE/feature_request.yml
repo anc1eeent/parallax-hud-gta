@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an idea or an improvement.
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or inconvenient? Describe the situation in the game.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? References and sketches are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it, or mods that already do something similar.
+
+  - type: checkboxes
+    id: games
+    attributes:
+      label: Games
+      description: Which games would this apply to?
+      options:
+        - label: GTA San Andreas
+        - label: GTA Vice City
+        - label: GTA III
