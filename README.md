@@ -43,6 +43,10 @@ San Andreas comes first; Vice City and GTA III follow.
 2. Open `src/ParallaxHUD.slnx` and select the **Debug | GTA-SA** configuration.
 3. Build. The ASI is copied to `%GTA_SA_DIR%\scripts`; **F5** starts the game with the debugger attached.
 
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## License
 
 [MIT](LICENSE). plugin-sdk is licensed under zlib.
