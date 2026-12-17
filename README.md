@@ -1,4 +1,6 @@
-# ParallaxHUD
+<h1 align="center">
+  <img src="docs/images/logo.png" alt="ParallaxHUD" width="600">
+</h1>
 
 A GTA 6-style user interface for the classic 3D-era GTA games — starting with **GTA San Andreas**.
 
