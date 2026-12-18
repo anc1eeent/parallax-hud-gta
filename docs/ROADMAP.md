@@ -58,10 +58,10 @@ Goal: an empty but well-structured mod that builds in CI and writes a log.
 - [x] MIT license.
 - [x] README.
 - [x] Roadmap in `docs/`.
-- [ ] `.editorconfig`: final newline, LF, indentation.
-- [ ] Pull request and issue templates.
-- [ ] `CONTRIBUTING.md`: workflow, branch names, Conventional Commits.
-- [ ] Folder structure: `src/core`, `src/games/sa`, `tools/`, `assets/` (own assets only), `docs/`, `tests/`.
+- [x] `.editorconfig`: final newline, LF, indentation.
+- [x] Pull request and issue templates.
+- [x] `CONTRIBUTING.md`: workflow, branch names, Conventional Commits.
+- [x] Folder structure: `src/core`, `src/games/sa`, `tools/`, `assets/` (own assets only), `docs/`, `tests/`.
 - [ ] [research] How plugin-sdk is pinned for builds (submodule vs. pinned clone).
 - [ ] [research] MSVC v145 (VS 2026) availability on GitHub Actions runners.
 - [ ] Third-party dependencies: Dear ImGui, GLM, nlohmann/json, FreeType, stb.

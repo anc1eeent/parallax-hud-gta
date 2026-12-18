@@ -1,0 +1,12 @@
+﻿<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/games/">
+    <Project Path="src/games/sa/ParallaxHUD.SA.vcxproj" Id="9b7e5c01-0734-d5f6-9028-cfcdfcdccbfa">
+      <Platform Solution="*|x86" Project="Win32" />
+    </Project>
+  </Folder>
+</Solution>

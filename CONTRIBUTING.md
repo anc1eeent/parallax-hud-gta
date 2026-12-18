@@ -56,6 +56,18 @@ The template asks for:
 - **Testing**: how it was verified. For visual changes, add screenshots.
 - `Closes #N`: links the issue so it closes on merge.
 
+## Repository layout
+
+```
+ParallaxHUD.slnx          Visual Studio solution
+Directory.Build.props     build settings shared by all projects
+src/
+  games/sa/               San Andreas plugin (ParallaxHUD.SA.asi)
+docs/                     roadmap and documentation
+```
+
+More folders appear as the [roadmap](docs/ROADMAP.md) progresses: `src/core` for game-independent code, `src/games/vc` and `src/games/iii`, `tools/` for the map baker, `assets/` for the project's own assets, and `tests/`. Build output goes to `bin/` and `obj/` in the repository root.
+
 ## Code style
 
 - [`.editorconfig`](.editorconfig) sets encoding, line endings and indentation. Visual Studio supports it out of the box; VS Code needs the *EditorConfig for VS Code* extension.
