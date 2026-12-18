@@ -16,5 +16,9 @@ indent_size = 2
 [*.{sln,slnx,vcxproj,vcxproj.filters,props}]
 end_of_line = crlf
 
+# Visual Studio writes its solution and project files with a BOM.
+[*.{sln,slnx,vcxproj,vcxproj.filters}]
+charset = utf-8-bom
+
 [*.{bat,cmd}]
 end_of_line = crlf

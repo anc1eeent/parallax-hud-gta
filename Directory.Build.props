@@ -1,0 +1,8 @@
+<Project>
+  <!-- Shared settings for every project in the repository. Project-specific settings live in each .vcxproj. -->
+  <PropertyGroup>
+    <ParallaxRoot>$(MSBuildThisFileDirectory)</ParallaxRoot>
+    <OutDir>$(ParallaxRoot)bin\$(Configuration)\</OutDir>
+    <IntDir>$(ParallaxRoot)obj\$(MSBuildProjectName)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+</Project>

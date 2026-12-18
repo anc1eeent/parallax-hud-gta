@@ -41,9 +41,9 @@ San Andreas comes first; Vice City and GTA III follow.
 
 ### Steps
 
-1. Set up plugin-sdk with its `installer-launcher.exe` and build the `Plugin_SA` project.
-2. Open `src/ParallaxHUD.slnx` and select the **Debug | GTA-SA** configuration.
-3. Build. The ASI is copied to `%GTA_SA_DIR%\scripts`; **F5** starts the game with the debugger attached.
+1. Set up plugin-sdk with its `installer-launcher.exe`, open `plugin.slnx` and build the `Plugin_SA` project in both the **zDebug** and **Release** configurations. This produces `Plugin_d.lib` and `Plugin.lib` in `output\lib`.
+2. Open `ParallaxHUD.slnx` and select the **Debug | x86** configuration.
+3. Build. The ASI is written to `bin\Debug` and copied to `%GTA_SA_DIR%\scripts`; **F5** starts the game with the debugger attached.
 
 ## Roadmap
 
