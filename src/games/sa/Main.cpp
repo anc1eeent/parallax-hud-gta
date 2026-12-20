@@ -1,8 +1,13 @@
 // ParallaxHUD for GTA San Andreas: plugin entry point.
 
 #include <plugin.h>
-#include <CMessages.h>
-#include <CTimer.h>
+#include <GameVersion.h>
+
+#include "core/Log.h"
+#include "core/Version.h"
+#include "games/sa/Panorama.h"
+#include "games/sa/StartScreen.h"
+#include "games/sa/StartupLoad.h"
 
 namespace
 {
@@ -12,27 +17,26 @@ namespace
     public:
         ParallaxHUD()
         {
-#ifdef _DEBUG
-            // Debug builds confirm on screen that the plugin was loaded. The message is re-added
-            // every frame for the first seconds of play, so a fade-in or a cleared queue can't hide it.
-            plugin::Events::gameProcessEvent += []
+            parallax::log::Open("ParallaxHUD.log");
+            parallax::log::Info("ParallaxHUD {} ({} build)", parallax::kVersion, parallax::kBuildConfiguration);
+            parallax::log::Info("Game: {}", plugin::GetGameVersionName());
+
+            // The mod's hooks target the memory addresses of one specific executable. On any other
+            // executable they would overwrite unrelated code, so the mod stays inactive there.
+            // The supported versions come from the PLUGIN_SGV_* definitions in the project file.
+            if (!plugin::IsSupportedGameVersion())
             {
-                constexpr unsigned int kShowForMs = 8000;
-                static bool started = false;
-                static unsigned int startTime = 0;
+                parallax::log::Warning("This game version is not supported. ParallaxHUD requires GTA SA 1.0 US "
+                                       "and stays inactive. A downgrader can convert the game to 1.0 US.");
+                return;
+            }
 
-                if (!started)
-                {
-                    started = true;
-                    startTime = CTimer::m_snTimeInMilliseconds;
-                }
+            // Hooks and event handlers are installed from here on, only on a supported executable.
+            parallax::sa::panorama::Install();
+            parallax::sa::startup::Install();
+            parallax::sa::start_screen::Install();
 
-                if (CTimer::m_snTimeInMilliseconds - startTime < kShowForMs)
-                {
-                    CMessages::AddMessageJumpQ("ParallaxHUD loaded (Debug build)", 100, 0, false);
-                }
-            };
-#endif
+            parallax::log::Info("Started");
         }
     };
 

@@ -16,24 +16,30 @@ Thanks for your interest in the project. This document describes how changes get
 
 ## Workflow
 
+`main` is protected: nobody pushes to it directly. Every change arrives through a pull request and is merged with a **merge commit**, so each commit stays visible in the history of `main`.
+
+There are two kinds of branches:
+
+- **Feature branches** carry a larger piece of a version, such as the start menu. The branch collects several commits, usually one or more per issue, and one pull request closes all of its issues.
+- **Fix branches** carry a single small change: a bug fix, a typo, a dependency update. One branch, one issue, one pull request.
+
+Steps:
+
 1. Pick or open an issue for the change. Small fixes such as typos can go straight to a pull request.
 2. Fork the repository and create a branch from an up-to-date `main`.
-3. Open a pull request; the description template is filled in automatically.
-4. Pull requests are merged into `main` with **squash merge** only, so each pull request becomes one commit.
-
-`main` is protected: nobody pushes to it directly.
+3. Keep the commits clean before opening the pull request: every commit lands on `main`, so squash "fix typo" or "wip" commits into the commit they belong to.
+4. Open a pull request; the description template is filled in automatically.
 
 ### Branch names
 
-```
-<type>/<issue>-<short-name>
-```
-
-Examples: `feat/42-health-bar`, `fix/57-minimap-rotation`, `docs/13-contributing`.
+| Branch | Pattern | Examples |
+|---|---|---|
+| Feature | `feat/<feature>` | `feat/main-menu`, `feat/pause-menu` |
+| Fix | `<type>/<issue>-<short-name>` | `fix/57-minimap-rotation`, `docs/61-install-guide` |
 
 ### Commit messages and pull request titles
 
-Both follow [Conventional Commits](https://www.conventionalcommits.org/). The pull request title becomes the commit message on `main`, so it matters most.
+Both follow [Conventional Commits](https://www.conventionalcommits.org/). Every commit ends up on `main`, so each commit message has to follow the format. The pull request title becomes the message of the merge commit.
 
 | Type | Use for | Example |
 |---|---|---|
@@ -47,6 +53,8 @@ Both follow [Conventional Commits](https://www.conventionalcommits.org/). The pu
 
 Write the description in the imperative mood and lower case, without a trailing period: `fix: clamp blips to the minimap edge`, not `Fixed blips.`
 
+Add the issue number to the commit body, for example `Refs #22`. Each commit then shows up on its issue.
+
 ### Pull request description
 
 The template asks for:
@@ -54,7 +62,14 @@ The template asks for:
 - **Summary**: what the change does and why.
 - **Changes**: the main changes, as a list.
 - **Testing**: how it was verified. For visual changes, add screenshots.
-- `Closes #N`: links the issue so it closes on merge.
+- `Closes #N`: links the issue so it closes on merge. A feature branch lists one line per issue.
+
+## Versions and releases
+
+- Version numbers follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version (`0.1`, `0.2`) adds features, and a patch version (`0.1.1`) only fixes bugs.
+- Each version is a [milestone](https://github.com/anc1eeent/parallax-hud-gta/milestones). Its scope is described in the [roadmap](docs/ROADMAP.md).
+- A version is released when its milestone is closed: the release commit on `main` gets a tag such as `v0.1.0`, and a GitHub Release is published with a zip of a ready-to-use ModLoader folder.
+- Changes for every version are listed in `CHANGELOG.md`.
 
 ## Repository layout
 
