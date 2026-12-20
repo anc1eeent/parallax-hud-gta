@@ -25,13 +25,9 @@ namespace parallax::sa::panorama
         // while initialising a game, every frame, after loading a save, at interior entrances.
         constexpr std::uintptr_t kProcessScripts = 0x46A000;
 
-        // Prototype viewpoint: East Los Santos, looking at Downtown with Vinewood behind it.
-        const CVector kCameraPosition{1900.0f, -1700.0f, 75.0f};
-        const CVector kLookAt{1550.0f, -1320.0f, 60.0f};
-
-        // The hidden player waits high above what the camera shows. Collision, map objects, pedestrians
-        // and vehicles are loaded around the player, so the player has to be near the view.
-        const CVector kHiddenPlayerPosition{kLookAt.x, kLookAt.y, 300.0f};
+        // The hidden player waits high above Downtown Los Santos. Collision, map objects, pedestrians
+        // and vehicles are loaded around the player, so every shot has to stay near this point.
+        const CVector kHiddenPlayerPosition{1550.0f, -1320.0f, 300.0f};
 
         constexpr unsigned char kSceneHour = 19; // golden hour
         constexpr short kFadeToVisible = 1;      // CCamera::Fade direction: 0 fades to black, 1 back to the picture
@@ -58,6 +54,7 @@ namespace parallax::sa::panorama
 
         Story gStory = Story::Running;
         bool gActive = false;
+        Viewpoint gCurrentView;
 
         // Replaces the start of CTheScripts::Process. The hook moved the function's first instructions
         // into a "trampoline"; ccall() runs them and continues into the rest of the original function.
@@ -85,6 +82,9 @@ namespace parallax::sa::panorama
             }
         }
     }
+
+    // Prototype shot: East Los Santos, looking at Downtown with Vinewood behind it.
+    const Viewpoint kOpeningView{{1900.0f, -1700.0f, 75.0f}, {1550.0f, -1320.0f, 60.0f}};
 
     void Install()
     {
@@ -151,7 +151,7 @@ namespace parallax::sa::panorama
         {
             log::Warning("No player in the panorama world: the area around the view may not load");
         }
-        CStreaming::LoadScene(&kLookAt);
+        CStreaming::LoadScene(&kOpeningView.lookAt);
 
         CClock::SetGameClock(kSceneHour, 0, CClock::CurrentDay);
         CWeather::ForceWeatherNow(WEATHER_SUNNY_LA);
@@ -161,13 +161,36 @@ namespace parallax::sa::panorama
 
         // The same as SET_FIXED_CAMERA_POSITION and POINT_CAMERA_AT_POINT in the game's scripts.
         const CVector noOffset{0.0f, 0.0f, 0.0f};
-        TheCamera.SetCamPositionForFixedMode(&kCameraPosition, &noOffset);
-        TheCamera.TakeControlNoEntity(&kLookAt, SWITCHTYPE_JUMPCUT, 1);
+        TheCamera.SetCamPositionForFixedMode(&kOpeningView.position, &noOffset);
+        TheCamera.TakeControlNoEntity(&kOpeningView.lookAt, SWITCHTYPE_JUMPCUT, 1);
+        gCurrentView = kOpeningView;
 
         // Starting a game fades the screen to black; normally the story fades it back in.
         TheCamera.Fade(1.0f, kFadeToVisible);
 
         log::Info("Panorama started ({})", player ? "player hidden" : "no player");
+    }
+
+    void FlyTo(const Viewpoint& view, float durationMs)
+    {
+        if (!gActive)
+        {
+            return;
+        }
+
+        // The same as the script commands CAMERA_SET_VECTOR_MOVE and CAMERA_SET_VECTOR_TRACK:
+        // the camera position and the point it looks at both move from the current shot to the new one.
+        // Both functions take the destination first. "Persist" keeps the camera there once it arrives.
+        CVector fromPosition = gCurrentView.position;
+        CVector fromLookAt = gCurrentView.lookAt;
+        CVector toPosition = view.position;
+        CVector toLookAt = view.lookAt;
+        TheCamera.m_bCameraPersistPosition = true;
+        TheCamera.m_bCameraPersistTrack = true;
+        TheCamera.VectorMoveLinear(&toPosition, &fromPosition, durationMs, true);
+        TheCamera.VectorTrackLinear(&toLookAt, &fromLookAt, durationMs, true);
+
+        gCurrentView = view;
     }
 
     bool IsActive()

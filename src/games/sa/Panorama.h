@@ -4,8 +4,20 @@
 
 #pragma once
 
+#include <CVector.h>
+
 namespace parallax::sa::panorama
 {
+    // A camera shot: where the camera is and what it looks at.
+    struct Viewpoint
+    {
+        CVector position;
+        CVector lookAt;
+    };
+
+    // The shot the panorama opens with.
+    extern const Viewpoint kOpeningView;
+
     // Installs the hook that can hold the story scripts. Call once, after the game version check.
     void Install();
 
@@ -15,6 +27,9 @@ namespace parallax::sa::panorama
 
     // Call on the first frame after the world has loaded: hides the player, sets the scene, takes the camera.
     void OnWorldReady();
+
+    // Flies the camera from the current shot to another one, easing in and out.
+    void FlyTo(const Viewpoint& view, float durationMs);
 
     bool IsActive();
 }
