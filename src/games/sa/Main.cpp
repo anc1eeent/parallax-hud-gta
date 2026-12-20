@@ -1,6 +1,7 @@
 // ParallaxHUD for GTA San Andreas: plugin entry point.
 
 #include <plugin.h>
+#include <GameVersion.h>
 
 #include "core/Log.h"
 #include "core/Version.h"
@@ -15,7 +16,20 @@ namespace
         {
             parallax::log::Open("ParallaxHUD.log");
             parallax::log::Info("ParallaxHUD {} ({} build)", parallax::kVersion, parallax::kBuildConfiguration);
-            parallax::log::Info("Game: GTA San Andreas");
+            parallax::log::Info("Game: {}", plugin::GetGameVersionName());
+
+            // The mod's hooks target the memory addresses of one specific executable. On any other
+            // executable they would overwrite unrelated code, so the mod stays inactive there.
+            // The supported versions come from the PLUGIN_SGV_* definitions in the project file.
+            if (!plugin::IsSupportedGameVersion())
+            {
+                parallax::log::Warning("This game version is not supported. ParallaxHUD requires GTA SA 1.0 US "
+                                       "and stays inactive. A downgrader can convert the game to 1.0 US.");
+                return;
+            }
+
+            // Hooks and event handlers are installed from here on, only on a supported executable.
+            parallax::log::Info("Started");
         }
     };
 
