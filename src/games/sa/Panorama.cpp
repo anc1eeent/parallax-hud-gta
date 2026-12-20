@@ -12,6 +12,7 @@
 #include <CWorld.h>
 #include <common.h>
 
+#include <chrono>
 #include <cstdint>
 
 #include "core/Log.h"
@@ -69,10 +70,15 @@ namespace parallax::sa::panorama
                 return;
 
             case Story::AllowOneTick:
+            {
                 gStory = Story::OnHold;
+                const auto started = std::chrono::steady_clock::now();
                 ProcessScriptsHook().ccall<void>();
-                log::Info("Story: first step done, now on hold");
+                const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - started);
+                log::Info("Story: first step took {} ms, now on hold", took.count());
                 return;
+            }
 
             case Story::OnHold:
                 return;
@@ -100,6 +106,15 @@ namespace parallax::sa::panorama
                 gStory = Story::Running;
                 gActive = false;
                 log::Info("Game restarting: story released, panorama ended");
+            }
+        };
+
+        // Hide help boxes, such as the respect notice the new game posts at the start.
+        plugin::Events::gameProcessEvent += []
+        {
+            if (gActive && CHud::m_pHelpMessage[0] != '\0')
+            {
+                CHud::SetHelpMessage(nullptr, true, false, false);
             }
         };
     }
