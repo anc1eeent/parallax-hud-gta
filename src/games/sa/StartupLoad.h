@@ -1,4 +1,5 @@
-// Loads the most recent save at startup, so the start screen can show the live world behind it.
+// At startup, starts the panorama world instead of waiting in the stock start menu,
+// and finds the save that Continue will load.
 
 #pragma once
 

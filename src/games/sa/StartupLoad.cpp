@@ -11,6 +11,7 @@
 #include <system_error>
 
 #include "core/Log.h"
+#include "games/sa/Panorama.h"
 
 namespace parallax::sa::startup
 {
@@ -66,7 +67,7 @@ namespace parallax::sa::startup
         }
 
         // Runs on the first frame of the stock start menu.
-        void RequestLoad()
+        void RequestPanoramaWorld()
         {
             // Holding Ctrl at startup keeps the stock start menu, for testing and as an escape hatch.
             if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
@@ -75,19 +76,27 @@ namespace parallax::sa::startup
                 return;
             }
 
-            const std::optional<int> slot = FindMostRecentSaveSlot();
-            if (!slot)
+            // Continue will load this save. The panorama itself doesn't need one.
+            if (const std::optional<int> slot = FindMostRecentSaveSlot())
             {
-                log::Info("No save found: showing the stock start menu");
+                log::Info("Most recent save: slot {}", *slot);
+            }
+            else
+            {
+                log::Info("No save found");
+            }
+
+            if (!panorama::PrepareWorld())
+            {
+                log::Warning("The panorama is unavailable: showing the stock start menu");
                 return;
             }
 
-            log::Info("Loading the most recent save: slot {}", *slot);
+            log::Info("Starting the panorama world: a new game with the story on hold");
 
-            // The same state the stock menu reaches after Load Game -> slot -> Yes. On the next
-            // frames the game's own CMenuManager::ProcessFileActions validates the slot and starts loading.
-            FrontEndMenuManager.m_nSelectedSaveGame = static_cast<char>(*slot - 1);
-            FrontEndMenuManager.m_nCurrentMenuPage = static_cast<char>(MENUPAGE_LOAD_FIRST_SAVE);
+            // What the stock menu does for New Game: the game leaves the menu and loads a new world.
+            CGame::bMissionPackGame = false;
+            FrontEndMenuManager.DoSettingsBeforeStartingAGame();
 
             gLoadRequested = true;
             gLoadRequestedAt = Clock::now();
@@ -102,7 +111,7 @@ namespace parallax::sa::startup
             if (!handled && gGameState == kGameStateFrontEndIdle)
             {
                 handled = true;
-                RequestLoad();
+                RequestPanoramaWorld();
             }
         };
 
@@ -113,7 +122,8 @@ namespace parallax::sa::startup
             {
                 reported = true;
                 const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - gLoadRequestedAt);
-                log::Info("Save loaded in {} ms", elapsed.count());
+                log::Info("World ready in {} ms", elapsed.count());
+                panorama::OnWorldReady();
             }
         };
     }

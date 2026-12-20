@@ -5,6 +5,7 @@
 
 #include "core/Log.h"
 #include "core/Version.h"
+#include "games/sa/Panorama.h"
 #include "games/sa/StartupLoad.h"
 
 namespace
@@ -30,6 +31,7 @@ namespace
             }
 
             // Hooks and event handlers are installed from here on, only on a supported executable.
+            parallax::sa::panorama::Install();
             parallax::sa::startup::Install();
 
             parallax::log::Info("Started");
