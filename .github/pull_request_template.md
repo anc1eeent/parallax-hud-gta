@@ -15,4 +15,6 @@
 - [ ] The PR title follows Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:` ...).
 - [ ] Code changes were tested in GTA San Andreas 1.0 US.
 
+<!-- One line per issue this pull request closes. -->
+
 Closes #
