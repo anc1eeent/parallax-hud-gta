@@ -78,7 +78,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
-      <PreprocessorDefinitions>DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>DEBUG;PARALLAX_DEV_ASSETS=R"($(ParallaxRoot)assets)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
@@ -117,6 +117,9 @@
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Panorama.cpp" />
     <ClCompile Include="RenderTest.cpp" />
+    <ClCompile Include="SaveInfo.cpp" />
+    <ClCompile Include="Scenes.cpp" />
+    <ClCompile Include="SceneTools.cpp" />
     <ClCompile Include="StartScreen.cpp" />
     <ClCompile Include="StartupLoad.cpp" />
   </ItemGroup>
@@ -133,6 +136,9 @@
     <ClInclude Include="GameStart.h" />
     <ClInclude Include="Panorama.h" />
     <ClInclude Include="RenderTest.h" />
+    <ClInclude Include="SaveInfo.h" />
+    <ClInclude Include="Scenes.h" />
+    <ClInclude Include="SceneTools.h" />
     <ClInclude Include="StartScreen.h" />
     <ClInclude Include="StartupLoad.h" />
   </ItemGroup>

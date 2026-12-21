@@ -15,6 +15,7 @@
 
 #include "core/Log.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/SaveInfo.h"
 
 namespace parallax::sa::startup
 {
@@ -40,6 +41,7 @@ namespace parallax::sa::startup
 
         Decision gDecision = Decision::Pending;
         std::optional<int> gMostRecentSlot;
+        std::optional<save::Info> gMostRecentSave;
         bool gLoadRequested = false;
         bool gHoldTitleScreen = false;
         Clock::time_point gLoadRequestedAt;
@@ -99,17 +101,20 @@ namespace parallax::sa::startup
             return directory;
         }
 
-        // Returns the slot (1-8) whose save file was written last, or nothing if there are no saves.
-        std::optional<int> FindMostRecentSaveSlot()
+        std::filesystem::path SaveFile(const std::filesystem::path& directory, int slot)
         {
-            const std::filesystem::path directory = UserFilesDirectory();
+            return directory / std::format("GTASAsf{}.b", slot);
+        }
 
+        // Returns the slot (1-8) whose save file was written last, or nothing if there are no saves.
+        std::optional<int> FindMostRecentSaveSlot(const std::filesystem::path& directory)
+        {
             std::optional<int> newestSlot;
             std::filesystem::file_time_type newestTime;
             for (int slot = 1; slot <= kSaveSlotCount; ++slot)
             {
                 std::error_code error;
-                const auto time = std::filesystem::last_write_time(directory / std::format("GTASAsf{}.b", slot), error);
+                const auto time = std::filesystem::last_write_time(SaveFile(directory, slot), error);
                 if (error)
                 {
                     continue; // The slot is empty.
@@ -157,11 +162,23 @@ namespace parallax::sa::startup
                 return gDecision = Decision::StockMenu;
             }
 
-            // Continue will load this save. The panorama itself doesn't need one.
-            gMostRecentSlot = FindMostRecentSaveSlot();
+            // Continue will load this save, and the panorama follows its town, time and weather.
+            // The panorama itself doesn't need a save.
+            const std::filesystem::path directory = UserFilesDirectory();
+            gMostRecentSlot = FindMostRecentSaveSlot(directory);
             if (gMostRecentSlot)
             {
-                log::Info("Most recent save: slot {}", *gMostRecentSlot);
+                gMostRecentSave = save::Read(SaveFile(directory, *gMostRecentSlot));
+                if (gMostRecentSave)
+                {
+                    log::Info("Most recent save: slot {}, \"{}\", {:02}:{:02}, weather {}{}", *gMostRecentSlot,
+                              gMostRecentSave->name, gMostRecentSave->hour, gMostRecentSave->minute,
+                              gMostRecentSave->weather, gMostRecentSave->inInterior ? ", indoors" : "");
+                }
+                else
+                {
+                    log::Info("Most recent save: slot {} (its details could not be read)", *gMostRecentSlot);
+                }
             }
             else
             {
@@ -259,5 +276,10 @@ namespace parallax::sa::startup
     std::optional<int> MostRecentSaveSlot()
     {
         return gMostRecentSlot;
+    }
+
+    const std::optional<save::Info>& MostRecentSave()
+    {
+        return gMostRecentSave;
     }
 }

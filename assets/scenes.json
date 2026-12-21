@@ -1,0 +1,59 @@
+{
+  "scenes": [
+    {
+      "id": "ls-downtown-golden-hour",
+      "city": "ls",
+      "player": [1550, -1320, 300],
+      "hours": [17, 20],
+      "weather": ["sunny_la", "extrasunny_smog_la"],
+      "views": {
+        "main": { "position": [1900, -1700, 75], "lookAt": [1550, -1320, 60] },
+        "story": { "position": [1300, -1520, 95], "lookAt": [1560, -1300, 70] }
+      }
+    },
+    {
+      "id": "ls-grove-street",
+      "city": "ls",
+      "player": [2495, -1670, 100],
+      "hours": [7, 21],
+      "weather": ["sunny_la", "extrasunny_la", "sunny_smog_la"],
+      "views": {
+        "main": { "position": [2390, -1640, 60], "lookAt": [2495, -1680, 14] },
+        "story": { "position": [2560, -1720, 70], "lookAt": [2480, -1665, 14] }
+      }
+    },
+    {
+      "id": "ls-vinewood-sign",
+      "city": "ls",
+      "player": [1420, -900, 200],
+      "hours": [6, 20],
+      "weather": ["extrasunny_la", "sunny_la", "cloudy_la"],
+      "views": {
+        "main": { "position": [1380, -1050, 70], "lookAt": [1415, -810, 85] },
+        "story": { "position": [1370, -760, 165], "lookAt": [1520, -1350, 40] }
+      }
+    },
+    {
+      "id": "sf-gant-bridge-morning",
+      "city": "sf",
+      "player": [-2600, 1600, 100],
+      "hours": [6, 10],
+      "weather": ["foggy_sf", "cloudy_sf", "sunny_sf"],
+      "views": {
+        "main": { "position": [-2450, 1400, 30], "lookAt": [-2680, 1800, 70] },
+        "story": { "position": [-2690, 2020, 140], "lookAt": [-2600, 1000, 40] }
+      }
+    },
+    {
+      "id": "lv-strip-night",
+      "city": "lv",
+      "player": [2060, 1400, 120],
+      "hours": [21, 4],
+      "weather": ["sunny_vegas", "extrasunny_vegas"],
+      "views": {
+        "main": { "position": [2075, 1050, 60], "lookAt": [2060, 1700, 30] },
+        "story": { "position": [1950, 1500, 80], "lookAt": [2150, 1600, 25] }
+      }
+    }
+  ]
+}

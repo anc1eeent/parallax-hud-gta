@@ -45,9 +45,6 @@ namespace parallax::sa::start_screen
         constexpr short kFadeToBlack = 0; // CCamera::Fade direction
         constexpr short kFadeToPicture = 1;
 
-        // Prototype shot for the Story screen: Downtown from the south-west.
-        const panorama::Viewpoint kStoryView{{1300.0f, -1520.0f, 95.0f}, {1560.0f, -1300.0f, 70.0f}};
-
         constexpr Color kWhite = render::colors::kWhite;
         constexpr Color kDimmed = kWhite.WithAlpha(140);
         constexpr Color kShade = render::colors::kBlack;
@@ -283,11 +280,11 @@ namespace parallax::sa::start_screen
             // The camera moves between the main and the Story views; the quit question stays on the main view.
             if (screen == Screen::Story && previous == Screen::Main)
             {
-                panorama::FlyTo(kStoryView, kFlightMs);
+                panorama::FlyTo(panorama::View::Story, kFlightMs);
             }
             else if (screen == Screen::Main && previous == Screen::Story)
             {
-                panorama::FlyTo(panorama::kOpeningView, kFlightMs);
+                panorama::FlyTo(panorama::View::Main, kFlightMs);
             }
         }
 
