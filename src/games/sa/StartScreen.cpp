@@ -333,7 +333,7 @@ namespace parallax::sa::start_screen
 
         void HandleInput()
         {
-            // The stock pause menu can still be opened with Esc; its keys are not ours.
+            // A stock menu page on screen gets the keys, not us.
             if (!panorama::IsActive() || FrontEndMenuManager.m_bMenuActive)
             {
                 return;
@@ -341,7 +341,9 @@ namespace parallax::sa::start_screen
 
             // Read every key each frame so the "was down" state stays current.
             const bool enter = JustPressed(VK_RETURN);
-            const bool back = JustPressed(VK_BACK);
+            // Esc works as Back too; the panorama keeps it from opening the pause menu.
+            const bool escape = JustPressed(VK_ESCAPE);
+            const bool back = JustPressed(VK_BACK) || escape;
             const bool settings = JustPressed('Z');
             const bool load = JustPressed('L');
             const bool newGame = JustPressed('N');
