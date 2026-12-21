@@ -21,7 +21,8 @@ The project is released in versions. Each version is a GitHub [milestone](https:
 - Weapon and ammo display: decided in v0.2.
 
 **Menu and map**
-- The menus follow the GTA 6 layout: a left panel over a blurred frame of the game. The game logo is sourced by the maintainer; only redistributable files go into the repository.
+- The start screen sits over a live panorama of the game world (layout after the Red Dead Redemption 2 main menu); the pause menu follows the GTA 6 layout: a left panel over a blurred frame of the game. The game logo is sourced by the maintainer; only redistributable files go into the repository.
+- Settings follow the GTA 6 settings screen (tabs, list, sliders, description panel), keyboard first, over a green background in the spirit of the Definitive Edition menus, drawn by the mod.
 - The map is one 3D scene: the camera tilts as you zoom in (2D → 2.5D → 3D), plus a "2D view" toggle.
 - **Fog of war** is carried over — SA already tracks explored areas; we use the game's own data.
 - Tabs above the map (character / Journal / Progress) come later.
@@ -35,27 +36,42 @@ The project is released in versions. Each version is a GitHub [milestone](https:
 
 ## v0.1: Menus
 
-The GTA 6-style menus in San Andreas. The game keeps its own menu logic; the mod replaces the visuals. First public release.
+The GTA 6-style menus in San Andreas: start screen, settings and pause menu. The game keeps its own menu logic; the mod replaces the visuals. First public release.
 
-**Part 1: start menu** — branch `feat/main-menu`
+Each part lands in one or more pull requests, merged with a merge commit.
+
+**Part 1: start screen**
 
 | Issue | Task |
 |---|---|
-| [#21][21] | Organize the roadmap and workflow around versions |
-| [#22][22] | Write a log file |
-| [#23][23] | Detect the game version and stay inactive on unsupported executables |
-| [#24][24] | Research: how `CMenuManager` draws and handles the menus |
-| [#25][25] | Design: menu mockups |
-| [#26][26] | Draw 2D primitives on a virtual canvas |
-| [#27][27] | Render text with a custom font |
-| [#28][28] | Replace the start menu visuals |
-| [#29][29] | Start menu background |
+| [#21][21] | Organize the roadmap and workflow around versions ✓ |
+| [#22][22] | Write a log file ✓ |
+| [#23][23] | Detect the game version and stay inactive on unsupported executables ✓ |
+| [#37][37] | Research: live world panorama behind the start menu ✓ |
+| [#26][26] | Draw 2D primitives on a virtual canvas ✓ |
+| [#27][27] | Render text with a custom font ✓ |
+| [#28][28] | Start screen over the running game ✓ |
+| [#38][38] | Panorama camera: one view per menu item ✓ |
+| [#42][42] | Panorama scenes: places, times of day and weather ✓ |
+| [#39][39] | Start screen actions: Continue, Load Game, New Game, Options, Quit |
 | [#30][30] | Mouse support in the new start menu |
 
-**Part 2: pause menu** — branch `feat/pause-menu`
+**Part 2: settings**
 
 | Issue | Task |
 |---|---|
+| [#44][44] | Research: game settings — where they live, how they apply and save |
+| [#45][45] | Design: settings screen |
+| [#46][46] | UI components: tabs, list, slider, selector, scrolling |
+| [#47][47] | Settings screen |
+| [#48][48] | Settings: every game option in the tabs, applied and saved |
+
+**Part 3: pause menu**
+
+| Issue | Task |
+|---|---|
+| [#24][24] | Research: how `CMenuManager` draws and handles the menus |
+| [#25][25] | Design: menu mockups |
 | [#31][31] | Replace the pause menu visuals |
 | [#32][32] | Pause menu background: the game frame behind the menu |
 | [#33][33] | Sub-pages open from the new menu and return to it |
@@ -63,7 +79,7 @@ The GTA 6-style menus in San Andreas. The game keeps its own menu logic; the mod
 | [#35][35] | Menu animations |
 | [#36][36] | Release v0.1 |
 
-Sub-pages (Map, Brief, Stats, Load, Options) stay stock in this version.
+Map, Brief, Stats, Load and the key binding page stay stock in this version.
 
 ---
 
@@ -91,7 +107,7 @@ Picked up in the version that first needs it:
 ## Backlog
 
 - Tabs above the map: character (CJ skills), Journal (Brief), Progress (Stats).
-- Restyled menu sub-pages (Options, Load/Save).
+- Restyled menu sub-pages (Load/Save, key bindings).
 - Restyled game texts: help boxes, subtitles, mission objectives, notifications.
 - Weapon and radio wheels — if we decide to port them.
 - Detailed landmark buildings on the map.
@@ -107,7 +123,6 @@ Picked up in the version that first needs it:
 [26]: https://github.com/anc1eeent/parallax-hud-gta/issues/26
 [27]: https://github.com/anc1eeent/parallax-hud-gta/issues/27
 [28]: https://github.com/anc1eeent/parallax-hud-gta/issues/28
-[29]: https://github.com/anc1eeent/parallax-hud-gta/issues/29
 [30]: https://github.com/anc1eeent/parallax-hud-gta/issues/30
 [31]: https://github.com/anc1eeent/parallax-hud-gta/issues/31
 [32]: https://github.com/anc1eeent/parallax-hud-gta/issues/32
@@ -115,3 +130,12 @@ Picked up in the version that first needs it:
 [34]: https://github.com/anc1eeent/parallax-hud-gta/issues/34
 [35]: https://github.com/anc1eeent/parallax-hud-gta/issues/35
 [36]: https://github.com/anc1eeent/parallax-hud-gta/issues/36
+[37]: https://github.com/anc1eeent/parallax-hud-gta/issues/37
+[38]: https://github.com/anc1eeent/parallax-hud-gta/issues/38
+[39]: https://github.com/anc1eeent/parallax-hud-gta/issues/39
+[42]: https://github.com/anc1eeent/parallax-hud-gta/issues/42
+[44]: https://github.com/anc1eeent/parallax-hud-gta/issues/44
+[45]: https://github.com/anc1eeent/parallax-hud-gta/issues/45
+[46]: https://github.com/anc1eeent/parallax-hud-gta/issues/46
+[47]: https://github.com/anc1eeent/parallax-hud-gta/issues/47
+[48]: https://github.com/anc1eeent/parallax-hud-gta/issues/48
