@@ -8,6 +8,7 @@
 #include <format>
 #include <string>
 
+#include "core/Input.h"
 #include "core/Log.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
@@ -168,14 +169,11 @@ namespace parallax::sa::render_test
 
         void HandleInput()
         {
-            static bool wasDown = false;
-            const bool isDown = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-            if (isDown && !wasDown)
+            if (input::Pressed(VK_F9))
             {
                 gVisible = !gVisible;
                 log::Info("Render test {}", gVisible ? "shown" : "hidden");
             }
-            wasDown = isDown;
         }
     }
 

@@ -1,4 +1,4 @@
-// Draws on the virtual canvas: rectangles, gradients, rounded rectangles, outlines and text.
+// Draws on the virtual canvas: rectangles, gradients, rounded rectangles, outlines, pictures and text.
 //
 // Built on RenderWare's immediate-mode 2D API (Im2D), which San Andreas, Vice City and III all share,
 // so the same code serves every game. All coordinates and sizes are in virtual canvas units.
@@ -20,6 +20,7 @@
 #include "core/render/Color.h"
 #include "core/render/Font.h"
 #include "core/render/Geometry.h"
+#include "core/render/Image.h"
 
 namespace parallax::render
 {
@@ -52,6 +53,14 @@ namespace parallax::render
 
         // An outline drawn inside the rectangle's edges, at least one pixel thick.
         void StrokeRect(const Rect& rect, float thickness, Color color);
+
+        // A four-sided shape from its corners in order around it, for slanted shapes such as tabs.
+        // The edges are hard (not anti-aliased), which is fine for straight, slightly slanted lines.
+        void FillQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color color);
+
+        // A picture stretched over `rect`. The tint multiplies the picture's colors; its alpha fades
+        // the whole picture, so colors::kWhite.Faded(0.5f) draws it half transparent.
+        void DrawImage(const Rect& rect, const Image& image, Color tint = colors::kWhite);
 
         // One line of text. `position.y` is the top of the capital letters, which is how text is
         // usually lined up with other elements; `position.x` is the left edge, the center or the right

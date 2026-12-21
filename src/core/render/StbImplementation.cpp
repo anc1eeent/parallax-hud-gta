@@ -10,4 +10,10 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include <stb/stb_truetype.h>
 
+// PNG only: the mod's pictures are PNG files, and fewer formats means less code to trust.
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_NO_STDIO
+#include <stb/stb_image.h>
+
 #pragma warning(pop)

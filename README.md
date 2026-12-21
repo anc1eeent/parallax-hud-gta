@@ -59,7 +59,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 |---|---|---|
 | [Rethink Sans](https://github.com/hans-thiessen/Rethink-Sans) font | The Rethink Sans Project Authors | [SIL OFL 1.1](assets/fonts/RethinkSans/OFL.txt) |
 | [Saira ExtraCondensed](https://github.com/Omnibus-Type/Saira) font | The Saira Project Authors | [SIL OFL 1.1](assets/fonts/SairaExtraCondensed/OFL.txt) |
-| [stb_truetype, stb_rect_pack](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
+| [stb_truetype, stb_rect_pack, stb_image](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | Niels Lohmann | [MIT](third_party/nlohmann/LICENSE.MIT) |
 
 ## Contributing

@@ -75,7 +75,7 @@ namespace parallax::render
         }
 
         // Flat colors with per-vertex transparency, drawn over everything, both triangle windings visible.
-        // Text switches the texture on for its own draw call and back off afterwards.
+        // Text and pictures switch the texture on for their own draw call and back off afterwards.
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
         RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, StateValue(rwFILTERLINEAR));
         RwRenderStateSet(rwRENDERSTATETEXTUREADDRESS, StateValue(rwTEXTUREADDRESSCLAMP));
@@ -144,6 +144,47 @@ namespace parallax::render
         FillScreenRect({outer.left, outer.bottom - t, outer.right, outer.bottom}, color, color, color, color);
         FillScreenRect({outer.left, outer.top + t, outer.left + t, outer.bottom - t}, color, color, color, color);
         FillScreenRect({outer.right - t, outer.top + t, outer.right, outer.bottom - t}, color, color, color, color);
+    }
+
+    void Painter::FillQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color color)
+    {
+        if (color.a == 0)
+        {
+            return;
+        }
+        std::array<RwIm2DVertex, 4> vertices{};
+        const std::array<Vec2, 4> corners{canvas_.ToScreen(a), canvas_.ToScreen(b), canvas_.ToScreen(c),
+                                          canvas_.ToScreen(d)};
+        for (std::size_t i = 0; i < vertices.size(); ++i)
+        {
+            SetVertex(vertices[i], corners[i].x, corners[i].y, color, screenZ_, recipCameraZ_);
+        }
+        RwIm2DRenderPrimitive(rwPRIMTYPETRIFAN, vertices.data(), static_cast<RwInt32>(vertices.size()));
+    }
+
+    void Painter::DrawImage(const Rect& rect, const Image& image, Color tint)
+    {
+        if (tint.a == 0)
+        {
+            return;
+        }
+        Rect uv;
+        RwRaster* texture = image.Texture(uv);
+        const Rect pixels = canvas_.ToScreen(rect);
+        if (!texture || pixels.Width() <= 0.0f || pixels.Height() <= 0.0f)
+        {
+            return;
+        }
+
+        std::array<RwIm2DVertex, 4> vertices{};
+        SetVertex(vertices[0], pixels.left, pixels.top, tint, screenZ_, recipCameraZ_, uv.left, uv.top);
+        SetVertex(vertices[1], pixels.right, pixels.top, tint, screenZ_, recipCameraZ_, uv.right, uv.top);
+        SetVertex(vertices[2], pixels.right, pixels.bottom, tint, screenZ_, recipCameraZ_, uv.right, uv.bottom);
+        SetVertex(vertices[3], pixels.left, pixels.bottom, tint, screenZ_, recipCameraZ_, uv.left, uv.bottom);
+
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, texture);
+        RwIm2DRenderPrimitive(rwPRIMTYPETRIFAN, vertices.data(), static_cast<RwInt32>(vertices.size()));
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
     }
 
     void Painter::FillRoundedRect(const Rect& rect, float radius, Color color)
