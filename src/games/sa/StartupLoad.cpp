@@ -39,6 +39,7 @@ namespace parallax::sa::startup
         };
 
         Decision gDecision = Decision::Pending;
+        std::optional<int> gMostRecentSlot;
         bool gLoadRequested = false;
         bool gHoldTitleScreen = false;
         Clock::time_point gLoadRequestedAt;
@@ -157,9 +158,10 @@ namespace parallax::sa::startup
             }
 
             // Continue will load this save. The panorama itself doesn't need one.
-            if (const std::optional<int> slot = FindMostRecentSaveSlot())
+            gMostRecentSlot = FindMostRecentSaveSlot();
+            if (gMostRecentSlot)
             {
-                log::Info("Most recent save: slot {}", *slot);
+                log::Info("Most recent save: slot {}", *gMostRecentSlot);
             }
             else
             {
@@ -252,5 +254,10 @@ namespace parallax::sa::startup
                 panorama::OnWorldReady();
             }
         };
+    }
+
+    std::optional<int> MostRecentSaveSlot()
+    {
+        return gMostRecentSlot;
     }
 }

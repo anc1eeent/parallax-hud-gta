@@ -105,6 +105,9 @@ namespace parallax::sa::panorama
             {
                 gStory = Story::Running;
                 gActive = false;
+                // Give back what the panorama hid; the save or the new game sets the rest.
+                CTheScripts::bDisplayHud = true;
+                CHud::bScriptDontDisplayRadar = false;
                 log::Info("Game restarting: story released, panorama ended");
             }
         };
