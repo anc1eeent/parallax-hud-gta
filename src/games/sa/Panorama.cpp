@@ -5,6 +5,7 @@
 #include <CCamera.h>
 #include <CClock.h>
 #include <CHud.h>
+#include <CMenuManager.h>
 #include <CPlayerPed.h>
 #include <CStreaming.h>
 #include <CTheScripts.h>
@@ -16,6 +17,7 @@
 #include <cstdint>
 
 #include "core/Log.h"
+#include "games/sa/StartupLoad.h"
 
 namespace parallax::sa::panorama
 {
@@ -24,13 +26,10 @@ namespace parallax::sa::panorama
         // CTheScripts::Process runs every active script one step. The game calls it from several places:
         // while initialising a game, every frame, after loading a save, at interior entrances.
         constexpr std::uintptr_t kProcessScripts = 0x46A000;
+        // CMenuManager::CheckForMenuClosing opens the pause menu when Esc is pressed, among other things.
+        constexpr std::uintptr_t kCheckForMenuClosing = 0x576B70;
 
-        // The hidden player waits high above Downtown Los Santos. Collision, map objects, pedestrians
-        // and vehicles are loaded around the player, so every shot has to stay near this point.
-        const CVector kHiddenPlayerPosition{1550.0f, -1320.0f, 300.0f};
-
-        constexpr unsigned char kSceneHour = 19; // golden hour
-        constexpr short kFadeToVisible = 1;      // CCamera::Fade direction: 0 fades to black, 1 back to the picture
+        constexpr short kFadeToVisible = 1; // CCamera::Fade direction: 0 fades to black, 1 back to the picture
 
         // Running:      scripts run normally.
         // AllowOneTick: the next step is allowed. When a new game starts, the main script's first step
@@ -52,9 +51,27 @@ namespace parallax::sa::panorama
             return hook;
         }
 
+        SafetyHookInline& MenuClosingHook()
+        {
+            static SafetyHookInline hook;
+            return hook;
+        }
+
         Story gStory = Story::Running;
         bool gActive = false;
-        Viewpoint gCurrentView;
+        View gView = View::Main;
+
+        // Function-local for the same reason as the hook: it holds strings, so it isn't a constant.
+        scenes::Setup& CurrentSetup()
+        {
+            static scenes::Setup setup;
+            return setup;
+        }
+
+        const scenes::Shot& ShotOf(View view)
+        {
+            return view == View::Story ? CurrentSetup().scene.story : CurrentSetup().scene.main;
+        }
 
         // Replaces the start of CTheScripts::Process. The hook moved the function's first instructions
         // into a "trampoline"; ccall() runs them and continues into the rest of the original function.
@@ -81,10 +98,20 @@ namespace parallax::sa::panorama
                 return;
             }
         }
-    }
 
-    // Prototype shot: East Los Santos, looking at Downtown with Vinewood behind it.
-    const Viewpoint kOpeningView{{1900.0f, -1700.0f, 75.0f}, {1550.0f, -1320.0f, 60.0f}};
+        // Replaces CMenuManager::CheckForMenuClosing. While the panorama is on and no menu is open or
+        // requested, Esc belongs to the start screen (it means Back), so the pause menu must not open.
+        // In every other case, including when the mod itself opens a stock page, the game's code runs.
+        void __fastcall CheckForMenuClosing(CMenuManager* menu, void*)
+        {
+            if (gActive && !menu->m_bMenuActive && !menu->m_bShutDownFrontEndRequested &&
+                !menu->m_bStartUpFrontEndRequested)
+            {
+                return;
+            }
+            MenuClosingHook().thiscall<void>(menu);
+        }
+    }
 
     void Install()
     {
@@ -97,6 +124,14 @@ namespace parallax::sa::panorama
             return;
         }
 
+        MenuClosingHook() = safetyhook::create_inline(reinterpret_cast<void*>(kCheckForMenuClosing),
+                                                      reinterpret_cast<void*>(&CheckForMenuClosing));
+        if (!MenuClosingHook())
+        {
+            log::Warning("Couldn't hook CMenuManager::CheckForMenuClosing: "
+                         "Esc can open the pause menu on the start screen");
+        }
+
         // Loading a save or starting a new game restarts the game. Let the story run before the restart,
         // because the restart and the save loading run scripts themselves.
         plugin::Events::reInitGameEvent.before += []
@@ -105,17 +140,28 @@ namespace parallax::sa::panorama
             {
                 gStory = Story::Running;
                 gActive = false;
+                // Give back what the panorama hid; the save or the new game sets the rest.
+                CTheScripts::bDisplayHud = true;
+                CHud::bScriptDontDisplayRadar = false;
                 log::Info("Game restarting: story released, panorama ended");
             }
         };
 
-        // Hide help boxes, such as the respect notice the new game posts at the start.
         plugin::Events::gameProcessEvent += []
         {
-            if (gActive && CHud::m_pHelpMessage[0] != '\0')
+            if (!gActive)
+            {
+                return;
+            }
+            // Hide help boxes, such as the respect notice the new game posts at the start.
+            if (CHud::m_pHelpMessage[0] != '\0')
             {
                 CHud::SetHelpMessage(nullptr, true, false, false);
             }
+            // Hold the clock, so a sunset scene doesn't turn into night while the player reads the menu.
+            const scenes::Setup& setup = CurrentSetup();
+            CClock::SetGameClock(static_cast<unsigned char>(setup.hour), static_cast<unsigned char>(setup.minute),
+                                 CClock::CurrentDay);
         };
     }
 
@@ -145,25 +191,16 @@ namespace parallax::sa::panorama
             CWorld::Players[0].MakePlayerSafe(true, 10.0f);
             player->bIsVisible = false;
             player->bDontApplySpeed = true; // Hangs in place instead of falling.
-            player->Teleport(kHiddenPlayerPosition, false);
         }
         else
         {
             log::Warning("No player in the panorama world: the area around the view may not load");
         }
-        CStreaming::LoadScene(&kOpeningView.lookAt);
-
-        CClock::SetGameClock(kSceneHour, 0, CClock::CurrentDay);
-        CWeather::ForceWeatherNow(WEATHER_SUNNY_LA);
 
         CTheScripts::bDisplayHud = false;
         CHud::bScriptDontDisplayRadar = true;
 
-        // The same as SET_FIXED_CAMERA_POSITION and POINT_CAMERA_AT_POINT in the game's scripts.
-        const CVector noOffset{0.0f, 0.0f, 0.0f};
-        TheCamera.SetCamPositionForFixedMode(&kOpeningView.position, &noOffset);
-        TheCamera.TakeControlNoEntity(&kOpeningView.lookAt, SWITCHTYPE_JUMPCUT, 1);
-        gCurrentView = kOpeningView;
+        Show(scenes::Choose(startup::MostRecentSave()));
 
         // Starting a game fades the screen to black; normally the story fades it back in.
         TheCamera.Fade(1.0f, kFadeToVisible);
@@ -171,9 +208,49 @@ namespace parallax::sa::panorama
         log::Info("Panorama started ({})", player ? "player hidden" : "no player");
     }
 
-    void FlyTo(const Viewpoint& view, float durationMs)
+    void Show(const scenes::Setup& setup)
     {
         if (!gActive)
+        {
+            return;
+        }
+        CurrentSetup() = setup;
+        const scenes::Scene& scene = CurrentSetup().scene;
+
+        // The world loads around the player, so the hidden player moves to the scene first, and the
+        // area the camera looks at is loaded before the first frame shows it.
+        if (CPlayerPed* player = FindPlayerPed())
+        {
+            player->Teleport(scene.player, false);
+        }
+        CVector lookAt = scene.main.lookAt;
+        CStreaming::LoadScene(&lookAt);
+
+        CClock::SetGameClock(static_cast<unsigned char>(setup.hour), static_cast<unsigned char>(setup.minute),
+                             CClock::CurrentDay);
+        CWeather::ForceWeatherNow(setup.weather);
+
+        // Stop a flight that may still be under way, then cut to the main shot. The same as
+        // SET_FIXED_CAMERA_POSITION and POINT_CAMERA_AT_POINT in the game's scripts.
+        TheCamera.m_bVecMoveLinearProcessed = false;
+        TheCamera.m_bVecTrackLinearProcessed = false;
+        TheCamera.m_bCameraPersistPosition = false;
+        TheCamera.m_bCameraPersistTrack = false;
+        CVector position = scene.main.position;
+        const CVector noOffset{0.0f, 0.0f, 0.0f};
+        TheCamera.SetCamPositionForFixedMode(&position, &noOffset);
+        TheCamera.TakeControlNoEntity(&lookAt, SWITCHTYPE_JUMPCUT, 1);
+        gView = View::Main;
+    }
+
+    const scenes::Setup& Current()
+    {
+        return CurrentSetup();
+    }
+
+    void FlyTo(View view, float durationMs)
+    {
+        if (!gActive || view == gView)
         {
             return;
         }
@@ -181,16 +258,17 @@ namespace parallax::sa::panorama
         // The same as the script commands CAMERA_SET_VECTOR_MOVE and CAMERA_SET_VECTOR_TRACK:
         // the camera position and the point it looks at both move from the current shot to the new one.
         // Both functions take the destination first. "Persist" keeps the camera there once it arrives.
-        CVector fromPosition = gCurrentView.position;
-        CVector fromLookAt = gCurrentView.lookAt;
-        CVector toPosition = view.position;
-        CVector toLookAt = view.lookAt;
+        // The flight starts where the camera really is, which may be partway through another flight.
+        CVector fromPosition = TheCamera.m_mCameraMatrix.GetPosition();
+        CVector fromLookAt = ShotOf(gView).lookAt;
+        CVector toPosition = ShotOf(view).position;
+        CVector toLookAt = ShotOf(view).lookAt;
         TheCamera.m_bCameraPersistPosition = true;
         TheCamera.m_bCameraPersistTrack = true;
         TheCamera.VectorMoveLinear(&toPosition, &fromPosition, durationMs, true);
         TheCamera.VectorTrackLinear(&toLookAt, &fromLookAt, durationMs, true);
 
-        gCurrentView = view;
+        gView = view;
     }
 
     bool IsActive()
