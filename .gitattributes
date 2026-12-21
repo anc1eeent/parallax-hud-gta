@@ -17,3 +17,7 @@
 *.ttf  binary
 *.otf  binary
 *.dds  binary
+
+# Third-party files stay exactly as their authors published them.
+third_party/**        -whitespace
+assets/**/OFL.txt     -whitespace
