@@ -8,7 +8,8 @@
 #pragma once
 
 #include <span>
-#include <string_view>
+
+#include "games/sa/Localization.h"
 
 namespace parallax::sa::game_settings
 {
@@ -23,12 +24,14 @@ namespace parallax::sa::game_settings
     // Sliders show 0 to 10: ten steps over the option's whole range.
     inline constexpr int kSliderSteps = 10;
 
+    using localization::Text;
+
     struct Option
     {
-        std::string_view label;
-        std::string_view description;
+        Text label;
+        Text description;
         Kind kind = Kind::Toggle;
-        std::span<const std::string_view> choices{};
+        std::span<const Text> choices{};
 
         // The current value, and setting a new one: the variable plus whatever applies it.
         int (*get)() = nullptr;
@@ -37,20 +40,20 @@ namespace parallax::sa::game_settings
         void (*restore)() = nullptr;
 
         // Shown under the description, for options with a catch (applies after a restart, say).
-        std::string_view note{};
+        Text note{};
         // When it returns false the option is shown dimmed and can't be changed. nullptr: always available.
         bool (*available)() = nullptr;
     };
 
     struct Section
     {
-        std::string_view title;
+        Text title;
         std::span<const Option> options;
     };
 
     struct Tab
     {
-        std::string_view title;
+        Text title;
         std::span<const Section> sections;
     };
 

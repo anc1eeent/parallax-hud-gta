@@ -92,19 +92,53 @@ namespace parallax::sa::game_settings
 
         // --- Choices ----------------------------------------------------------------------------
 
-        constexpr std::array<std::string_view, 2> kControlSchemes{"Mouse & Keyboard", "Gamepad"};
-        constexpr std::array<std::string_view, 3> kRadarModes{"Map & Blips", "Blips Only", "Off"};
-        constexpr std::array<std::string_view, 4> kFxQualities{"Low", "Medium", "High", "Very High"};
-        // The order of the game's languages (eLanguage).
-        constexpr std::array<std::string_view, 5> kLanguages{"English", "French", "German", "Italian", "Spanish"};
+        constexpr std::array<Text, 2> kControlSchemes{{
+            {"Mouse & Keyboard", "Souris et clavier", "Maus und Tastatur", "Mouse e tastiera", "Ratón y teclado"},
+            {"Gamepad", "Manette", "Gamepad", "Controller", "Mando"},
+        }};
+        constexpr std::array<Text, 3> kRadarModes{{
+            {"Map & Blips", "Carte et icônes", "Karte und Symbole", "Mappa e icone", "Mapa e iconos"},
+            {"Blips Only", "Icônes seules", "Nur Symbole", "Solo icone", "Solo iconos"},
+            {"Off", "Désactivé", "Aus", "Disattivo", "Desactivado"},
+        }};
+        constexpr std::array<Text, 4> kFxQualities{{
+            {"Low", "Faible", "Niedrig", "Bassa", "Baja"},
+            {"Medium", "Moyenne", "Mittel", "Media", "Media"},
+            {"High", "Élevée", "Hoch", "Alta", "Alta"},
+            {"Very High", "Très élevée", "Sehr hoch", "Molto alta", "Muy alta"},
+        }};
+        // In the order of the game's languages (eLanguage), each in its own language.
+        constexpr std::array<Text, 5> kLanguages{
+            localization::Same("English"),  localization::Same("Français"), localization::Same("Deutsch"),
+            localization::Same("Italiano"), localization::Same("Español"),
+        };
+
+        constexpr Text kNeedsMouseAndKeyboard{
+            "Needs the Mouse & Keyboard control scheme.",
+            "Nécessite le mode de contrôle Souris et clavier.",
+            "Erfordert die Steuerungsart Maus und Tastatur.",
+            "Richiede lo schema di controllo Mouse e tastiera.",
+            "Requiere el esquema de control Ratón y teclado.",
+        };
 
         // --- Controls ---------------------------------------------------------------------------
 
         constexpr std::array kControlsOptions{
             Option{
-                .label = "Control Scheme",
-                .description = "Play with mouse and keyboard, or with a gamepad. Mouse steering and flying "
-                               "only work with mouse and keyboard.",
+                .label = {"Control Scheme", "Mode de contrôle", "Steuerungsart", "Schema di controllo",
+                          "Esquema de control"},
+                .description = {
+                    "Play with mouse and keyboard, or with a gamepad. Mouse steering and flying only work with "
+                    "mouse and keyboard.",
+                    "Jouez à la souris et au clavier, ou avec une manette. La conduite et le pilotage à la souris "
+                    "ne fonctionnent qu'avec la souris et le clavier.",
+                    "Spiele mit Maus und Tastatur oder mit einem Gamepad. Lenken und Fliegen mit der Maus "
+                    "funktionieren nur mit Maus und Tastatur.",
+                    "Gioca con mouse e tastiera o con un controller. La guida e il volo con il mouse funzionano "
+                    "solo con mouse e tastiera.",
+                    "Juega con ratón y teclado o con un mando. Conducir y volar con el ratón solo funciona con "
+                    "ratón y teclado.",
+                },
                 .kind = Kind::Choice,
                 .choices = kControlSchemes,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_nController); },
@@ -112,24 +146,43 @@ namespace parallax::sa::game_settings
                 .restore = [] { SetControlScheme(0); },
             },
             Option{
-                .label = "Key Bindings",
-                .description = "Choose which keys do what, on foot and in vehicles.",
+                .label = {"Key Bindings", "Attribution des touches", "Tastenbelegung", "Assegnazione tasti",
+                          "Asignación de teclas"},
+                .description = {
+                    "Choose which keys do what, on foot and in vehicles.",
+                    "Choisissez l'action de chaque touche, à pied et en véhicule.",
+                    "Lege fest, welche Taste was bewirkt, zu Fuß und in Fahrzeugen.",
+                    "Scegli la funzione di ogni tasto, a piedi e sui veicoli.",
+                    "Elige qué hace cada tecla, a pie y en vehículos.",
+                },
                 .kind = Kind::Link,
-                .note = "Opens the game's own key binding page. Not available in this build yet.",
+                .note = {
+                    "Opens the game's own key binding page. Not available in this build yet.",
+                    "Ouvre la page d'attribution des touches du jeu. Pas encore disponible dans cette version.",
+                    "Öffnet die Tastenbelegung des Spiels. In dieser Version noch nicht verfügbar.",
+                    "Apre la pagina di assegnazione dei tasti del gioco. Non ancora disponibile in questa versione.",
+                    "Abre la página de asignación de teclas del juego. Aún no está disponible en esta versión.",
+                },
                 .available = [] { return false; },
             },
         };
 
         constexpr std::array kControlsSections{
-            Section{"CONTROLS", kControlsOptions},
+            Section{{"CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES"}, kControlsOptions},
         };
 
         // --- Mouse ------------------------------------------------------------------------------
 
         constexpr std::array kMouseLookOptions{
             Option{
-                .label = "Sensitivity",
-                .description = "How fast the camera turns when you move the mouse.",
+                .label = {"Sensitivity", "Sensibilité", "Empfindlichkeit", "Sensibilità", "Sensibilidad"},
+                .description = {
+                    "How fast the camera turns when you move the mouse.",
+                    "Vitesse de rotation de la caméra quand vous bougez la souris.",
+                    "Wie schnell sich die Kamera dreht, wenn du die Maus bewegst.",
+                    "Quanto velocemente ruota la visuale quando muovi il mouse.",
+                    "Lo rápido que gira la cámara al mover el ratón.",
+                },
                 .kind = Kind::Slider,
                 .get = [] { return ToStep(CCamera::m_fMouseAccelHorzntal, kMouseSensitivityMin, kMouseSensitivityMax); },
                 .set = [](int step) {
@@ -138,8 +191,15 @@ namespace parallax::sa::game_settings
                 .restore = [] { CCamera::m_fMouseAccelHorzntal = kDefaultMouseSensitivity; },
             },
             Option{
-                .label = "Invert Vertical Look",
-                .description = "Moving the mouse forward looks down instead of up.",
+                .label = {"Invert Vertical Look", "Inverser l'axe vertical", "Vertikale Achse umkehren",
+                          "Inverti asse verticale", "Invertir eje vertical"},
+                .description = {
+                    "Moving the mouse forward looks down instead of up.",
+                    "Pousser la souris vers l'avant fait regarder vers le bas au lieu du haut.",
+                    "Die Maus nach vorn zu bewegen, lässt dich nach unten statt nach oben schauen.",
+                    "Spingendo il mouse in avanti guardi in basso invece che in alto.",
+                    "Al mover el ratón hacia delante, la cámara mira hacia abajo en vez de hacia arriba.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(CMenuManager::bInvertMouseY); },
                 .set = [](int value) { CMenuManager::bInvertMouseY = value != 0; },
@@ -149,47 +209,79 @@ namespace parallax::sa::game_settings
 
         constexpr std::array kMouseVehicleOptions{
             Option{
-                .label = "Steer With Mouse",
-                .description = "Steer cars and bikes with the mouse instead of the keys.",
+                .label = {"Steer With Mouse", "Conduite à la souris", "Mit der Maus lenken", "Guida con il mouse",
+                          "Conducir con el ratón"},
+                .description = {
+                    "Steer cars and bikes with the mouse instead of the keys.",
+                    "Dirigez les voitures et les motos avec la souris plutôt qu'avec les touches.",
+                    "Lenke Autos und Motorräder mit der Maus statt mit den Tasten.",
+                    "Guida auto e moto con il mouse invece che con i tasti.",
+                    "Dirige coches y motos con el ratón en lugar de las teclas.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(CVehicle::m_bEnableMouseSteering); },
                 .set = [](int value) { CVehicle::m_bEnableMouseSteering = value != 0; },
                 .restore = [] { CVehicle::m_bEnableMouseSteering = false; },
-                .note = "Needs the Mouse & Keyboard control scheme.",
+                .note = kNeedsMouseAndKeyboard,
                 .available = MouseAndKeyboard,
             },
             Option{
-                .label = "Fly With Mouse",
-                .description = "Fly planes and helicopters with the mouse.",
+                .label = {"Fly With Mouse", "Pilotage à la souris", "Mit der Maus fliegen", "Volo con il mouse",
+                          "Volar con el ratón"},
+                .description = {
+                    "Fly planes and helicopters with the mouse.",
+                    "Pilotez les avions et les hélicoptères avec la souris.",
+                    "Steuere Flugzeuge und Hubschrauber mit der Maus.",
+                    "Pilota aerei ed elicotteri con il mouse.",
+                    "Pilota aviones y helicópteros con el ratón.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(CVehicle::m_bEnableMouseFlying); },
                 .set = [](int value) { CVehicle::m_bEnableMouseFlying = value != 0; },
                 .restore = [] { CVehicle::m_bEnableMouseFlying = true; },
-                .note = "Needs the Mouse & Keyboard control scheme.",
+                .note = kNeedsMouseAndKeyboard,
                 .available = MouseAndKeyboard,
             },
         };
 
         constexpr std::array kMouseSections{
-            Section{"LOOK", kMouseLookOptions},
-            Section{"VEHICLES", kMouseVehicleOptions},
+            Section{{"LOOK", "VUE", "KAMERA", "VISUALE", "CÁMARA"}, kMouseLookOptions},
+            Section{{"VEHICLES", "VÉHICULES", "FAHRZEUGE", "VEICOLI", "VEHÍCULOS"}, kMouseVehicleOptions},
         };
 
         // --- Display ----------------------------------------------------------------------------
 
         constexpr std::array kScreenOptions{
             Option{
-                .label = "Brightness",
-                .description = "How bright the picture is.",
+                .label = {"Brightness", "Luminosité", "Helligkeit", "Luminosità", "Brillo"},
+                .description = {
+                    "How bright the picture is.",
+                    "La luminosité de l'image.",
+                    "Wie hell das Bild ist.",
+                    "Quanto è luminosa l'immagine.",
+                    "Lo luminosa que es la imagen.",
+                },
                 .kind = Kind::Slider,
                 .get = [] { return ToStep(static_cast<float>(FrontEndMenuManager.m_nPrefsBrightness), 0.0f, kBrightnessMax); },
                 .set = [](int step) { SetBrightness(static_cast<int>(std::lround(FromStep(step, 0.0f, kBrightnessMax))), false); },
                 .restore = [] { SetBrightness(kDefaultBrightness, true); },
-                .note = "Changes the screen's gamma, which works in full-screen mode only.",
+                .note = {
+                    "Changes the screen's gamma, which works in full-screen mode only.",
+                    "Modifie le gamma de l'écran, ce qui ne fonctionne qu'en plein écran.",
+                    "Ändert das Gamma des Bildschirms; das funktioniert nur im Vollbildmodus.",
+                    "Modifica la gamma dello schermo, che funziona solo a schermo intero.",
+                    "Cambia la gamma de la pantalla, lo que solo funciona en pantalla completa.",
+                },
             },
             Option{
-                .label = "Widescreen",
-                .description = "The game's own widescreen mode.",
+                .label = {"Widescreen", "Écran large", "Breitbild", "Widescreen", "Panorámico"},
+                .description = {
+                    "The game's own widescreen mode.",
+                    "Le mode écran large du jeu.",
+                    "Der Breitbildmodus des Spiels.",
+                    "La modalità widescreen del gioco.",
+                    "El modo panorámico del propio juego.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsUseWideScreen); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsUseWideScreen = value != 0; },
@@ -199,16 +291,28 @@ namespace parallax::sa::game_settings
 
         constexpr std::array kHudOptions{
             Option{
-                .label = "HUD",
-                .description = "Show health, money, weapons and the radar while playing.",
+                .label = localization::Same("HUD"),
+                .description = {
+                    "Show health, money, weapons and the radar while playing.",
+                    "Affiche la santé, l'argent, les armes et le radar pendant le jeu.",
+                    "Zeigt Gesundheit, Geld, Waffen und das Radar beim Spielen.",
+                    "Mostra salute, denaro, armi e radar durante il gioco.",
+                    "Muestra la salud, el dinero, las armas y el radar durante el juego.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsShowHud); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsShowHud = value != 0; },
                 .restore = [] { FrontEndMenuManager.m_bPrefsShowHud = true; },
             },
             Option{
-                .label = "Radar",
-                .description = "What the radar shows: the map with blips, the blips only, or nothing.",
+                .label = localization::Same("Radar"),
+                .description = {
+                    "What the radar shows: the map with blips, the blips only, or nothing.",
+                    "Ce qu'affiche le radar\u00A0: la carte avec les icônes, les icônes seules, ou rien.",
+                    "Was das Radar zeigt: die Karte mit Symbolen, nur die Symbole oder nichts.",
+                    "Cosa mostra il radar: la mappa con le icone, solo le icone o niente.",
+                    "Lo que muestra el radar: el mapa con iconos, solo los iconos o nada.",
+                },
                 .kind = Kind::Choice,
                 .choices = kRadarModes,
                 .get = [] { return FrontEndMenuManager.m_nPrefsRadarMode; },
@@ -216,16 +320,29 @@ namespace parallax::sa::game_settings
                 .restore = [] { FrontEndMenuManager.m_nPrefsRadarMode = 0; },
             },
             Option{
-                .label = "Subtitles",
-                .description = "Show what characters say as text.",
+                .label = {"Subtitles", "Sous-titres", "Untertitel", "Sottotitoli", "Subtítulos"},
+                .description = {
+                    "Show what characters say as text.",
+                    "Affiche les dialogues des personnages sous forme de texte.",
+                    "Zeigt, was die Figuren sagen, als Text.",
+                    "Mostra come testo ciò che dicono i personaggi.",
+                    "Muestra como texto lo que dicen los personajes.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsShowSubtitles); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsShowSubtitles = value != 0; },
                 .restore = [] { FrontEndMenuManager.m_bPrefsShowSubtitles = false; },
             },
             Option{
-                .label = "Map Legend",
-                .description = "Show the list of map icons next to the map in the pause menu.",
+                .label = {"Map Legend", "Légende de la carte", "Kartenlegende", "Legenda della mappa",
+                          "Leyenda del mapa"},
+                .description = {
+                    "Show the list of map icons next to the map in the pause menu.",
+                    "Affiche la liste des icônes à côté de la carte du menu pause.",
+                    "Zeigt die Liste der Kartensymbole neben der Karte im Pausenmenü.",
+                    "Mostra l'elenco delle icone accanto alla mappa nel menu di pausa.",
+                    "Muestra la lista de iconos junto al mapa del menú de pausa.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsShowLegends); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsShowLegends = value != 0; },
@@ -235,8 +352,15 @@ namespace parallax::sa::game_settings
 
         constexpr std::array kGalleryOptions{
             Option{
-                .label = "Store Gallery Photos",
-                .description = "Keep the pictures taken with the in-game camera in the Gallery folder.",
+                .label = {"Store Gallery Photos", "Enregistrer les photos", "Fotos speichern",
+                          "Salva foto nella galleria", "Guardar fotos en la galería"},
+                .description = {
+                    "Keep the pictures taken with the in-game camera in the Gallery folder.",
+                    "Conserve les photos prises avec l'appareil du jeu dans le dossier Gallery.",
+                    "Speichert die Bilder der Kamera im Spiel im Ordner Gallery.",
+                    "Conserva le foto scattate con la fotocamera del gioco nella cartella Gallery.",
+                    "Guarda las fotos hechas con la cámara del juego en la carpeta Gallery.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsSavePhotos); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsSavePhotos = value != 0; },
@@ -245,25 +369,39 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kDisplaySections{
-            Section{"SCREEN", kScreenOptions},
-            Section{"INTERFACE", kHudOptions},
-            Section{"GALLERY", kGalleryOptions},
+            Section{{"SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA"}, kScreenOptions},
+            Section{{"INTERFACE", "INTERFACE", "OBERFLÄCHE", "INTERFACCIA", "INTERFAZ"}, kHudOptions},
+            Section{{"GALLERY", "GALERIE", "GALERIE", "GALLERIA", "GALERÍA"}, kGalleryOptions},
         };
 
         // --- Graphics ---------------------------------------------------------------------------
 
         constexpr std::array kQualityOptions{
             Option{
-                .label = "Draw Distance",
-                .description = "How far away buildings and objects stay detailed.",
+                .label = {"Draw Distance", "Distance d'affichage", "Sichtweite", "Distanza visiva",
+                          "Distancia de dibujado"},
+                .description = {
+                    "How far away buildings and objects stay detailed.",
+                    "Jusqu'à quelle distance les bâtiments et les objets restent détaillés.",
+                    "Wie weit entfernt Gebäude und Objekte detailliert bleiben.",
+                    "Fino a che distanza edifici e oggetti restano dettagliati.",
+                    "Hasta qué distancia los edificios y objetos mantienen el detalle.",
+                },
                 .kind = Kind::Slider,
                 .get = [] { return ToStep(FrontEndMenuManager.m_fPrefsLOD, kDrawDistanceMin, kDrawDistanceMax); },
                 .set = [](int step) { SetDrawDistance(FromStep(step, kDrawDistanceMin, kDrawDistanceMax)); },
                 .restore = [] { SetDrawDistance(kDefaultDrawDistance); },
             },
             Option{
-                .label = "Visual Effects",
-                .description = "Detail of effects such as smoke, fire, sparks and water.",
+                .label = {"Visual Effects", "Effets visuels", "Visuelle Effekte", "Effetti visivi",
+                          "Efectos visuales"},
+                .description = {
+                    "Detail of effects such as smoke, fire, sparks and water.",
+                    "Détail des effets comme la fumée, le feu, les étincelles et l'eau.",
+                    "Detailgrad von Effekten wie Rauch, Feuer, Funken und Wasser.",
+                    "Dettaglio di effetti come fumo, fuoco, scintille e acqua.",
+                    "Detalle de efectos como el humo, el fuego, las chispas y el agua.",
+                },
                 .kind = Kind::Choice,
                 .choices = kFxQualities,
                 .get = [] { return static_cast<int>(g_fx.GetFxQuality()); },
@@ -271,21 +409,42 @@ namespace parallax::sa::game_settings
                 .restore = [] { g_fx.SetFxQuality(FXQUALITY_HIGH); },
             },
             Option{
-                .label = "Mip Mapping",
-                .description = "Smooths textures in the distance.",
+                .label = {"Mip Mapping", "Mip-mapping", "Mip-Mapping", "Mip mapping", "Mip mapping"},
+                .description = {
+                    "Smooths textures in the distance.",
+                    "Adoucit les textures au loin.",
+                    "Glättet Texturen in der Ferne.",
+                    "Ammorbidisce le texture in lontananza.",
+                    "Suaviza las texturas a lo lejos.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsMipMapping); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsMipMapping = value != 0; },
                 .restore = [] { FrontEndMenuManager.m_bPrefsMipMapping = true; },
-                .note = "Applies after restarting the game.",
+                .note = {
+                    "Applies after restarting the game.",
+                    "S'applique après le redémarrage du jeu.",
+                    "Wirkt nach einem Neustart des Spiels.",
+                    "Si applica dopo il riavvio del gioco.",
+                    "Se aplica al reiniciar el juego.",
+                },
             },
         };
 
         constexpr std::array kPerformanceOptions{
             Option{
-                .label = "Frame Limiter",
-                .description = "Caps the frame rate. Parts of the game were made for the cap and misbehave "
-                               "without it.",
+                .label = {"Frame Limiter", "Limiteur d'images", "Bildratenbegrenzung", "Limitatore di fotogrammi",
+                          "Limitador de fotogramas"},
+                .description = {
+                    "Caps the frame rate. Parts of the game were made for the cap and misbehave without it.",
+                    "Plafonne la fréquence d'images. Certaines parties du jeu ont été conçues pour cette limite "
+                    "et fonctionnent mal sans elle.",
+                    "Begrenzt die Bildrate. Teile des Spiels wurden für diese Grenze gemacht und funktionieren "
+                    "ohne sie fehlerhaft.",
+                    "Limita la frequenza dei fotogrammi. Alcune parti del gioco sono state create per questo "
+                    "limite e senza di esso non funzionano bene.",
+                    "Limita la tasa de fotogramas. Partes del juego se hicieron para ese límite y fallan sin él.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsVsync); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsVsync = value != 0; },
@@ -294,24 +453,36 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kGraphicsSections{
-            Section{"QUALITY", kQualityOptions},
-            Section{"PERFORMANCE", kPerformanceOptions},
+            Section{{"QUALITY", "QUALITÉ", "QUALITÄT", "QUALITÀ", "CALIDAD"}, kQualityOptions},
+            Section{{"PERFORMANCE", "PERFORMANCES", "LEISTUNG", "PRESTAZIONI", "RENDIMIENTO"}, kPerformanceOptions},
         };
 
         // --- Audio ------------------------------------------------------------------------------
 
         constexpr std::array kVolumeOptions{
             Option{
-                .label = "Radio",
-                .description = "Volume of the radio.",
+                .label = localization::Same("Radio"),
+                .description = {
+                    "Volume of the radio.",
+                    "Volume de la radio.",
+                    "Lautstärke des Radios.",
+                    "Volume della radio.",
+                    "Volumen de la radio.",
+                },
                 .kind = Kind::Slider,
                 .get = [] { return ToStep(FrontEndMenuManager.m_nPrefsMusicVolume, 0.0f, kVolumeMax); },
                 .set = [](int step) { SetRadioVolume(static_cast<char>(std::lround(FromStep(step, 0.0f, kVolumeMax)))); },
                 .restore = [] { SetRadioVolume(kDefaultVolume); },
             },
             Option{
-                .label = "Sound Effects",
-                .description = "Volume of everything else: sound effects and speech.",
+                .label = {"Sound Effects", "Effets sonores", "Soundeffekte", "Effetti sonori", "Efectos de sonido"},
+                .description = {
+                    "Volume of everything else: sound effects and speech.",
+                    "Volume de tout le reste\u00A0: effets sonores et voix.",
+                    "Lautstärke von allem anderen: Soundeffekte und Sprache.",
+                    "Volume di tutto il resto: effetti sonori e voci.",
+                    "Volumen de todo lo demás: efectos de sonido y voces.",
+                },
                 .kind = Kind::Slider,
                 .get = [] { return ToStep(FrontEndMenuManager.m_nPrefsSfxVolume, 0.0f, kVolumeMax); },
                 .set = [](int step) { SetEffectsVolume(static_cast<char>(std::lround(FromStep(step, 0.0f, kVolumeMax)))); },
@@ -321,8 +492,14 @@ namespace parallax::sa::game_settings
 
         constexpr std::array kRadioOptions{
             Option{
-                .label = "Radio EQ",
-                .description = "Boosts the bass of the radio.",
+                .label = {"Radio EQ", "Égaliseur radio", "Radio-EQ", "Equalizzatore radio", "Ecualizador de radio"},
+                .description = {
+                    "Boosts the bass of the radio.",
+                    "Renforce les basses de la radio.",
+                    "Verstärkt die Bässe des Radios.",
+                    "Potenzia i bassi della radio.",
+                    "Refuerza los graves de la radio.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsRadioEq); },
                 .set = [](int value) {
@@ -335,8 +512,15 @@ namespace parallax::sa::game_settings
                 },
             },
             Option{
-                .label = "Radio Auto-Tune",
-                .description = "Getting into a vehicle tunes the radio to the station that suits it.",
+                .label = {"Radio Auto-Tune", "Réglage auto de la radio", "Automatische Senderwahl",
+                          "Sintonia automatica", "Sintonía automática"},
+                .description = {
+                    "Getting into a vehicle tunes the radio to the station that suits it.",
+                    "En montant dans un véhicule, la radio se règle sur la station qui lui correspond.",
+                    "Beim Einsteigen stellt sich das Radio auf den Sender ein, der zum Fahrzeug passt.",
+                    "Salendo su un veicolo, la radio si sintonizza sulla stazione adatta.",
+                    "Al subir a un vehículo, la radio sintoniza la emisora que le va.",
+                },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsRadioAutoSelect); },
                 .set = [](int value) {
@@ -351,16 +535,22 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kAudioSections{
-            Section{"VOLUME", kVolumeOptions},
-            Section{"RADIO", kRadioOptions},
+            Section{{"VOLUME", "VOLUME", "LAUTSTÄRKE", "VOLUME", "VOLUMEN"}, kVolumeOptions},
+            Section{localization::Same("RADIO"), kRadioOptions},
         };
 
         // --- Language ---------------------------------------------------------------------------
 
         constexpr std::array kLanguageOptions{
             Option{
-                .label = "Language",
-                .description = "Language of the game's texts and subtitles. The mod's own screens stay in English.",
+                .label = {"Language", "Langue", "Sprache", "Lingua", "Idioma"},
+                .description = {
+                    "Language of the game's texts and subtitles, and of these menus.",
+                    "Langue des textes et des sous-titres du jeu, et de ces menus.",
+                    "Sprache der Texte und Untertitel des Spiels und dieser Menüs.",
+                    "Lingua dei testi e dei sottotitoli del gioco, e di questi menu.",
+                    "Idioma de los textos y subtítulos del juego, y de estos menús.",
+                },
                 .kind = Kind::Choice,
                 .choices = kLanguages,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_nPrefsLanguage); },
@@ -375,16 +565,16 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kLanguageSections{
-            Section{"LANGUAGE", kLanguageOptions},
+            Section{{"LANGUAGE", "LANGUE", "SPRACHE", "LINGUA", "IDIOMA"}, kLanguageOptions},
         };
 
         constexpr std::array kTabs{
-            Tab{"CONTROLS", kControlsSections},
-            Tab{"MOUSE", kMouseSections},
-            Tab{"DISPLAY", kDisplaySections},
-            Tab{"GRAPHICS", kGraphicsSections},
-            Tab{"AUDIO", kAudioSections},
-            Tab{"LANGUAGE", kLanguageSections},
+            Tab{{"CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES"}, kControlsSections},
+            Tab{{"MOUSE", "SOURIS", "MAUS", "MOUSE", "RATÓN"}, kMouseSections},
+            Tab{{"DISPLAY", "AFFICHAGE", "ANZEIGE", "SCHERMO", "PANTALLA"}, kDisplaySections},
+            Tab{{"GRAPHICS", "GRAPHISMES", "GRAFIK", "GRAFICA", "GRÁFICOS"}, kGraphicsSections},
+            Tab{localization::Same("AUDIO"), kAudioSections},
+            Tab{{"LANGUAGE", "LANGUE", "SPRACHE", "LINGUA", "IDIOMA"}, kLanguageSections},
         };
 
         // --- Saving -----------------------------------------------------------------------------
@@ -466,7 +656,7 @@ namespace parallax::sa::game_settings
         }
         option.set(value);
         MarkChanged();
-        log::Info("Settings: {} = {}", option.label, value);
+        log::Info("Settings: {} = {}", option.label.english, value);
     }
 
     void Restore(const Tab& tab)
@@ -482,7 +672,7 @@ namespace parallax::sa::game_settings
             }
         }
         MarkChanged();
-        log::Info("Settings: {} restored to defaults", tab.title);
+        log::Info("Settings: {} restored to defaults", tab.title.english);
     }
 
     void RestoreAll()

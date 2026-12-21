@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -24,6 +23,7 @@
 #include "core/render/Painter.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameSettings.h"
+#include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/Widgets.h"
 
@@ -36,6 +36,8 @@ namespace parallax::sa::settings_screen
         using game_settings::Option;
         using game_settings::Section;
         using game_settings::Tab;
+        using localization::Text;
+        using localization::Tr;
         using render::Canvas;
         using render::Color;
         using render::Painter;
@@ -90,6 +92,7 @@ namespace parallax::sa::settings_screen
 
         constexpr float kPanelGap = 120.0f;
         constexpr float kPanelTitleSize = 44.0f;
+        constexpr float kPanelTitleLineHeight = 52.0f;
         constexpr float kDescriptionSize = 30.0f;
         constexpr float kDescriptionLineHeight = 42.0f;
 
@@ -220,14 +223,6 @@ namespace parallax::sa::settings_screen
             state.scroll = std::clamp(state.scroll, 0.0f, std::max(0.0f, contentHeight - visibleHeight));
         }
 
-        std::string Upper(std::string_view text)
-        {
-            std::string result(text);
-            std::ranges::transform(result, result.begin(),
-                                   [](char c) { return static_cast<char>(std::toupper(static_cast<unsigned char>(c))); });
-            return result;
-        }
-
         // --- Drawing ------------------------------------------------------------------------------
 
         Color Mix(Color a, Color b, float t)
@@ -258,7 +253,8 @@ namespace parallax::sa::settings_screen
 
         void DrawHeader(Painter& painter, float opacity)
         {
-            painter.DrawString({kMargin, kHeaderTop}, "SETTINGS",
+            static constexpr Text kSettings{"SETTINGS", "PARAMÈTRES", "EINSTELLUNGEN", "IMPOSTAZIONI", "AJUSTES"};
+            painter.DrawString({kMargin, kHeaderTop}, Tr(kSettings),
                                {fonts::Heading(), kHeaderSize, kWhite.Faded(opacity), 0.02f});
         }
 
@@ -276,12 +272,13 @@ namespace parallax::sa::settings_screen
             {
                 const bool active = i == Current().tab;
                 const TextStyle style{fonts::Heading(), kTabTextSize, (active ? kInk : kWhite).Faded(opacity), 0.04f};
-                const float width = painter.MeasureString(tabs[i].title, style) + kTabPadding * 2.0f;
+                const std::string_view title = Tr(tabs[i].title);
+                const float width = painter.MeasureString(title, style) + kTabPadding * 2.0f;
                 const Color fill = active ? kWhite : render::colors::kBlack.WithAlpha(70);
                 painter.FillQuad({x + kTabSlant, kTabTop}, {x + width + kTabSlant, kTabTop},
                                  {x + width, kTabTop + kTabHeight}, {x, kTabTop + kTabHeight}, fill.Faded(opacity));
                 painter.DrawStringInRect({x + kTabSlant * 0.5f, kTabTop, x + width + kTabSlant * 0.5f, kTabTop + kTabHeight},
-                                         tabs[i].title, style);
+                                         title, style);
                 x += width + kTabGap;
             }
 
@@ -316,10 +313,13 @@ namespace parallax::sa::settings_screen
             case Kind::Toggle:
             case Kind::Choice: {
                 const int value = option.get ? option.get() : 0;
-                std::string_view text = value != 0 ? "On" : "Off";
+                static constexpr Text kOn{"On", "Activé", "An", "Attivo", "Sí"};
+                static constexpr Text kOff{"Off", "Désactivé", "Aus", "Disattivo", "No"};
+                std::string_view text = Tr(value != 0 ? kOn : kOff);
                 if (option.kind == Kind::Choice)
                 {
-                    text = value >= 0 && value < static_cast<int>(option.choices.size()) ? option.choices[value] : "?";
+                    text = value >= 0 && value < static_cast<int>(option.choices.size()) ? Tr(option.choices[value])
+                                                                                          : "?";
                 }
                 // < value >
                 painter.DrawStringInRect({right - 24.0f, row.top, right, row.bottom}, ">", style, TextAlign::Right);
@@ -356,7 +356,7 @@ namespace parallax::sa::settings_screen
 
                 if (!line.option)
                 {
-                    painter.DrawString({left, y + 10.0f}, line.section->title,
+                    painter.DrawString({left, y + 10.0f}, Tr(line.section->title),
                                        {fonts::Heading(), kSectionTextSize, kWhite.Faded(opacity), 0.03f});
                     continue;
                 }
@@ -379,7 +379,7 @@ namespace parallax::sa::settings_screen
                 }
                 ink = ink.Faded(opacity);
 
-                painter.DrawStringInRect({left + kRowPadding, row.top, right, row.bottom}, line.option->label,
+                painter.DrawStringInRect({left + kRowPadding, row.top, right, row.bottom}, Tr(line.option->label),
                                          {fonts::TextMedium(), kRowTextSize, ink, 0.0f}, TextAlign::Left);
                 DrawValue(painter, *line.option, row, ink, opacity);
 
@@ -407,16 +407,20 @@ namespace parallax::sa::settings_screen
             const float left = kMargin + kListWidth + kPanelGap;
             const float width = canvas.Width() - kMargin - left;
 
-            painter.DrawString({left, kContentTop + 10.0f}, Upper(option.label),
-                               {fonts::Heading(), kPanelTitleSize, kWhite.Faded(opacity), 0.03f});
-            painter.FillRect({left, kContentTop + 64.0f, left + width, kContentTop + 67.0f}, kWhite.WithAlpha(150).Faded(opacity));
+            // Long names (German ones, say) wrap onto a second line; the rest moves down with them.
+            float y = widgets::DrawParagraph(painter, {left, kContentTop + 10.0f}, width,
+                                             localization::Upper(Tr(option.label)),
+                                             {fonts::Heading(), kPanelTitleSize, kWhite.Faded(opacity), 0.03f},
+                                             kPanelTitleLineHeight);
+            const float underline = y + 2.0f;
+            painter.FillRect({left, underline, left + width, underline + 3.0f}, kWhite.WithAlpha(150).Faded(opacity));
 
-            float y = widgets::DrawParagraph(painter, {left, kContentTop + 92.0f}, width, option.description,
-                                             {fonts::Text(), kDescriptionSize, kWhite.Faded(opacity), 0.0f},
-                                             kDescriptionLineHeight);
-            if (!option.note.empty())
+            y = widgets::DrawParagraph(painter, {left, underline + 28.0f}, width, Tr(option.description),
+                                       {fonts::Text(), kDescriptionSize, kWhite.Faded(opacity), 0.0f},
+                                       kDescriptionLineHeight);
+            if (!option.note.english.empty())
             {
-                widgets::DrawParagraph(painter, {left, y + 16.0f}, width, option.note,
+                widgets::DrawParagraph(painter, {left, y + 16.0f}, width, Tr(option.note),
                                        {fonts::TextMedium(), kDescriptionSize, kNote.Faded(opacity), 0.0f},
                                        kDescriptionLineHeight);
             }
@@ -424,20 +428,34 @@ namespace parallax::sa::settings_screen
 
         std::span<const Prompt> CurrentPrompts()
         {
+            static constexpr Text kRestoreAll{"RESTORE ALL", "TOUT RÉINITIALISER", "ALLES ZURÜCKSETZEN",
+                                              "RIPRISTINA TUTTO", "RESTABLECER TODO"};
+            static constexpr Text kRestoreDefaults{"RESTORE DEFAULTS", "VALEURS PAR DÉFAUT", "STANDARDWERTE",
+                                                   "VALORI PREDEFINITI", "VALORES PREDETERMINADOS"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
+            static constexpr Text kRestoreTabQuestion{
+                "RESTORE THIS TAB'S DEFAULTS?", "RÉINITIALISER CET ONGLET\u00A0?", "DIESEN TAB ZURÜCKSETZEN?",
+                "RIPRISTINARE QUESTA SCHEDA?", "¿RESTABLECER ESTA PESTAÑA?"};
+            static constexpr Text kRestoreAllQuestion{
+                "RESTORE ALL SETTINGS?", "RÉINITIALISER TOUS LES PARAMÈTRES\u00A0?", "ALLE EINSTELLUNGEN ZURÜCKSETZEN?",
+                "RIPRISTINARE TUTTE LE IMPOSTAZIONI?", "¿RESTABLECER TODOS LOS AJUSTES?"};
+            static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ"};
+            static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO"};
+
             static constexpr std::array<Prompt, 3> kNormal{{
-                {"RESTORE ALL", "R"},
-                {"RESTORE DEFAULTS", "DEL"},
-                {"BACK", "BACKSPACE"},
+                {kRestoreAll, "R"},
+                {kRestoreDefaults, "DEL"},
+                {kBack, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 3> kConfirmTab{{
-                {"RESTORE THIS TAB'S DEFAULTS?"},
-                {"YES", "ENTER"},
-                {"NO", "BACKSPACE"},
+                {kRestoreTabQuestion},
+                {kYes, "ENTER"},
+                {kNo, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 3> kConfirmAll{{
-                {"RESTORE ALL SETTINGS?"},
-                {"YES", "ENTER"},
-                {"NO", "BACKSPACE"},
+                {kRestoreAllQuestion},
+                {kYes, "ENTER"},
+                {kNo, "BACKSPACE"},
             }};
             switch (Current().confirm)
             {

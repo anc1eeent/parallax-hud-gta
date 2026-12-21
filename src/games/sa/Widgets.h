@@ -9,6 +9,7 @@
 #include "core/render/Font.h"
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
+#include "games/sa/Localization.h"
 
 namespace parallax::sa::widgets
 {
@@ -18,9 +19,10 @@ namespace parallax::sa::widgets
     inline constexpr float kKeyHeight = 40.0f;
 
     // A prompt such as "BACK [BACKSPACE]". Without a key it is a plain label, such as a question.
+    // The label follows the game's language; the key's name stays as printed on the keyboard.
     struct Prompt
     {
-        const char* label;
+        localization::Text label;
         const char* key = nullptr;
     };
 

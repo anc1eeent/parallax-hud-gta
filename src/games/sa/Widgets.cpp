@@ -65,8 +65,9 @@ namespace parallax::sa::widgets
             {
                 right -= DrawKey(painter, right, centerY, it->key, opacity) + 12.0f;
             }
-            const float width = painter.MeasureString(it->label, style);
-            painter.DrawStringInRect({right - width, centerY - 20.0f, right, centerY + 20.0f}, it->label, style,
+            const std::string_view label = localization::Tr(it->label);
+            const float width = painter.MeasureString(label, style);
+            painter.DrawStringInRect({right - width, centerY - 20.0f, right, centerY + 20.0f}, label, style,
                                      TextAlign::Right);
             right -= width + 44.0f;
         }

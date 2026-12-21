@@ -19,6 +19,7 @@
 #include "core/render/Painter.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameStart.h"
+#include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/StartupLoad.h"
@@ -37,6 +38,8 @@ namespace parallax::sa::start_screen
         using render::TextStyle;
         using widgets::kKeyHeight;
         using widgets::kMargin;
+        using localization::Text;
+        using localization::Tr;
         using widgets::Prompt;
 
         constexpr float kFlightMs = 2500.0f;
@@ -121,9 +124,10 @@ namespace parallax::sa::start_screen
         }
 
         // One tab label, right-aligned at `right`, underlined when active. Returns its width.
-        float DrawTab(Painter& painter, float right, float centerY, const char* label, bool active, float opacity)
+        float DrawTab(Painter& painter, float right, float centerY, const Text& text, bool active, float opacity)
         {
             const TextStyle style = TabStyle(active, opacity);
+            const std::string_view label = Tr(text);
             const float width = painter.MeasureString(label, style);
             const Rect box{right - width, centerY - 24.0f, right, centerY + 24.0f};
             painter.DrawStringInRect(box, label, style, TextAlign::Right);
@@ -134,6 +138,9 @@ namespace parallax::sa::start_screen
             return width;
         }
 
+        constexpr Text kStory{"STORY", "HISTOIRE", "STORY", "STORIA", "HISTORIA"};
+        constexpr Text kExtras{"EXTRAS", "BONUS", "EXTRAS", "EXTRA", "EXTRAS"};
+
         void DrawTabs(Painter& painter, float opacity)
         {
             // Left to right: [Q] STORY  EXTRAS [E]
@@ -141,35 +148,50 @@ namespace parallax::sa::start_screen
             float right = painter.GetCanvas().Width() - kMargin;
 
             right -= widgets::DrawKey(painter, right, centerY, "E", opacity) + 18.0f;
-            right -= DrawTab(painter, right, centerY, "EXTRAS", gTab == Tab::Extras, opacity) + 36.0f;
-            right -= DrawTab(painter, right, centerY, "STORY", gTab == Tab::Story, opacity) + 18.0f;
+            right -= DrawTab(painter, right, centerY, kExtras, gTab == Tab::Extras, opacity) + 36.0f;
+            right -= DrawTab(painter, right, centerY, kStory, gTab == Tab::Story, opacity) + 18.0f;
             widgets::DrawKey(painter, right, centerY, "Q", opacity);
         }
 
         // The prompts of the current screen.
         std::span<const Prompt> CurrentPrompts()
         {
+            static constexpr Text kSettings{"SETTINGS", "PARAMÈTRES", "EINSTELLUNGEN", "IMPOSTAZIONI", "AJUSTES"};
+            static constexpr Text kQuitGame{"QUIT GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO",
+                                            "SALIR DEL JUEGO"};
+            static constexpr Text kContinue{"CONTINUE", "CONTINUER", "FORTSETZEN", "CONTINUA", "CONTINUAR"};
+            static constexpr Text kLoadGame{"LOAD GAME", "CHARGER UNE PARTIE", "SPIEL LADEN", "CARICA PARTITA",
+                                            "CARGAR PARTIDA"};
+            static constexpr Text kNewGame{"NEW GAME", "NOUVELLE PARTIE", "NEUES SPIEL", "NUOVA PARTITA",
+                                           "NUEVA PARTIDA"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
+            static constexpr Text kQuitQuestion{"QUIT TO DESKTOP?", "QUITTER VERS LE BUREAU\u00A0?",
+                                                "ZUM DESKTOP BEENDEN?", "USCIRE AL DESKTOP?",
+                                                "¿SALIR AL ESCRITORIO?"};
+            static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ"};
+            static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO"};
+
             static constexpr std::array<Prompt, 3> kMain{{
-                {"SETTINGS", "Z"},
-                {"STORY", "ENTER"},
-                {"QUIT GAME", "BACKSPACE"},
+                {kSettings, "Z"},
+                {kStory, "ENTER"},
+                {kQuitGame, "BACKSPACE"},
             }};
-            static constexpr std::array<Prompt, 4> kStory{{
-                {"CONTINUE", "ENTER"},
-                {"LOAD GAME", "L"},
-                {"NEW GAME", "N"},
-                {"BACK", "BACKSPACE"},
+            static constexpr std::array<Prompt, 4> kStoryScreen{{
+                {kContinue, "ENTER"},
+                {kLoadGame, "L"},
+                {kNewGame, "N"},
+                {kBack, "BACKSPACE"},
             }};
             // Without a save there is nothing to continue, so Enter starts a new game.
             static constexpr std::array<Prompt, 3> kStoryWithoutSave{{
-                {"NEW GAME", "ENTER"},
-                {"LOAD GAME", "L"},
-                {"BACK", "BACKSPACE"},
+                {kNewGame, "ENTER"},
+                {kLoadGame, "L"},
+                {kBack, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 3> kQuitConfirm{{
-                {"QUIT TO DESKTOP?"},
-                {"YES", "ENTER"},
-                {"NO", "BACKSPACE"},
+                {kQuitQuestion},
+                {kYes, "ENTER"},
+                {kNo, "BACKSPACE"},
             }};
 
             switch (gScreen)
@@ -179,7 +201,7 @@ namespace parallax::sa::start_screen
             case Screen::Story:
                 if (HasSave())
                 {
-                    return kStory;
+                    return kStoryScreen;
                 }
                 return kStoryWithoutSave;
             case Screen::QuitConfirm:
