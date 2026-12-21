@@ -14,8 +14,10 @@ namespace parallax::render
     {
         // Every render state a Painter changes. The game's values are saved in the constructor and
         // restored in the destructor, in this order.
-        constexpr std::array<RwRenderState, 11> kStates{
+        constexpr std::array<RwRenderState, 13> kStates{
             rwRENDERSTATETEXTURERASTER,
+            rwRENDERSTATETEXTUREFILTER,
+            rwRENDERSTATETEXTUREADDRESS,
             rwRENDERSTATEVERTEXALPHAENABLE,
             rwRENDERSTATESRCBLEND,
             rwRENDERSTATEDESTBLEND,
@@ -46,17 +48,19 @@ namespace parallax::render
         // Vertex and index storage for the current shape, reused between shapes to avoid allocations.
         std::vector<RwIm2DVertex> gVertices;
         std::vector<RwImVertexIndex> gIndices;
+        std::vector<Font::GlyphQuad> gGlyphs;
 
-        // Fills one Im2D vertex at a position in screen pixels.
-        void SetVertex(RwIm2DVertex& vertex, float x, float y, Color color, float screenZ, float recipCameraZ)
+        // Fills one Im2D vertex at a position in screen pixels; u and v are the texture coordinates.
+        void SetVertex(RwIm2DVertex& vertex, float x, float y, Color color, float screenZ, float recipCameraZ,
+                       float u = 0.0f, float v = 0.0f)
         {
             RwIm2DVertexSetScreenX(&vertex, x + kPixelCenterOffset);
             RwIm2DVertexSetScreenY(&vertex, y + kPixelCenterOffset);
             RwIm2DVertexSetScreenZ(&vertex, screenZ);
             RwIm2DVertexSetRecipCameraZ(&vertex, recipCameraZ);
             RwIm2DVertexSetIntRGBA(&vertex, color.r, color.g, color.b, color.a);
-            RwIm2DVertexSetU(&vertex, 0.0f, recipCameraZ);
-            RwIm2DVertexSetV(&vertex, 0.0f, recipCameraZ);
+            RwIm2DVertexSetU(&vertex, u, recipCameraZ);
+            RwIm2DVertexSetV(&vertex, v, recipCameraZ);
         }
     }
 
@@ -71,7 +75,10 @@ namespace parallax::render
         }
 
         // Flat colors with per-vertex transparency, drawn over everything, both triangle windings visible.
+        // Text switches the texture on for its own draw call and back off afterwards.
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
+        RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, StateValue(rwFILTERLINEAR));
+        RwRenderStateSet(rwRENDERSTATETEXTUREADDRESS, StateValue(rwTEXTUREADDRESSCLAMP));
         RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, StateValue(TRUE));
         RwRenderStateSet(rwRENDERSTATESRCBLEND, StateValue(rwBLENDSRCALPHA));
         RwRenderStateSet(rwRENDERSTATEDESTBLEND, StateValue(rwBLENDINVSRCALPHA));
@@ -238,5 +245,75 @@ namespace parallax::render
 
         // Corners in order around the rectangle: a fan of two triangles from the top-left corner.
         RwIm2DRenderPrimitive(rwPRIMTYPETRIFAN, vertices.data(), static_cast<RwInt32>(vertices.size()));
+    }
+
+    float Painter::MeasureString(std::string_view text, const TextStyle& style) const
+    {
+        return style.font ? style.font->MeasureWidth(text, style.size, style.tracking) : 0.0f;
+    }
+
+    void Painter::DrawStringInRect(const Rect& rect, std::string_view text, const TextStyle& style, TextAlign align)
+    {
+        if (!style.font)
+        {
+            return;
+        }
+        const float x = align == TextAlign::Left    ? rect.left
+                        : align == TextAlign::Right ? rect.right
+                                                    : (rect.left + rect.right) * 0.5f;
+        const float capTop = rect.top + (rect.Height() - style.font->CapHeight(style.size)) * 0.5f;
+        DrawString({x, capTop}, text, style, align);
+    }
+
+    void Painter::DrawString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align)
+    {
+        if (!style.font || text.empty() || style.color.a == 0)
+        {
+            return;
+        }
+
+        float left = position.x;
+        if (align != TextAlign::Left)
+        {
+            const float width = MeasureString(text, style);
+            left -= align == TextAlign::Center ? width * 0.5f : width;
+        }
+
+        // The line starts on a whole pixel and sits on a whole-pixel baseline, which keeps horizontal
+        // strokes sharp. Letters after the first may fall between pixels; atlases for small text are
+        // rasterized at double horizontal resolution for that.
+        const float pixelSize = canvas_.ToScreen(style.size);
+        const Vec2 pen{std::round(canvas_.ToScreen(left)),
+                       std::round(canvas_.ToScreen(position.y + style.font->CapHeight(style.size)))};
+        RwRaster* atlas = style.font->Layout(text, pixelSize, canvas_.ToScreen(style.tracking * style.size), pen, gGlyphs);
+        if (!atlas || gGlyphs.empty())
+        {
+            return;
+        }
+
+        // Four corners and two triangles per letter, all in one draw call.
+        gVertices.resize(gGlyphs.size() * 4);
+        gIndices.clear();
+        for (std::size_t i = 0; i < gGlyphs.size(); ++i)
+        {
+            const Rect& p = gGlyphs[i].pixels;
+            const Rect& uv = gGlyphs[i].uv;
+            RwIm2DVertex* v = &gVertices[i * 4];
+            SetVertex(v[0], p.left, p.top, style.color, screenZ_, recipCameraZ_, uv.left, uv.top);
+            SetVertex(v[1], p.right, p.top, style.color, screenZ_, recipCameraZ_, uv.right, uv.top);
+            SetVertex(v[2], p.right, p.bottom, style.color, screenZ_, recipCameraZ_, uv.right, uv.bottom);
+            SetVertex(v[3], p.left, p.bottom, style.color, screenZ_, recipCameraZ_, uv.left, uv.bottom);
+
+            const auto first = static_cast<RwImVertexIndex>(i * 4);
+            gIndices.insert(gIndices.end(), {first, static_cast<RwImVertexIndex>(first + 1),
+                                             static_cast<RwImVertexIndex>(first + 2), first,
+                                             static_cast<RwImVertexIndex>(first + 2),
+                                             static_cast<RwImVertexIndex>(first + 3)});
+        }
+
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, atlas);
+        RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
+                                     gIndices.data(), static_cast<RwInt32>(gIndices.size()));
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
     }
 }

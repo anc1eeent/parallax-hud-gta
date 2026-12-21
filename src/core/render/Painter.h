@@ -1,4 +1,4 @@
-// Draws flat 2D shapes on the virtual canvas: rectangles, gradients, rounded rectangles, outlines.
+// Draws on the virtual canvas: rectangles, gradients, rounded rectangles, outlines and text.
 //
 // Built on RenderWare's immediate-mode 2D API (Im2D), which San Andreas, Vice City and III all share,
 // so the same code serves every game. All coordinates and sizes are in virtual canvas units.
@@ -14,9 +14,11 @@
 #pragma once
 
 #include <array>
+#include <string_view>
 
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
+#include "core/render/Font.h"
 #include "core/render/Geometry.h"
 
 namespace parallax::render
@@ -51,9 +53,23 @@ namespace parallax::render
         // An outline drawn inside the rectangle's edges, at least one pixel thick.
         void StrokeRect(const Rect& rect, float thickness, Color color);
 
+        // One line of text. `position.y` is the top of the capital letters, which is how text is
+        // usually lined up with other elements; `position.x` is the left edge, the center or the right
+        // edge, depending on `align`. Draws nothing if the style has no font.
+        // (Not called DrawText: <windows.h> defines DrawText as a macro, which would rename it.)
+        void DrawString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align = TextAlign::Left);
+
+        // One line of text with its capital letters centered vertically in `rect`, aligned to the
+        // rectangle's left edge, center or right edge. For buttons, tabs and key caps.
+        void DrawStringInRect(const Rect& rect, std::string_view text, const TextStyle& style,
+                            TextAlign align = TextAlign::Center);
+
+        // Width of a line of text in virtual units; 0 if the style has no font.
+        float MeasureString(std::string_view text, const TextStyle& style) const;
+
     private:
         // The render states a Painter changes, in the same order as the list in Painter.cpp.
-        static constexpr int kSavedStateCount = 11;
+        static constexpr int kSavedStateCount = 13;
 
         void FillScreenRect(const Rect& pixels, Color topLeft, Color topRight, Color bottomRight, Color bottomLeft);
 

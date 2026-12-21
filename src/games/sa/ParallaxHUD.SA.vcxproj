@@ -40,7 +40,7 @@
     <TargetName>ParallaxHUD.SA</TargetName>
     <TargetExt>.asi</TargetExt>
     <IgnoreImportLibrary>true</IgnoreImportLibrary>
-    <ExternalIncludePath>$(IncludePath);$(PLUGIN_SDK_DIR)\shared\dxsdk;$(ExternalIncludePath)</ExternalIncludePath>
+    <ExternalIncludePath>$(IncludePath);$(PLUGIN_SDK_DIR)\shared\dxsdk;$(ParallaxRoot)third_party;$(ExternalIncludePath)</ExternalIncludePath>
     <LibraryPath>$(LibraryPath);$(PLUGIN_SDK_DIR)\shared\dxsdk</LibraryPath>
     <LocalDebuggerCommand>$(GTA_SA_DIR)\gta_sa.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(GTA_SA_DIR)</LocalDebuggerWorkingDirectory>
@@ -68,10 +68,11 @@
       <AdditionalLibraryDirectories>$(PLUGIN_SDK_DIR)\output\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
-      <Message>Copy the ASI to the game folder when GTA_SA_DIR is set</Message>
+      <Message>Copy the ASI and the mod's files to the game folder when GTA_SA_DIR is set</Message>
       <Command>if defined GTA_SA_DIR (
   taskkill /IM gta_sa.exe /F /FI "STATUS eq RUNNING"
   xcopy /Y "$(TargetPath)" "$(GTA_SA_DIR)\scripts"
+  xcopy /Y /E /I /Q "$(ParallaxRoot)assets" "$(GTA_SA_DIR)\scripts\ParallaxHUD"
 )</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -106,8 +107,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\core\Log.cpp" />
+    <ClCompile Include="..\..\core\Module.cpp" />
     <ClCompile Include="..\..\core\render\Canvas.cpp" />
+    <ClCompile Include="..\..\core\render\Font.cpp" />
     <ClCompile Include="..\..\core\render\Painter.cpp" />
+    <ClCompile Include="..\..\core\render\StbImplementation.cpp" />
+    <ClCompile Include="Fonts.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Panorama.cpp" />
     <ClCompile Include="RenderTest.cpp" />
@@ -116,11 +121,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\core\Log.h" />
+    <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />
+    <ClInclude Include="..\..\core\render\Font.h" />
     <ClInclude Include="..\..\core\render\Geometry.h" />
     <ClInclude Include="..\..\core\render\Painter.h" />
     <ClInclude Include="..\..\core\Version.h" />
+    <ClInclude Include="Fonts.h" />
     <ClInclude Include="Panorama.h" />
     <ClInclude Include="RenderTest.h" />
     <ClInclude Include="StartScreen.h" />
