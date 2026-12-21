@@ -9,9 +9,7 @@
 #include <mutex>
 #include <string>
 
-// Provided by the MSVC linker: the start of the module this code is linked into,
-// which is the mod's ASI rather than the game executable.
-extern "C" IMAGE_DOS_HEADER __ImageBase;
+#include "core/Module.h"
 
 namespace parallax::log
 {
@@ -30,27 +28,6 @@ namespace parallax::log
         {
             static State state;
             return state;
-        }
-
-        std::filesystem::path ModuleDirectory()
-        {
-            std::wstring path(MAX_PATH, L'\0');
-            for (;;)
-            {
-                const DWORD length = GetModuleFileNameW(reinterpret_cast<HMODULE>(&__ImageBase),
-                                                        path.data(), static_cast<DWORD>(path.size()));
-                if (length == 0)
-                {
-                    return {};
-                }
-                if (length < path.size())
-                {
-                    path.resize(length);
-                    return std::filesystem::path(path).parent_path();
-                }
-                // The path didn't fit: grow the buffer and try again.
-                path.resize(path.size() * 2);
-            }
         }
 
         std::string_view LevelName(Level level)

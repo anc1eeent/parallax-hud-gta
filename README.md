@@ -43,7 +43,7 @@ San Andreas comes first; Vice City and GTA III follow.
 
 1. Set up plugin-sdk with its `installer-launcher.exe`, open `plugin.slnx` and build the `Plugin_SA` project in both the **zDebug** and **Release** configurations. This produces `Plugin_d.lib` and `Plugin.lib` in `output\lib`.
 2. Open `ParallaxHUD.slnx` and select the **Debug | x86** configuration.
-3. Build. The ASI is written to `bin\Debug` and copied to `%GTA_SA_DIR%\scripts`; **F5** starts the game with the debugger attached.
+3. Build. The ASI is written to `bin\Debug` and copied to `%GTA_SA_DIR%\scripts`, together with the mod's files from `assets` (into `scripts\ParallaxHUD`); **F5** starts the game with the debugger attached.
 
 ## Roadmap
 
@@ -52,6 +52,14 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 ## License
 
 [MIT](LICENSE). plugin-sdk is licensed under zlib.
+
+### Third-party
+
+| Component | Author | License |
+|---|---|---|
+| [Rethink Sans](https://github.com/hans-thiessen/Rethink-Sans) font | The Rethink Sans Project Authors | [SIL OFL 1.1](assets/fonts/RethinkSans/OFL.txt) |
+| [Saira ExtraCondensed](https://github.com/Omnibus-Type/Saira) font | The Saira Project Authors | [SIL OFL 1.1](assets/fonts/SairaExtraCondensed/OFL.txt) |
+| [stb_truetype, stb_rect_pack](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
 
 ## Contributing
 
