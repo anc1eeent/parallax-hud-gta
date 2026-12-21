@@ -1,18 +1,19 @@
 #include "games/sa/StartScreen.h"
 
 #include <plugin.h>
-#include <CFont.h>
 #include <CMenuManager.h>
-#include <CRGBA.h>
 #include <extensions/Screen.h>
 
+#include <algorithm>
 #include <array>
 #include <span>
 
 #include "core/Log.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
+#include "core/render/Font.h"
 #include "core/render/Painter.h"
+#include "games/sa/Fonts.h"
 #include "games/sa/Panorama.h"
 
 namespace parallax::sa::start_screen
@@ -23,10 +24,11 @@ namespace parallax::sa::start_screen
         using render::Color;
         using render::Painter;
         using render::Rect;
+        using render::TextAlign;
+        using render::TextStyle;
 
         // Distance from the screen edges, in virtual units.
         constexpr float kMargin = 96.0f;
-        constexpr float kKeyHeight = 34.0f;
 
         constexpr float kFlightMs = 2500.0f;
 
@@ -35,10 +37,21 @@ namespace parallax::sa::start_screen
 
         constexpr Color kWhite = render::colors::kWhite;
         constexpr Color kDimmed = kWhite.WithAlpha(140);
-        constexpr Color kShadow = render::colors::kBlack.WithAlpha(200);
-        constexpr Color kKeyBox = kWhite.WithAlpha(230);
-        constexpr Color kKeyText = Color::FromHex(0x141414);
-        constexpr Color kHighlight = kWhite.WithAlpha(60);
+        constexpr Color kShade = render::colors::kBlack;
+        constexpr Color kKeyFace = kWhite;
+        constexpr Color kKeyRingColor = Color::FromHex(0x1C181E).WithAlpha(230);
+        constexpr Color kKeyLabel = Color::FromHex(0x18141A);
+        constexpr Color kHighlight = kWhite.WithAlpha(56);
+
+        // Key caps: a white rounded box with a dark ring and the key's name, as GTA draws them.
+        constexpr float kKeyHeight = 40.0f;
+        constexpr float kKeyRadius = 7.0f;
+        constexpr float kKeyRingWidth = 2.0f;
+        constexpr float kKeyPadding = 12.0f;
+
+        // UTF-8 arrows; the fonts include them.
+        constexpr const char* kArrowUp = "\xE2\x86\x91";
+        constexpr const char* kArrowDown = "\xE2\x86\x93";
 
         enum class Screen
         {
@@ -52,10 +65,12 @@ namespace parallax::sa::start_screen
             Extras,
         };
 
+        // A prompt such as "SELECT [ENTER]": a label and one or two keys.
         struct Prompt
         {
             const char* label;
             const char* key;
+            const char* secondKey = nullptr;
         };
 
         Screen gScreen = Screen::Main;
@@ -64,133 +79,126 @@ namespace parallax::sa::start_screen
 
         constexpr std::array kStoryItems{"Continue", "Load Game", "New Game"};
 
-        // --- Text -------------------------------------------------------------------------------
-        // The game's CFont until the custom font arrives (#27). Positions and sizes go through the
-        // canvas, so text scales the same way as the shapes.
-
-        CRGBA ToGame(Color color)
+        TextStyle KeyLabelStyle()
         {
-            return CRGBA(color.r, color.g, color.b, color.a);
+            return {fonts::HeadingBold(), 26.0f, kKeyLabel, 0.02f};
         }
 
-        // CFont scales are relative to the game's original 640x448 layout; at 1920x1080 a scale of 1
-        // is 1.5 pixels wide and 1080/448 pixels tall per font unit.
-        void SetText(const Canvas& canvas, eFontStyle style, float scale, Color color)
+        TextStyle PromptStyle()
         {
-            constexpr float kWidthPerUnit = 1920.0f / 640.0f * 0.5f;
-            constexpr float kHeightPerUnit = 1080.0f / 448.0f;
-
-            CFont::SetFontStyle(style);
-            CFont::SetScale(canvas.ToScreen(scale * kWidthPerUnit), canvas.ToScreen(scale * kHeightPerUnit));
-            CFont::SetColor(ToGame(color));
-            CFont::SetOrientation(ALIGN_LEFT);
-            CFont::SetProportional(true);
-            CFont::SetBackground(false, false);
-            CFont::SetWrapx(SCREEN_WIDTH);
-            CFont::SetRightJustifyWrap(0.0f);
-            CFont::SetDropColor(ToGame(kShadow));
-            CFont::SetDropShadowPosition(1);
-            CFont::SetEdge(0);
+            return {fonts::Heading(), 30.0f, kWhite, 0.04f};
         }
 
-        // Width of a string in virtual units, with the current text settings.
-        float TextWidth(const Canvas& canvas, const char* text)
+        TextStyle TabStyle(bool active)
         {
-            return canvas.FromScreen(CFont::GetStringWidth(text, true));
-        }
-
-        void Print(const Canvas& canvas, float x, float y, const char* text)
-        {
-            const render::Vec2 position = canvas.ToScreen(render::Vec2{x, y});
-            CFont::PrintString(position.x, position.y, text);
+            return {fonts::Heading(), 36.0f, active ? kWhite : kDimmed, 0.04f};
         }
 
         // --- Elements ---------------------------------------------------------------------------
 
-        // A key in a rounded box, e.g. [Enter], with its right edge at `right`. Returns the box width.
-        float DrawKey(Painter& painter, float right, float top, const char* key)
+        float KeyWidth(const Painter& painter, const char* key)
         {
-            const Canvas& canvas = painter.GetCanvas();
-            SetText(canvas, FONT_SUBTITLES, 0.45f, kKeyText);
-            CFont::SetDropShadowPosition(0);
+            return std::max(kKeyHeight, painter.MeasureString(key, KeyLabelStyle()) + kKeyPadding * 2.0f);
+        }
 
-            const float padding = 8.0f;
-            const float width = TextWidth(canvas, key) + padding * 2.0f;
-            painter.FillRoundedRect({right - width, top, right, top + kKeyHeight}, 6.0f, kKeyBox);
-            Print(canvas, right - width + padding, top + 4.0f, key);
+        // A key cap with its right edge at `right` and its vertical center at `centerY`. Returns its width.
+        float DrawKey(Painter& painter, float right, float centerY, const char* key)
+        {
+            const float width = KeyWidth(painter, key);
+            const Rect box{right - width, centerY - kKeyHeight * 0.5f, right, centerY + kKeyHeight * 0.5f};
+            painter.FillRoundedRect(box, kKeyRadius, kKeyRingColor);
+            painter.FillRoundedRect(box.Inset(kKeyRingWidth), kKeyRadius - kKeyRingWidth, kKeyFace);
+            painter.DrawStringInRect(box, key, KeyLabelStyle());
             return width;
         }
 
-        // Prompts in a row, right-aligned at the bottom right: "Label [Key]  Label [Key] ...".
+        // Prompts in a row, right-aligned at the bottom right: "LABEL [KEY]   LABEL [KEY] ...".
         void DrawPrompts(Painter& painter, std::span<const Prompt> prompts)
         {
             const Canvas& canvas = painter.GetCanvas();
+            const TextStyle style = PromptStyle();
+            const float centerY = canvas.Height() - kMargin - kKeyHeight * 0.5f;
             float right = canvas.Width() - kMargin;
-            const float top = canvas.Height() - kMargin - kKeyHeight;
 
             for (auto it = prompts.rbegin(); it != prompts.rend(); ++it)
             {
-                right -= DrawKey(painter, right, top, it->key) + 10.0f;
+                if (it->secondKey)
+                {
+                    right -= DrawKey(painter, right, centerY, it->secondKey) + 6.0f;
+                }
+                right -= DrawKey(painter, right, centerY, it->key) + 12.0f;
 
-                SetText(canvas, FONT_MENU, 0.55f, kWhite);
-                const float width = TextWidth(canvas, it->label);
-                Print(canvas, right - width, top + 2.0f, it->label);
-                right -= width + 40.0f;
+                const float width = painter.MeasureString(it->label, style);
+                painter.DrawStringInRect({right - width, centerY - 20.0f, right, centerY + 20.0f}, it->label, style,
+                                         TextAlign::Right);
+                right -= width + 44.0f;
             }
         }
 
-        void DrawLogo(const Canvas& canvas)
+        // Soft dark bands at the top and bottom keep the text readable over any part of the world.
+        void DrawShade(Painter& painter)
+        {
+            const Canvas& canvas = painter.GetCanvas();
+            painter.FillVerticalGradient({0.0f, 0.0f, canvas.Width(), 340.0f}, kShade.WithAlpha(130), kShade.WithAlpha(0));
+            painter.FillVerticalGradient({0.0f, canvas.Height() - 280.0f, canvas.Width(), canvas.Height()},
+                                         kShade.WithAlpha(0), kShade.WithAlpha(150));
+        }
+
+        void DrawLogo(Painter& painter)
         {
             // Placeholder until the real SA logo artwork.
-            SetText(canvas, FONT_PRICEDOWN, 1.1f, kWhite);
-            Print(canvas, kMargin, kMargin, "Grand Theft Auto");
-            SetText(canvas, FONT_PRICEDOWN, 2.2f, kWhite);
-            Print(canvas, kMargin, kMargin + 60.0f, "San Andreas");
+            painter.DrawString({kMargin, kMargin}, "GRAND THEFT AUTO", {fonts::Heading(), 40.0f, kWhite, 0.12f});
+            painter.DrawString({kMargin, kMargin + 52.0f}, "SAN ANDREAS", {fonts::HeadingBold(), 120.0f, kWhite, 0.02f});
         }
 
         // One tab label, right-aligned at `right`, underlined when active. Returns its width.
-        float DrawTab(Painter& painter, float right, float top, const char* label, bool active)
+        float DrawTab(Painter& painter, float right, float centerY, const char* label, bool active)
         {
-            const Canvas& canvas = painter.GetCanvas();
-            SetText(canvas, FONT_MENU, 0.6f, active ? kWhite : kDimmed);
-            const float width = TextWidth(canvas, label);
-            Print(canvas, right - width, top, label);
+            const TextStyle style = TabStyle(active);
+            const float width = painter.MeasureString(label, style);
+            const Rect box{right - width, centerY - 24.0f, right, centerY + 24.0f};
+            painter.DrawStringInRect(box, label, style, TextAlign::Right);
             if (active)
             {
-                painter.FillRect({right - width, top + 40.0f, right, top + 44.0f}, kWhite);
+                painter.FillRect({box.left, box.bottom + 8.0f, box.right, box.bottom + 12.0f}, kWhite);
             }
             return width;
         }
 
         void DrawTabs(Painter& painter)
         {
-            // Right to left: [Q] Story Extras [E]
-            const float top = kMargin;
+            // Left to right: [Q] STORY  EXTRAS [E]
+            const float centerY = kMargin + kKeyHeight * 0.5f;
             float right = painter.GetCanvas().Width() - kMargin;
 
-            right -= DrawKey(painter, right, top, "E") + 14.0f;
-            right -= DrawTab(painter, right, top, "Extras", gTab == Tab::Extras) + 30.0f;
-            right -= DrawTab(painter, right, top, "Story", gTab == Tab::Story) + 14.0f;
-            DrawKey(painter, right, top, "Q");
+            right -= DrawKey(painter, right, centerY, "E") + 18.0f;
+            right -= DrawTab(painter, right, centerY, "EXTRAS", gTab == Tab::Extras) + 36.0f;
+            right -= DrawTab(painter, right, centerY, "STORY", gTab == Tab::Story) + 18.0f;
+            DrawKey(painter, right, centerY, "Q");
         }
 
         void DrawStoryList(Painter& painter)
         {
             const Canvas& canvas = painter.GetCanvas();
-            const float left = kMargin;
-            float top = canvas.Height() * 0.5f;
+            constexpr float kRowHeight = 72.0f;
+            constexpr float kRowWidth = 560.0f;
+            constexpr float kTextInset = 24.0f;
+
+            float top = canvas.Height() * 0.5f - kRowHeight;
             for (int i = 0; i < static_cast<int>(kStoryItems.size()); ++i)
             {
                 const bool selected = i == gStoryItem;
+                const Rect row = Rect::FromSize(kMargin - kTextInset, top, kRowWidth, kRowHeight);
                 if (selected)
                 {
                     // Fades out to the right, so the highlight has no hard right edge.
-                    painter.FillHorizontalGradient({left - 16.0f, top - 6.0f, left + 420.0f, top + 50.0f}, kHighlight,
-                                                   kHighlight.WithAlpha(0));
+                    painter.FillHorizontalGradient(row, kHighlight, kHighlight.WithAlpha(0));
+                    painter.FillRect({row.left, row.top, row.left + 4.0f, row.bottom}, kWhite);
                 }
-                SetText(canvas, FONT_MENU, 0.8f, selected ? kWhite : kDimmed);
-                Print(canvas, left, top, kStoryItems[i]);
-                top += 64.0f;
+                painter.DrawStringInRect({row.left + kTextInset, row.top, row.right, row.bottom}, kStoryItems[i],
+                                         {fonts::TextMedium(), 44.0f, selected ? kWhite : kDimmed, 0.0f},
+                                         TextAlign::Left);
+                top += kRowHeight + 8.0f;
             }
         }
 
@@ -204,18 +212,27 @@ namespace parallax::sa::start_screen
             const Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
             Painter painter(canvas);
 
-            DrawLogo(canvas);
+            DrawShade(painter);
+            DrawLogo(painter);
             DrawTabs(painter);
 
             if (gScreen == Screen::Main)
             {
-                static constexpr std::array<Prompt, 3> prompts{{{"Settings", "Z"}, {"Story", "Enter"}, {"Quit Game", "Backspace"}}};
+                static constexpr std::array<Prompt, 3> prompts{{
+                    {"SETTINGS", "Z"},
+                    {"STORY", "ENTER"},
+                    {"QUIT GAME", "BACKSPACE"},
+                }};
                 DrawPrompts(painter, prompts);
             }
             else
             {
                 DrawStoryList(painter);
-                static constexpr std::array<Prompt, 2> prompts{{{"Select", "Enter"}, {"Back", "Backspace"}}};
+                static const std::array<Prompt, 3> prompts{{
+                    {"NAVIGATE", kArrowUp, kArrowDown},
+                    {"SELECT", "ENTER"},
+                    {"BACK", "BACKSPACE"},
+                }};
                 DrawPrompts(painter, prompts);
             }
         }
