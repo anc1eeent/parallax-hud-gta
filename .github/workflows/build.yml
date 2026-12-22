@@ -13,16 +13,6 @@ jobs:
         with:
           submodules: true
 
-      - name: List the files
-        run: dir
-
-      - name: Show the Visual Studio version
-        run: |
-          & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest
-
-      - name: List plugin-sdk
-        run: dir third_party/plugin-sdk
-
       - name: Generate the plugin-sdk projects
         run: |
           third_party\plugin-sdk\tools\premake\premake5.exe vs2026 --file=third_party\plugin-sdk\tools\premake\premake5.lua
@@ -38,3 +28,9 @@ jobs:
 
       - name: Check the library
         run: dir third_party\plugin-sdk\output\lib\Plugin.lib
+
+      - name: Build ParallaxHUD
+        run: msbuild src\games\sa\ParallaxHUD.SA.vcxproj -p:Configuration=Release -p:Platform=Win32 -m
+
+      - name: Check the ParallaxHUD build
+        run: dir bin\Release\ParallaxHUD.SA.asi
