@@ -8,6 +8,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: List the files
         run: dir
