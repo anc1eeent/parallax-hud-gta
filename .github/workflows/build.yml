@@ -29,3 +29,12 @@ jobs:
 
       - name: Check the generated project
         run: dir third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Build plugin-sdk
+        run: msbuild third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj -p:Configuration=Release -p:Platform=Win32 -m
+
+      - name: Check the library
+        run: dir third_party\plugin-sdk\output\lib\Plugin.lib
