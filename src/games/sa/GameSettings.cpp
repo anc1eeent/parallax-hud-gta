@@ -15,6 +15,7 @@
 #include <cmath>
 
 #include "core/Log.h"
+#include "games/sa/VideoSettings.h"
 
 namespace parallax::sa::game_settings
 {
@@ -96,10 +97,11 @@ namespace parallax::sa::game_settings
             {"Mouse & Keyboard", "Souris et clavier", "Maus und Tastatur", "Mouse e tastiera", "Ratón y teclado"},
             {"Gamepad", "Manette", "Gamepad", "Controller", "Mando"},
         }};
+        constexpr Text kOff{"Off", "Désactivé", "Aus", "Disattivo", "Desactivado"};
         constexpr std::array<Text, 3> kRadarModes{{
             {"Map & Blips", "Carte et icônes", "Karte und Symbole", "Mappa e icone", "Mapa e iconos"},
             {"Blips Only", "Icônes seules", "Nur Symbole", "Solo icone", "Solo iconos"},
-            {"Off", "Désactivé", "Aus", "Disattivo", "Desactivado"},
+            kOff,
         }};
         constexpr std::array<Text, 4> kFxQualities{{
             {"Low", "Faible", "Niedrig", "Bassa", "Baja"},
@@ -251,7 +253,38 @@ namespace parallax::sa::game_settings
 
         // --- Display ----------------------------------------------------------------------------
 
+        // For options that restart Direct3D.
+        constexpr Text kNeedsApplying{
+            "Press Enter to apply. The screen goes black for a moment.",
+            "Appuyez sur Entrée pour appliquer. L'écran devient noir un instant.",
+            "Zum Übernehmen die Eingabetaste drücken. Der Bildschirm wird kurz schwarz.",
+            "Premi Invio per applicare. Lo schermo diventa nero per un momento.",
+            "Pulsa Intro para aplicar. La pantalla se queda en negro un momento.",
+        };
+
         constexpr std::array kScreenOptions{
+            Option{
+                .label = {"Resolution", "Résolution", "Auflösung", "Risoluzione", "Resolución"},
+                .description = {
+                    "The size of the picture in pixels. Your screen's own resolution looks sharpest.",
+                    "La taille de l'image en pixels. La résolution native de l'écran est la plus nette.",
+                    "Die Größe des Bildes in Pixeln. Am schärfsten ist die eigene Auflösung des Bildschirms.",
+                    "La dimensione dell'immagine in pixel. La risoluzione nativa dello schermo è la più nitida.",
+                    "El tamaño de la imagen en píxeles. La resolución nativa de la pantalla es la más nítida.",
+                },
+                .kind = Kind::Choice,
+                .get = video_settings::PickedResolution,
+                .set = video_settings::PickResolution,
+                // The game has no default resolution: restoring keeps the one in use, as the stock menu does.
+                .restore = video_settings::CancelResolution,
+                .note = kNeedsApplying,
+                .available = [] { return video_settings::ResolutionCount() > 1; },
+                .count = video_settings::ResolutionCount,
+                .choiceName = video_settings::ResolutionLabel,
+                .pending = video_settings::IsResolutionPending,
+                .apply = video_settings::ApplyResolution,
+                .cancel = video_settings::CancelResolution,
+            },
             Option{
                 .label = {"Brightness", "Luminosité", "Helligkeit", "Luminosità", "Brillo"},
                 .description = {
@@ -407,6 +440,40 @@ namespace parallax::sa::game_settings
                 .get = [] { return static_cast<int>(g_fx.GetFxQuality()); },
                 .set = [](int value) { g_fx.SetFxQuality(static_cast<FxQuality_e>(value)); },
                 .restore = [] { g_fx.SetFxQuality(FXQUALITY_HIGH); },
+            },
+            Option{
+                .label = {"Anti-Aliasing", "Anticrénelage", "Kantenglättung", "Anti-aliasing", "Antialiasing"},
+                .description = {
+                    "Smooths jagged edges. Higher levels look better and need a faster graphics card.",
+                    "Lisse les bords crénelés. Les niveaux élevés sont plus beaux mais demandent une carte "
+                    "graphique plus rapide.",
+                    "Glättet gezackte Kanten. Höhere Stufen sehen besser aus und brauchen eine schnellere "
+                    "Grafikkarte.",
+                    "Smussa i bordi seghettati. I livelli più alti sono migliori ma richiedono una scheda "
+                    "grafica più veloce.",
+                    "Suaviza los bordes dentados. Los niveles altos se ven mejor y necesitan una tarjeta "
+                    "gráfica más rápida.",
+                },
+                .kind = Kind::Choice,
+                .get = video_settings::PickedAntiAliasing,
+                .set = video_settings::PickAntiAliasing,
+                .restore = [] {
+                    video_settings::PickAntiAliasing(0);
+                    // Applying restarts Direct3D, so only when the level really changes.
+                    if (video_settings::IsAntiAliasingPending())
+                    {
+                        video_settings::ApplyAntiAliasing();
+                    }
+                },
+                .note = kNeedsApplying,
+                .available = [] { return video_settings::AntiAliasingCount() > 1; },
+                .count = video_settings::AntiAliasingCount,
+                .choiceName = [](int value) {
+                    return value == 0 ? std::string(localization::Tr(kOff)) : std::to_string(value);
+                },
+                .pending = video_settings::IsAntiAliasingPending,
+                .apply = video_settings::ApplyAntiAliasing,
+                .cancel = video_settings::CancelAntiAliasing,
             },
             Option{
                 .label = {"Mip Mapping", "Mip-mapping", "Mip-Mapping", "Mip mapping", "Mip mapping"},
@@ -622,13 +689,22 @@ namespace parallax::sa::game_settings
         case Kind::Toggle:
             return 2;
         case Kind::Choice:
-            return static_cast<int>(option.choices.size());
+            return option.count ? option.count() : static_cast<int>(option.choices.size());
         case Kind::Slider:
             return kSliderSteps + 1;
         case Kind::Link:
             return 0;
         }
         return 0;
+    }
+
+    std::string ChoiceName(const Option& option, int value)
+    {
+        if (value < 0 || value >= ValueCount(option))
+        {
+            return "?";
+        }
+        return option.choiceName ? option.choiceName(value) : std::string(localization::Tr(option.choices[value]));
     }
 
     void Change(const Option& option, int value)
@@ -655,8 +731,34 @@ namespace parallax::sa::game_settings
             return;
         }
         option.set(value);
+        if (option.apply)
+        {
+            return; // only picked so far; Apply() puts it to use and saves it
+        }
         MarkChanged();
         log::Info("Settings: {} = {}", option.label.english, value);
+    }
+
+    bool IsPending(const Option& option)
+    {
+        return option.pending && option.pending();
+    }
+
+    void Apply(const Option& option)
+    {
+        if (option.apply && IsAvailable(option) && IsPending(option))
+        {
+            option.apply();
+            MarkChanged();
+        }
+    }
+
+    void Cancel(const Option& option)
+    {
+        if (option.cancel && IsPending(option))
+        {
+            option.cancel();
+        }
     }
 
     void Restore(const Tab& tab)

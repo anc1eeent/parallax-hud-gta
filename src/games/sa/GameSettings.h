@@ -8,6 +8,7 @@
 #pragma once
 
 #include <span>
+#include <string>
 
 #include "games/sa/Localization.h"
 
@@ -43,6 +44,17 @@ namespace parallax::sa::game_settings
         Text note{};
         // When it returns false the option is shown dimmed and can't be changed. nullptr: always available.
         bool (*available)() = nullptr;
+
+        // For choices known only while the game runs, such as the screen's resolutions: how many there
+        // are and what each is called. They replace `choices`.
+        int (*count)() = nullptr;
+        std::string (*choiceName)(int value) = nullptr;
+
+        // For options that take effect only when the player confirms them: set() just picks a value,
+        // apply() puts it to use and cancel() goes back to the one in use.
+        bool (*pending)() = nullptr;
+        void (*apply)() = nullptr;
+        void (*cancel)() = nullptr;
     };
 
     struct Section
@@ -64,9 +76,17 @@ namespace parallax::sa::game_settings
     // Number of values a Toggle or Choice option has.
     int ValueCount(const Option& option);
 
+    // The name of a Choice option's value, in the current language.
+    std::string ChoiceName(const Option& option, int value);
+
     // Sets a new value: wraps around for toggles and choices, stops at the ends for sliders.
     // The settings file is saved shortly after the last change.
     void Change(const Option& option, int value);
+
+    // For options with apply(): whether a value is picked but not in use yet, and what to do with it.
+    bool IsPending(const Option& option);
+    void Apply(const Option& option);
+    void Cancel(const Option& option);
 
     // Puts back the game's defaults of one tab, or of every tab.
     void Restore(const Tab& tab);

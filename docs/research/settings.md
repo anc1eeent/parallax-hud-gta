@@ -76,10 +76,14 @@ Mouse sensitivity changes only the horizontal value in the stock game; the verti
 
 | Option | How the stock menu does it |
 |---|---|
-| Resolution | ←/→ only change the shown mode (`m_nDisplayVideoMode`, from the game's video mode list). Enter applies: `m_nPrefsVideoMode = shown`, `SetVideoMode`, centre the mouse, `CPostEffects::DoScreenModeDependentInitializations`. |
+| Resolution | ←/→ only change the shown mode (`m_nDisplayVideoMode`, from the game's video mode list, `GetVideoModeList`, `0x745AF0`). Enter applies: `m_nPrefsVideoMode = shown`, `SetVideoMode` (`0x745C70`), center the mouse, `CPostEffects::DoScreenModeDependentInitializations`. |
 | Anti-Aliasing | ←/→ change the shown level (`m_nDisplayAntialiasing`, 1 to min(4, the device's maximum)). Enter applies: `RwD3D9ChangeMultiSamplingLevels`, then `SetVideoMode` with the current mode. |
 
-Both reset the Direct3D device. Our render core already survives a device reset (tested with Alt+Tab), but each needs testing from our screen.
+Both reset the Direct3D device. The stock menu does this with a game loaded too, so the world behind our screen is not a special case. The glyph atlases are made for one screen size, so the mod drops them after the reset.
+
+`GetVideoModeList` returns one string per RenderWare video mode, or `nullptr` for a mode the game doesn't offer: not full screen, smaller than 640×480, an unusual aspect ratio, or too large for the video memory the game thinks is free. At startup the game accepts a saved mode only if it is in this list, so the mod offers the same modes and no others, each size once.
+
+Leaving the row without pressing Enter puts the value in use back, in the stock menu and in ours. The stock menu shows anti-aliasing levels as Off, 1, 2, 3: the field's value minus one. Restore Defaults turns anti-aliasing off and leaves the resolution alone.
 
 ### Actions
 
@@ -107,7 +111,6 @@ Because the mod changes the same fields and calls `SaveSettings`, the file forma
 
 ## Open questions
 
-- `SetVideoMode` and `SetBrightness`: confirm their addresses and calling conventions before use.
 - `ControlsManager.ReinitControls`: check whether it resets the key bindings to the defaults, for Restore All.
 - Resolution and anti-aliasing changes from our screen, with the panorama running.
 - Which language values the 1.0 US executable accepts.

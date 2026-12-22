@@ -315,12 +315,8 @@ namespace parallax::sa::settings_screen
                 const int value = option.get ? option.get() : 0;
                 static constexpr Text kOn{"On", "Activé", "An", "Attivo", "Sí"};
                 static constexpr Text kOff{"Off", "Désactivé", "Aus", "Disattivo", "No"};
-                std::string_view text = Tr(value != 0 ? kOn : kOff);
-                if (option.kind == Kind::Choice)
-                {
-                    text = value >= 0 && value < static_cast<int>(option.choices.size()) ? Tr(option.choices[value])
-                                                                                          : "?";
-                }
+                const std::string text = option.kind == Kind::Choice ? game_settings::ChoiceName(option, value)
+                                                                     : std::string(Tr(value != 0 ? kOn : kOff));
                 // < value >
                 painter.DrawStringInRect({right - 24.0f, row.top, right, row.bottom}, ">", style, TextAlign::Right);
                 const float textRight = right - 40.0f;
@@ -432,6 +428,7 @@ namespace parallax::sa::settings_screen
                                               "RIPRISTINA TUTTO", "RESTABLECER TODO"};
             static constexpr Text kRestoreDefaults{"RESTORE DEFAULTS", "VALEURS PAR DÉFAUT", "STANDARDWERTE",
                                                    "VALORI PREDEFINITI", "VALORES PREDETERMINADOS"};
+            static constexpr Text kApply{"APPLY", "APPLIQUER", "ÜBERNEHMEN", "APPLICA", "APLICAR"};
             static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
             static constexpr Text kRestoreTabQuestion{
                 "RESTORE THIS TAB'S DEFAULTS?", "RÉINITIALISER CET ONGLET\u00A0?", "DIESEN TAB ZURÜCKSETZEN?",
@@ -443,6 +440,13 @@ namespace parallax::sa::settings_screen
             static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO"};
 
             static constexpr std::array<Prompt, 3> kNormal{{
+                {kRestoreAll, "R"},
+                {kRestoreDefaults, "DEL"},
+                {kBack, "BACKSPACE"},
+            }};
+            // While a value is picked that still has to be applied.
+            static constexpr std::array<Prompt, 4> kPending{{
+                {kApply, "ENTER"},
                 {kRestoreAll, "R"},
                 {kRestoreDefaults, "DEL"},
                 {kBack, "BACKSPACE"},
@@ -465,6 +469,11 @@ namespace parallax::sa::settings_screen
                 return kConfirmAll;
             case Confirm::None:
                 break;
+            }
+            const Option* option = RowOption(CurrentTab(), Current().row);
+            if (option && game_settings::IsPending(*option))
+            {
+                return kPending;
             }
             return kNormal;
         }
@@ -499,8 +508,19 @@ namespace parallax::sa::settings_screen
 
         // --- Input --------------------------------------------------------------------------------
 
+        // A picked value lasts only while its row is selected, as in the stock menu: leaving the row
+        // without applying it brings back the value in use.
+        void CancelPending()
+        {
+            if (const Option* option = RowOption(CurrentTab(), Current().row))
+            {
+                game_settings::Cancel(*option);
+            }
+        }
+
         void Close()
         {
+            CancelPending();
             game_settings::SaveIfChanged();
             Current().open = false;
             input::Consume();
@@ -509,6 +529,7 @@ namespace parallax::sa::settings_screen
 
         void SwitchTab(int delta)
         {
+            CancelPending();
             State& state = Current();
             const int count = static_cast<int>(game_settings::Tabs().size());
             state.tab = (state.tab + delta + count) % count;
@@ -577,11 +598,13 @@ namespace parallax::sa::settings_screen
             }
             if (input::Pressed('R'))
             {
+                CancelPending();
                 state.confirm = Confirm::RestoreAll;
                 return;
             }
             if (input::Pressed(VK_DELETE))
             {
+                CancelPending();
                 state.confirm = Confirm::RestoreTab;
                 return;
             }
@@ -591,10 +614,12 @@ namespace parallax::sa::settings_screen
             {
                 if (input::PressedOrRepeated(VK_UP))
                 {
+                    CancelPending();
                     state.row = (state.row - 1 + rows) % rows;
                 }
                 if (input::PressedOrRepeated(VK_DOWN))
                 {
+                    CancelPending();
                     state.row = (state.row + 1) % rows;
                 }
             }
@@ -611,6 +636,10 @@ namespace parallax::sa::settings_screen
             else if (input::PressedOrRepeated(VK_RIGHT))
             {
                 game_settings::Change(*option, option->get() + 1);
+            }
+            else if (input::Pressed(VK_RETURN) && option->apply)
+            {
+                game_settings::Apply(*option);
             }
             else if (input::Pressed(VK_RETURN) && option->kind != Kind::Slider)
             {
