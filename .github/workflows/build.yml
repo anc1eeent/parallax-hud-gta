@@ -15,3 +15,6 @@ jobs:
       - name: Show the Visual Studio version
         run: |
           & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest
+
+      - name: List plugin-sdk
+        run: dir third_party/plugin-sdk
