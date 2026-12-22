@@ -6,9 +6,11 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstdint>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,6 +18,13 @@
 
 namespace parallax::render
 {
+    namespace
+    {
+        // How long to wait before trying again to create a texture that failed.
+        using Clock = std::chrono::steady_clock;
+        constexpr auto kRetryDelay = std::chrono::seconds(1);
+    }
+
     struct Image::Impl
     {
         std::string name;
@@ -24,7 +33,7 @@ namespace parallax::render
         std::vector<std::uint8_t> rgba; // straight (not premultiplied) alpha, top row first
 
         RwRaster* raster = nullptr;
-        bool textureFailed = false;
+        std::optional<Clock::time_point> retryAt; // set after a failed attempt to create the texture
         int textureWidth = 0;
         int textureHeight = 0;
 
@@ -93,13 +102,13 @@ namespace parallax::render
     void Image::ReleaseTexture() const
     {
         impl_->DestroyRaster();
-        impl_->textureFailed = false;
+        impl_->retryAt.reset();
     }
 
     RwRaster* Image::Texture(Rect& uv) const
     {
         Impl& image = *impl_;
-        if (!image.raster && !image.textureFailed)
+        if (!image.raster && (!image.retryAt || Clock::now() >= *image.retryAt))
         {
             image.textureWidth = static_cast<int>(std::bit_ceil(static_cast<unsigned>(image.width)));
             image.textureHeight = static_cast<int>(std::bit_ceil(static_cast<unsigned>(image.height)));
@@ -128,16 +137,20 @@ namespace parallax::render
                     }
                 }
                 RwRasterUnlock(image.raster);
+                image.retryAt.reset();
                 log::Info("Image {}: {}x{} texture", image.name, image.textureWidth, image.textureHeight);
             }
             else
             {
-                // Remembered, so a failing texture isn't retried and logged every frame. ReleaseTexture()
-                // clears it, which gives the texture another chance after a renderer restart.
-                log::Error("Image {}: could not create a {}x{} texture", image.name, image.textureWidth,
-                           image.textureHeight);
+                // This can happen for a moment, while Direct3D restarts for example, so it is tried again
+                // later, but not every frame, and logged only the first time.
+                if (!image.retryAt)
+                {
+                    log::Error("Image {}: could not create a {}x{} texture, will retry", image.name,
+                               image.textureWidth, image.textureHeight);
+                }
                 image.DestroyRaster();
-                image.textureFailed = true;
+                image.retryAt = Clock::now() + kRetryDelay;
             }
         }
 
