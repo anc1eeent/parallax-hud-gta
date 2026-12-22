@@ -60,6 +60,7 @@ namespace parallax::sa::panorama
         Story gStory = Story::Running;
         bool gActive = false;
         View gView = View::Main;
+        bool gHasFlown = false; // the camera has flown at least once since the scene was shown
 
         // Function-local for the same reason as the hook: it holds strings, so it isn't a constant.
         scenes::Setup& CurrentSetup()
@@ -241,6 +242,7 @@ namespace parallax::sa::panorama
         TheCamera.SetCamPositionForFixedMode(&position, &noOffset);
         TheCamera.TakeControlNoEntity(&lookAt, SWITCHTYPE_JUMPCUT, 1);
         gView = View::Main;
+        gHasFlown = false;
     }
 
     const scenes::Setup& Current()
@@ -258,9 +260,11 @@ namespace parallax::sa::panorama
         // The same as the script commands CAMERA_SET_VECTOR_MOVE and CAMERA_SET_VECTOR_TRACK:
         // the camera position and the point it looks at both move from the current shot to the new one.
         // Both functions take the destination first. "Persist" keeps the camera there once it arrives.
-        // The flight starts where the camera really is, which may be partway through another flight.
+        // The flight starts where the camera really is and where it really looks, which may be partway
+        // through another flight. m_vecTrackLinear is the point a flight has reached; it stays at the end
+        // point after landing, but means nothing before the first flight.
         CVector fromPosition = TheCamera.m_mCameraMatrix.GetPosition();
-        CVector fromLookAt = ShotOf(gView).lookAt;
+        CVector fromLookAt = gHasFlown ? TheCamera.m_vecTrackLinear : ShotOf(gView).lookAt;
         CVector toPosition = ShotOf(view).position;
         CVector toLookAt = ShotOf(view).lookAt;
         TheCamera.m_bCameraPersistPosition = true;
@@ -269,6 +273,7 @@ namespace parallax::sa::panorama
         TheCamera.VectorTrackLinear(&toLookAt, &fromLookAt, durationMs, true);
 
         gView = view;
+        gHasFlown = true;
     }
 
     bool IsActive()

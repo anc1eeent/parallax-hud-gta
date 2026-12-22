@@ -3,13 +3,17 @@
 #include <plugin.h>
 #include <GameVersion.h>
 
+#include "core/Input.h"
 #include "core/Log.h"
 #include "core/Version.h"
+#include "games/sa/Brightness.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/RadioPreview.h"
 #include "games/sa/RenderTest.h"
 #include "games/sa/Scenes.h"
 #include "games/sa/SceneTools.h"
+#include "games/sa/SettingsScreen.h"
 #include "games/sa/StartScreen.h"
 #include "games/sa/StartupLoad.h"
 
@@ -36,11 +40,16 @@ namespace
             }
 
             // Hooks and event handlers are installed from here on, only on a supported executable.
+            // The keyboard is read first in every frame, so every screen sees the same key presses.
+            plugin::Events::gameProcessEvent += [] { parallax::input::Update(); };
+            parallax::sa::brightness::Install();
             parallax::sa::fonts::Install();
             parallax::sa::scenes::Install();
             parallax::sa::panorama::Install();
             parallax::sa::startup::Install();
             parallax::sa::start_screen::Install();
+            parallax::sa::radio_preview::Install();
+            parallax::sa::settings_screen::Install();
 #if defined(DEBUG)
             parallax::sa::render_test::Install();
             parallax::sa::scene_tools::Install();

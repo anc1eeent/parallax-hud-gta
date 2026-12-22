@@ -9,13 +9,13 @@
 #include <extensions/Screen.h>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cstring>
 #include <format>
 #include <iterator>
 #include <string>
 
+#include "core/Input.h"
 #include "core/Log.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
@@ -127,20 +127,11 @@ namespace parallax::sa::scene_tools
                                  setup.hour, setup.minute, scenes::WeatherName(setup.weather)));
         }
 
-        bool JustPressed(int key)
-        {
-            static std::array<bool, 256> wasDown{};
-            const bool isDown = (GetAsyncKeyState(key) & 0x8000) != 0;
-            const bool pressed = isDown && !wasDown[key];
-            wasDown[key] = isDown;
-            return pressed;
-        }
-
         void HandleInput()
         {
-            const bool reload = JustPressed(VK_F6);
-            const bool next = JustPressed(VK_F7);
-            const bool capture = JustPressed(VK_F8);
+            const bool reload = input::Pressed(VK_F6);
+            const bool next = input::Pressed(VK_F7);
+            const bool capture = input::Pressed(VK_F8);
             if (FrontEndMenuManager.m_bMenuActive)
             {
                 return;

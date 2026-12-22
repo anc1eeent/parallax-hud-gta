@@ -59,7 +59,7 @@
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
       <LanguageStandard>stdcpplatest</LanguageStandard>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <AdditionalOptions>/sdl- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/sdl- /utf-8 %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>GTASA;GTAGAME_NAME="San Andreas";GTAGAME_ABBR="SA";GTAGAME_ABBRLOW="sa";GTAGAME_PROTAGONISTNAME="CJ";GTAGAME_CITYNAME="San Andreas";PLUGIN_SGV_10US;RW;_DX9_SDK_INSTALLED;_CRT_NON_CONFORMING_SWPRINTFS;TARGET_NAME=R"($(TargetName))";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ParallaxRoot)src;$(PLUGIN_SDK_DIR)\plugin_sa;$(PLUGIN_SDK_DIR)\plugin_sa\game_sa;$(PLUGIN_SDK_DIR)\plugin_sa\game_sa\enums;$(PLUGIN_SDK_DIR)\plugin_sa\game_sa\rw;$(PLUGIN_SDK_DIR)\shared;$(PLUGIN_SDK_DIR)\shared\game;$(PLUGIN_SDK_DIR)\safetyhook;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -106,41 +106,59 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\core\Input.cpp" />
     <ClCompile Include="..\..\core\Log.cpp" />
     <ClCompile Include="..\..\core\Module.cpp" />
     <ClCompile Include="..\..\core\render\Canvas.cpp" />
     <ClCompile Include="..\..\core\render\Font.cpp" />
+    <ClCompile Include="..\..\core\render\Image.cpp" />
     <ClCompile Include="..\..\core\render\Painter.cpp" />
     <ClCompile Include="..\..\core\render\StbImplementation.cpp" />
+    <ClCompile Include="Brightness.cpp" />
     <ClCompile Include="Fonts.cpp" />
     <ClCompile Include="GameStart.cpp" />
+    <ClCompile Include="Localization.cpp" />
+    <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Panorama.cpp" />
+    <ClCompile Include="RadioPreview.cpp" />
     <ClCompile Include="RenderTest.cpp" />
     <ClCompile Include="SaveInfo.cpp" />
     <ClCompile Include="Scenes.cpp" />
     <ClCompile Include="SceneTools.cpp" />
+    <ClCompile Include="SettingsScreen.cpp" />
     <ClCompile Include="StartScreen.cpp" />
     <ClCompile Include="StartupLoad.cpp" />
+    <ClCompile Include="VideoSettings.cpp" />
+    <ClCompile Include="Widgets.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\core\Input.h" />
     <ClInclude Include="..\..\core\Log.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />
     <ClInclude Include="..\..\core\render\Font.h" />
     <ClInclude Include="..\..\core\render\Geometry.h" />
+    <ClInclude Include="..\..\core\render\Image.h" />
     <ClInclude Include="..\..\core\render\Painter.h" />
     <ClInclude Include="..\..\core\Version.h" />
+    <ClInclude Include="Brightness.h" />
     <ClInclude Include="Fonts.h" />
     <ClInclude Include="GameStart.h" />
+    <ClInclude Include="Localization.h" />
+    <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Panorama.h" />
+    <ClInclude Include="RadioPreview.h" />
     <ClInclude Include="RenderTest.h" />
     <ClInclude Include="SaveInfo.h" />
     <ClInclude Include="Scenes.h" />
     <ClInclude Include="SceneTools.h" />
+    <ClInclude Include="SettingsScreen.h" />
     <ClInclude Include="StartScreen.h" />
     <ClInclude Include="StartupLoad.h" />
+    <ClInclude Include="VideoSettings.h" />
+    <ClInclude Include="Widgets.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

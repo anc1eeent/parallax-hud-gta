@@ -11,6 +11,7 @@
 #include <optional>
 #include <span>
 
+#include "core/Input.h"
 #include "core/Log.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
@@ -18,8 +19,11 @@
 #include "core/render/Painter.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameStart.h"
+#include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/SettingsScreen.h"
 #include "games/sa/StartupLoad.h"
+#include "games/sa/Widgets.h"
 
 namespace parallax::sa::start_screen
 {
@@ -32,9 +36,11 @@ namespace parallax::sa::start_screen
         using render::Rect;
         using render::TextAlign;
         using render::TextStyle;
-
-        // Distance from the screen edges, in virtual units.
-        constexpr float kMargin = 96.0f;
+        using widgets::kKeyHeight;
+        using widgets::kMargin;
+        using localization::Text;
+        using localization::Tr;
+        using widgets::Prompt;
 
         constexpr float kFlightMs = 2500.0f;
 
@@ -48,15 +54,6 @@ namespace parallax::sa::start_screen
         constexpr Color kWhite = render::colors::kWhite;
         constexpr Color kDimmed = kWhite.WithAlpha(140);
         constexpr Color kShade = render::colors::kBlack;
-        constexpr Color kKeyFace = kWhite;
-        constexpr Color kKeyRingColor = Color::FromHex(0x1C181E).WithAlpha(230);
-        constexpr Color kKeyLabel = Color::FromHex(0x18141A);
-
-        // Key caps: a white rounded box with a dark ring and the key's name, as GTA draws them.
-        constexpr float kKeyHeight = 40.0f;
-        constexpr float kKeyRadius = 7.0f;
-        constexpr float kKeyRingWidth = 2.0f;
-        constexpr float kKeyPadding = 12.0f;
 
         enum class Screen
         {
@@ -79,19 +76,13 @@ namespace parallax::sa::start_screen
             NewGame,
         };
 
-        // A prompt such as "SELECT [ENTER]". Without a key it is a plain label, such as a question.
-        struct Prompt
-        {
-            const char* label;
-            const char* key = nullptr;
-        };
-
         Screen gScreen = Screen::Main;
         Tab gTab = Tab::Story;
         Clock::time_point gScreenShownAt;
         Exit gExit = Exit::None;
         bool gExitDone = false;
         Clock::time_point gExitStartedAt;
+        bool gSettingsWereOpen = false;
 
         float MillisecondsSince(Clock::time_point time)
         {
@@ -105,56 +96,12 @@ namespace parallax::sa::start_screen
 
         // --- Text styles ------------------------------------------------------------------------
 
-        TextStyle KeyLabelStyle(float opacity)
-        {
-            return {fonts::HeadingBold(), 26.0f, kKeyLabel.Faded(opacity), 0.02f};
-        }
-
-        TextStyle PromptStyle(float opacity)
-        {
-            return {fonts::Heading(), 30.0f, kWhite.Faded(opacity), 0.04f};
-        }
-
         TextStyle TabStyle(bool active, float opacity)
         {
             return {fonts::Heading(), 36.0f, (active ? kWhite : kDimmed).Faded(opacity), 0.04f};
         }
 
         // --- Elements ---------------------------------------------------------------------------
-
-        // A key cap with its right edge at `right` and its vertical center at `centerY`. Returns its width.
-        float DrawKey(Painter& painter, float right, float centerY, const char* key, float opacity)
-        {
-            const TextStyle style = KeyLabelStyle(opacity);
-            const float width = std::max(kKeyHeight, painter.MeasureString(key, style) + kKeyPadding * 2.0f);
-            const Rect box{right - width, centerY - kKeyHeight * 0.5f, right, centerY + kKeyHeight * 0.5f};
-            painter.FillRoundedRect(box, kKeyRadius, kKeyRingColor.Faded(opacity));
-            painter.FillRoundedRect(box.Inset(kKeyRingWidth), kKeyRadius - kKeyRingWidth, kKeyFace.Faded(opacity));
-            painter.DrawStringInRect(box, key, style);
-            return width;
-        }
-
-        // Prompts in a row, right-aligned at the bottom right: "LABEL [KEY]   LABEL [KEY] ...".
-        // Every screen puts its row in this same place.
-        void DrawPrompts(Painter& painter, std::span<const Prompt> prompts, float opacity)
-        {
-            const Canvas& canvas = painter.GetCanvas();
-            const TextStyle style = PromptStyle(opacity);
-            const float centerY = canvas.Height() - kMargin - kKeyHeight * 0.5f;
-            float right = canvas.Width() - kMargin;
-
-            for (auto it = prompts.rbegin(); it != prompts.rend(); ++it)
-            {
-                if (it->key)
-                {
-                    right -= DrawKey(painter, right, centerY, it->key, opacity) + 12.0f;
-                }
-                const float width = painter.MeasureString(it->label, style);
-                painter.DrawStringInRect({right - width, centerY - 20.0f, right, centerY + 20.0f}, it->label, style,
-                                         TextAlign::Right);
-                right -= width + 44.0f;
-            }
-        }
 
         // Soft dark bands at the top and bottom keep the text readable over any part of the world.
         void DrawShade(Painter& painter, float opacity)
@@ -177,9 +124,10 @@ namespace parallax::sa::start_screen
         }
 
         // One tab label, right-aligned at `right`, underlined when active. Returns its width.
-        float DrawTab(Painter& painter, float right, float centerY, const char* label, bool active, float opacity)
+        float DrawTab(Painter& painter, float right, float centerY, const Text& text, bool active, float opacity)
         {
             const TextStyle style = TabStyle(active, opacity);
+            const std::string_view label = Tr(text);
             const float width = painter.MeasureString(label, style);
             const Rect box{right - width, centerY - 24.0f, right, centerY + 24.0f};
             painter.DrawStringInRect(box, label, style, TextAlign::Right);
@@ -190,42 +138,60 @@ namespace parallax::sa::start_screen
             return width;
         }
 
+        constexpr Text kStory{"STORY", "HISTOIRE", "STORY", "STORIA", "HISTORIA"};
+        constexpr Text kExtras{"EXTRAS", "BONUS", "EXTRAS", "EXTRA", "EXTRAS"};
+
         void DrawTabs(Painter& painter, float opacity)
         {
             // Left to right: [Q] STORY  EXTRAS [E]
             const float centerY = kMargin + kKeyHeight * 0.5f;
             float right = painter.GetCanvas().Width() - kMargin;
 
-            right -= DrawKey(painter, right, centerY, "E", opacity) + 18.0f;
-            right -= DrawTab(painter, right, centerY, "EXTRAS", gTab == Tab::Extras, opacity) + 36.0f;
-            right -= DrawTab(painter, right, centerY, "STORY", gTab == Tab::Story, opacity) + 18.0f;
-            DrawKey(painter, right, centerY, "Q", opacity);
+            right -= widgets::DrawKey(painter, right, centerY, "E", opacity) + 18.0f;
+            right -= DrawTab(painter, right, centerY, kExtras, gTab == Tab::Extras, opacity) + 36.0f;
+            right -= DrawTab(painter, right, centerY, kStory, gTab == Tab::Story, opacity) + 18.0f;
+            widgets::DrawKey(painter, right, centerY, "Q", opacity);
         }
 
         // The prompts of the current screen.
         std::span<const Prompt> CurrentPrompts()
         {
+            static constexpr Text kSettings{"SETTINGS", "PARAMÈTRES", "EINSTELLUNGEN", "IMPOSTAZIONI", "AJUSTES"};
+            static constexpr Text kQuitGame{"QUIT GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO",
+                                            "SALIR DEL JUEGO"};
+            static constexpr Text kContinue{"CONTINUE", "CONTINUER", "FORTSETZEN", "CONTINUA", "CONTINUAR"};
+            static constexpr Text kLoadGame{"LOAD GAME", "CHARGER UNE PARTIE", "SPIEL LADEN", "CARICA PARTITA",
+                                            "CARGAR PARTIDA"};
+            static constexpr Text kNewGame{"NEW GAME", "NOUVELLE PARTIE", "NEUES SPIEL", "NUOVA PARTITA",
+                                           "NUEVA PARTIDA"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
+            static constexpr Text kQuitQuestion{"QUIT TO DESKTOP?", "QUITTER VERS LE BUREAU\u00A0?",
+                                                "ZUM DESKTOP BEENDEN?", "USCIRE AL DESKTOP?",
+                                                "¿SALIR AL ESCRITORIO?"};
+            static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ"};
+            static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO"};
+
             static constexpr std::array<Prompt, 3> kMain{{
-                {"SETTINGS", "Z"},
-                {"STORY", "ENTER"},
-                {"QUIT GAME", "BACKSPACE"},
+                {kSettings, "Z"},
+                {kStory, "ENTER"},
+                {kQuitGame, "BACKSPACE"},
             }};
-            static constexpr std::array<Prompt, 4> kStory{{
-                {"CONTINUE", "ENTER"},
-                {"LOAD GAME", "L"},
-                {"NEW GAME", "N"},
-                {"BACK", "BACKSPACE"},
+            static constexpr std::array<Prompt, 4> kStoryScreen{{
+                {kContinue, "ENTER"},
+                {kLoadGame, "L"},
+                {kNewGame, "N"},
+                {kBack, "BACKSPACE"},
             }};
             // Without a save there is nothing to continue, so Enter starts a new game.
             static constexpr std::array<Prompt, 3> kStoryWithoutSave{{
-                {"NEW GAME", "ENTER"},
-                {"LOAD GAME", "L"},
-                {"BACK", "BACKSPACE"},
+                {kNewGame, "ENTER"},
+                {kLoadGame, "L"},
+                {kBack, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 3> kQuitConfirm{{
-                {"QUIT TO DESKTOP?"},
-                {"YES", "ENTER"},
-                {"NO", "BACKSPACE"},
+                {kQuitQuestion},
+                {kYes, "ENTER"},
+                {kNo, "BACKSPACE"},
             }};
 
             switch (gScreen)
@@ -235,7 +201,7 @@ namespace parallax::sa::start_screen
             case Screen::Story:
                 if (HasSave())
                 {
-                    return kStory;
+                    return kStoryScreen;
                 }
                 return kStoryWithoutSave;
             case Screen::QuitConfirm:
@@ -249,6 +215,18 @@ namespace parallax::sa::start_screen
             if (!panorama::IsActive())
             {
                 return;
+            }
+            // The settings screen covers the whole screen while it is open. Back from it, the prompts
+            // fade in again, as on any screen change.
+            if (settings_screen::IsOpen())
+            {
+                gSettingsWereOpen = true;
+                return;
+            }
+            if (gSettingsWereOpen)
+            {
+                gSettingsWereOpen = false;
+                gScreenShownAt = Clock::now();
             }
 
             // Everything fades out together while the screen is leaving for a new world.
@@ -266,7 +244,7 @@ namespace parallax::sa::start_screen
             DrawShade(painter, opacity);
             DrawLogo(painter, opacity);
             DrawTabs(painter, opacity);
-            DrawPrompts(painter, CurrentPrompts(), rowOpacity);
+            widgets::DrawPrompts(painter, CurrentPrompts(), rowOpacity);
         }
 
         // --- Actions ----------------------------------------------------------------------------
@@ -320,35 +298,23 @@ namespace parallax::sa::start_screen
             }
         }
 
-        // True on the frame a key goes down. GetAsyncKeyState reads the keyboard directly; the game's own
-        // input is disabled for the hidden player.
-        bool JustPressed(int key)
-        {
-            static std::array<bool, 256> wasDown{};
-            const bool isDown = (GetAsyncKeyState(key) & 0x8000) != 0;
-            const bool pressed = isDown && !wasDown[key];
-            wasDown[key] = isDown;
-            return pressed;
-        }
-
         void HandleInput()
         {
-            // A stock menu page on screen gets the keys, not us.
-            if (!panorama::IsActive() || FrontEndMenuManager.m_bMenuActive)
+            // A stock menu page on screen gets the keys, not us; so does our settings screen.
+            if (!panorama::IsActive() || FrontEndMenuManager.m_bMenuActive || settings_screen::IsOpen())
             {
                 return;
             }
 
-            // Read every key each frame so the "was down" state stays current.
-            const bool enter = JustPressed(VK_RETURN);
+            // The keyboard is read directly (core/Input); the game's own input is off for the hidden player.
+            const bool enter = input::Pressed(VK_RETURN);
             // Esc works as Back too; the panorama keeps it from opening the pause menu.
-            const bool escape = JustPressed(VK_ESCAPE);
-            const bool back = JustPressed(VK_BACK) || escape;
-            const bool settings = JustPressed('Z');
-            const bool load = JustPressed('L');
-            const bool newGame = JustPressed('N');
-            const bool previousTab = JustPressed('Q');
-            const bool nextTab = JustPressed('E');
+            const bool back = input::Pressed(VK_BACK) || input::Pressed(VK_ESCAPE);
+            const bool settings = input::Pressed('Z');
+            const bool load = input::Pressed('L');
+            const bool newGame = input::Pressed('N');
+            const bool previousTab = input::Pressed('Q');
+            const bool nextTab = input::Pressed('E');
 
             if (gExit != Exit::None)
             {
@@ -379,7 +345,7 @@ namespace parallax::sa::start_screen
                 }
                 else if (settings)
                 {
-                    log::Info("Start screen: Settings (not wired yet)");
+                    settings_screen::Open();
                 }
                 else if (back)
                 {

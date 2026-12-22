@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -62,6 +63,10 @@ namespace parallax::render
 
         // More sizes than this at once means something is animating the size; start over.
         constexpr std::size_t kMaxAtlases = 16;
+
+        // How long to wait before trying again to create a texture that failed.
+        using Clock = std::chrono::steady_clock;
+        constexpr auto kRetryDelay = std::chrono::seconds(1);
 
         // Index of a character's slot in an atlas, or -1 if no atlas contains it.
         int SlotOf(char32_t codepoint)
@@ -166,8 +171,10 @@ namespace parallax::render
         std::array<int, kGlyphCount> advance{};
         int fallbackSlot = 0;
 
-        // Keyed by pixel size in kSizeStep units. A null entry remembers a size that failed to build.
+        // Both keyed by pixel size in kSizeStep units: the atlases, and for sizes that failed to build,
+        // when to try again.
         std::map<int, std::unique_ptr<Atlas>> atlases;
+        std::map<int, Clock::time_point> retryAt;
 
         // The slot to draw for a character: its own, or '?' when the font or the atlas lacks it.
         int DrawableSlot(char32_t codepoint) const
@@ -292,6 +299,7 @@ namespace parallax::render
     void Font::ReleaseAtlases() const
     {
         impl_->atlases.clear();
+        impl_->retryAt.clear();
     }
 
     const Font::Atlas* Font::GetAtlas(float pixelSize) const
@@ -300,6 +308,11 @@ namespace parallax::render
         if (const auto found = impl_->atlases.find(key); found != impl_->atlases.end())
         {
             return found->second.get();
+        }
+        const auto failed = impl_->retryAt.find(key);
+        if (failed != impl_->retryAt.end() && Clock::now() < failed->second)
+        {
+            return nullptr;
         }
         if (impl_->atlases.size() >= kMaxAtlases)
         {
@@ -345,6 +358,7 @@ namespace parallax::render
             }
         }
 
+        bool textureReady = false;
         if (packed)
         {
             // White letters whose alpha is the glyph coverage; the vertex color tints them.
@@ -368,27 +382,26 @@ namespace parallax::render
                     }
                 }
                 RwRasterUnlock(atlas->raster);
-            }
-            else
-            {
-                packed = false;
+                textureReady = true;
             }
         }
 
-        const Atlas* result = nullptr;
-        if (packed)
+        if (!textureReady)
         {
-            log::Info("Font {}: {}x{} atlas for {:.2f} px", impl_->name, atlas->width, atlas->height,
-                      atlas->pixelSize);
-            result = atlas.get();
-            impl_->atlases.emplace(key, std::move(atlas));
+            // Creating the texture can fail for a moment, while Direct3D restarts for example, so it is
+            // tried again later, but not every frame. Glyphs that don't fit never will.
+            if (failed == impl_->retryAt.end())
+            {
+                log::Error("Font {}: could not build an atlas for {:.2f} px ({})", impl_->name, atlas->pixelSize,
+                           packed ? "no texture, will retry" : "the glyphs don't fit");
+            }
+            impl_->retryAt[key] = packed ? Clock::now() + kRetryDelay : Clock::time_point::max();
+            return nullptr;
         }
-        else
-        {
-            log::Error("Font {}: could not build an atlas for {:.2f} px", impl_->name, atlas->pixelSize);
-            impl_->atlases.emplace(key, nullptr);
-        }
-        return result;
+
+        log::Info("Font {}: {}x{} atlas for {:.2f} px", impl_->name, atlas->width, atlas->height, atlas->pixelSize);
+        impl_->retryAt.erase(key);
+        return impl_->atlases.emplace(key, std::move(atlas)).first->second.get();
     }
 
     RwRaster* Font::Layout(std::string_view text, float pixelSize, float trackingPixels, Vec2 pen,

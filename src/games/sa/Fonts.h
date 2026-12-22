@@ -13,6 +13,10 @@ namespace parallax::sa::fonts
     // Call once, after the game version check.
     void Install();
 
+    // Frees the glyph textures of every font; they are rebuilt on next use. For when the screen size
+    // changes: the old size's textures would only take up memory.
+    void ReleaseAtlases();
+
     // Each returns nullptr if its file failed to load; text drawn with it is then skipped.
     const render::Font* Text();        // Rethink Sans Regular: body text, descriptions
     const render::Font* TextMedium();  // Rethink Sans Medium: menu items
