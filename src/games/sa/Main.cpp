@@ -8,6 +8,7 @@
 #include "core/Version.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/RadioPreview.h"
 #include "games/sa/RenderTest.h"
 #include "games/sa/Scenes.h"
 #include "games/sa/SceneTools.h"
@@ -45,6 +46,7 @@ namespace
             parallax::sa::panorama::Install();
             parallax::sa::startup::Install();
             parallax::sa::start_screen::Install();
+            parallax::sa::radio_preview::Install();
             parallax::sa::settings_screen::Install();
 #if defined(DEBUG)
             parallax::sa::render_test::Install();

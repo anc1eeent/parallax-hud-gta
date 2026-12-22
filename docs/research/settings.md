@@ -72,6 +72,14 @@ Mouse sensitivity changes only the horizontal value in the stock game; the verti
 | Play Mode | `m_RadioMode` / `m_nPrefsRadioMode` | Radio, Random, Sequential | — | Radio |
 | Language | `m_nPrefsLanguage` | the languages of the executable | `InitialiseChangedLanguageSettings(false)` (`0x573260`) | — |
 
+**Radio Station** plays while the stock Audio page is open: the page calls `AudioEngine.StartRadio` when it opens and `StopRadio` when it closes. In the game every vehicle has its own station, so the choice is only heard in the menu, unless the player opens the menu while driving. `DoSettingsBeforeStartingAGame` (`0x573330`), which runs before every new or loaded game, replaces it with a random station; the mod keeps the player's choice.
+
+The game turns the radio off when nobody is in a vehicle and the game isn't paused (`CAERadioTrackManager::CheckForPause`, `0x4EA590`). Behind our screen the world keeps running, so the mod hooks that function while its Audio tab is open.
+
+**Radio Auto-Tune** doesn't pick a station for the vehicle: when the player gets into another vehicle within a minute, it starts the station the last one was playing.
+
+**Automatic Media Scan** looks for user tracks when the audio system starts, so it works from the next start of the game.
+
 ### Options that need confirmation
 
 | Option | How the stock menu does it |

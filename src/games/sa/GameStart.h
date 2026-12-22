@@ -12,6 +12,11 @@ namespace parallax::sa::game_start
     // Starts a new game, as the stock New Game does.
     void StartNewGame();
 
+    // Tells the game to leave the menu and build a new world: what the stock menu does first for New Game
+    // and Load Game. Unlike the stock menu it keeps the radio station chosen in the settings, which the
+    // game would replace with a random one.
+    void PrepareNewWorld();
+
     // Closes the game, as the stock Quit Game does.
     void QuitToDesktop();
 }

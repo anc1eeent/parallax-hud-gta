@@ -25,6 +25,7 @@
 #include "games/sa/GameSettings.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/RadioPreview.h"
 #include "games/sa/Widgets.h"
 
 namespace parallax::sa::settings_screen
@@ -521,6 +522,7 @@ namespace parallax::sa::settings_screen
         void Close()
         {
             CancelPending();
+            radio_preview::Stop();
             game_settings::SaveIfChanged();
             Current().open = false;
             input::Consume();
@@ -556,6 +558,15 @@ namespace parallax::sa::settings_screen
             }
 
             game_settings::SaveWhenIdle();
+
+            if (CurrentTab().playsRadio)
+            {
+                radio_preview::Play();
+            }
+            else
+            {
+                radio_preview::Stop();
+            }
 
             const bool back = input::Pressed(VK_BACK) || input::Pressed(VK_ESCAPE);
             const Tab& tab = CurrentTab();

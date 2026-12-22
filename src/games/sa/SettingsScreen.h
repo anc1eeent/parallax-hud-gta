@@ -5,8 +5,8 @@
 // Keyboard: Q / E switch tabs, Up / Down pick an option, Left / Right (or Enter) change it,
 // Backspace or Esc goes back. Opened from the start screen with Z.
 //
-// Prototype: no mouse yet, and resolution, anti-aliasing, the radio station, user tracks and key
-// bindings come later (see docs/research/settings.md).
+// Prototype: no mouse yet, and scanning for user tracks and key bindings come later (see
+// docs/research/settings.md).
 
 #pragma once
 

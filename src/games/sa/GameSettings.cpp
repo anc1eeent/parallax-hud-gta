@@ -557,7 +557,66 @@ namespace parallax::sa::game_settings
             },
         };
 
+        // The stations have the same names in every language. In the order of the game's numbers (eRadioID),
+        // which start at 1: 0 is the emergency vehicles' radio, which can't be chosen.
+        constexpr int kFirstStation = 1;
+        constexpr std::array<Text, 13> kStations{{
+            localization::Same("Playback FM"),
+            localization::Same("K-Rose"),
+            localization::Same("K-DST"),
+            localization::Same("Bounce FM"),
+            localization::Same("SF-UR"),
+            localization::Same("Radio Los Santos"),
+            localization::Same("Radio X"),
+            localization::Same("CSR 103.9"),
+            localization::Same("K-Jah West"),
+            localization::Same("Master Sounds 98.3"),
+            localization::Same("WCTR"),
+            {"User Tracks", "Pistes perso", "Eigene Titel", "Brani personali", "Pistas propias"},
+            kOff,
+        }};
+
+        constexpr Text kUserTracksFolder{
+            "Put your music in Documents\\GTA San Andreas User Files\\User Tracks.",
+            "Placez votre musique dans Documents\\GTA San Andreas User Files\\User Tracks.",
+            "Lege deine Musik in Dokumente\\GTA San Andreas User Files\\User Tracks.",
+            "Metti la tua musica in Documenti\\GTA San Andreas User Files\\User Tracks.",
+            "Pon tu música en Documentos\\GTA San Andreas User Files\\User Tracks.",
+        };
+
+        constexpr std::array<Text, 3> kPlayModes{{
+            localization::Same("Radio"),
+            {"Random", "Aléatoire", "Zufällig", "Casuale", "Aleatorio"},
+            {"Sequential", "Dans l'ordre", "Der Reihe nach", "In sequenza", "En orden"},
+        }};
+
         constexpr std::array kRadioOptions{
+            Option{
+                .label = {"Station", "Station", "Sender", "Stazione", "Emisora"},
+                .description = {
+                    "The station playing here. In the game every vehicle has a station of its own, which you "
+                    "change while driving.",
+                    "La station diffusée ici. Dans le jeu, chaque véhicule a sa propre station, que vous changez "
+                    "en conduisant.",
+                    "Der Sender, der hier läuft. Im Spiel hat jedes Fahrzeug seinen eigenen Sender, den du beim "
+                    "Fahren wechselst.",
+                    "La stazione in onda qui. Nel gioco ogni veicolo ha la propria stazione, che cambi mentre "
+                    "guidi.",
+                    "La emisora que suena aquí. En el juego cada vehículo tiene su propia emisora, que cambias "
+                    "al conducir.",
+                },
+                .kind = Kind::Choice,
+                .choices = kStations,
+                // The radio preview notices the change and tunes to the new station.
+                .get = [] {
+                    return std::clamp(FrontEndMenuManager.m_nPrefsRadioStation - kFirstStation, 0,
+                                      static_cast<int>(kStations.size()) - 1);
+                },
+                .set = [](int value) {
+                    FrontEndMenuManager.m_nPrefsRadioStation = static_cast<char>(value + kFirstStation);
+                },
+                // The game has no default station: Restore keeps it.
+            },
             Option{
                 .label = {"Radio EQ", "Égaliseur radio", "Radio-EQ", "Equalizzatore radio", "Ecualizador de radio"},
                 .description = {
@@ -582,11 +641,11 @@ namespace parallax::sa::game_settings
                 .label = {"Radio Auto-Tune", "Réglage auto de la radio", "Automatische Senderwahl",
                           "Sintonia automatica", "Sintonía automática"},
                 .description = {
-                    "Getting into a vehicle tunes the radio to the station that suits it.",
-                    "En montant dans un véhicule, la radio se règle sur la station qui lui correspond.",
-                    "Beim Einsteigen stellt sich das Radio auf den Sender ein, der zum Fahrzeug passt.",
-                    "Salendo su un veicolo, la radio si sintonizza sulla stazione adatta.",
-                    "Al subir a un vehículo, la radio sintoniza la emisora que le va.",
+                    "When you switch vehicles quickly, the new one keeps playing the station you were listening to.",
+                    "Quand vous changez vite de véhicule, le nouveau garde la station que vous écoutiez.",
+                    "Beim schnellen Wechsel des Fahrzeugs spielt das neue den Sender weiter, den du gehört hast.",
+                    "Se cambi veicolo in fretta, quello nuovo mantiene la stazione che stavi ascoltando.",
+                    "Si cambias rápido de vehículo, el nuevo mantiene la emisora que escuchabas.",
                 },
                 .kind = Kind::Toggle,
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsRadioAutoSelect); },
@@ -601,9 +660,50 @@ namespace parallax::sa::game_settings
             },
         };
 
+        constexpr std::array kUserTrackOptions{
+            Option{
+                .label = {"Play Mode", "Mode de lecture", "Wiedergabe", "Riproduzione", "Reproducción"},
+                .description = {
+                    "How your own music plays: in random order with adverts like a radio station, in random "
+                    "order, or one after another.",
+                    "Comment votre musique est lue : dans le désordre avec des publicités comme à la radio, "
+                    "dans le désordre, ou dans l'ordre.",
+                    "Wie deine eigene Musik läuft: zufällig mit Werbung wie im Radio, zufällig oder der Reihe nach.",
+                    "Come viene riprodotta la tua musica: in ordine casuale con la pubblicità come alla radio, in "
+                    "ordine casuale o in sequenza.",
+                    "Cómo suena tu música: en orden aleatorio con anuncios como en la radio, en orden aleatorio o "
+                    "una tras otra.",
+                },
+                .kind = Kind::Choice,
+                .choices = kPlayModes,
+                .get = [] { return static_cast<int>(FrontEndMenuManager.m_nPrefsRadioMode); },
+                .set = [](int value) { FrontEndMenuManager.m_nPrefsRadioMode = static_cast<char>(value); },
+                .restore = [] { FrontEndMenuManager.m_nPrefsRadioMode = 0; },
+                .note = kUserTracksFolder,
+            },
+            Option{
+                .label = {"Automatic Scan", "Recherche auto", "Automatische Suche", "Ricerca automatica",
+                          "Búsqueda automática"},
+                .description = {
+                    "Looks for new music every time the game starts.",
+                    "Recherche de la nouvelle musique à chaque démarrage du jeu.",
+                    "Sucht bei jedem Start des Spiels nach neuer Musik.",
+                    "Cerca nuova musica a ogni avvio del gioco.",
+                    "Busca música nueva cada vez que se inicia el juego.",
+                },
+                .kind = Kind::Toggle,
+                .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsTracksAutoScan); },
+                .set = [](int value) { FrontEndMenuManager.m_bPrefsTracksAutoScan = value != 0; },
+                .restore = [] { FrontEndMenuManager.m_bPrefsTracksAutoScan = false; },
+                .note = kUserTracksFolder,
+            },
+        };
+
         constexpr std::array kAudioSections{
             Section{{"VOLUME", "VOLUME", "LAUTSTÄRKE", "VOLUME", "VOLUMEN"}, kVolumeOptions},
             Section{localization::Same("RADIO"), kRadioOptions},
+            Section{{"USER TRACKS", "PISTES PERSO", "EIGENE TITEL", "BRANI PERSONALI", "PISTAS PROPIAS"},
+                    kUserTrackOptions},
         };
 
         // --- Language ---------------------------------------------------------------------------
@@ -640,7 +740,7 @@ namespace parallax::sa::game_settings
             Tab{{"MOUSE", "SOURIS", "MAUS", "MOUSE", "RATÓN"}, kMouseSections},
             Tab{{"DISPLAY", "AFFICHAGE", "ANZEIGE", "SCHERMO", "PANTALLA"}, kDisplaySections},
             Tab{{"GRAPHICS", "GRAPHISMES", "GRAFIK", "GRAFICA", "GRÁFICOS"}, kGraphicsSections},
-            Tab{localization::Same("AUDIO"), kAudioSections},
+            Tab{.title = localization::Same("AUDIO"), .sections = kAudioSections, .playsRadio = true},
             Tab{{"LANGUAGE", "LANGUE", "SPRACHE", "LINGUA", "IDIOMA"}, kLanguageSections},
         };
 

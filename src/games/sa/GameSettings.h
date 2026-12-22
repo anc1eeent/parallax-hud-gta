@@ -67,6 +67,8 @@ namespace parallax::sa::game_settings
     {
         Text title;
         std::span<const Section> sections;
+        // The radio plays while this tab is shown, so its options can be heard.
+        bool playsRadio = false;
     };
 
     std::span<const Tab> Tabs();

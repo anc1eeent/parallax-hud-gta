@@ -19,9 +19,21 @@ namespace parallax::sa::game_start
         // current game and restarts.
         void RequestRestart()
         {
-            CGame::bMissionPackGame = false;
-            FrontEndMenuManager.DoSettingsBeforeStartingAGame();
+            PrepareNewWorld();
             FrontEndMenuManager.m_bShutDownFrontEndRequested = true; // CMenuManager::m_bDontDrawFrontEnd
+        }
+    }
+
+    void PrepareNewWorld()
+    {
+        CGame::bMissionPackGame = false;
+        const char station = FrontEndMenuManager.m_nPrefsRadioStation;
+        FrontEndMenuManager.DoSettingsBeforeStartingAGame();
+        // 0 is the police and ambulance radio: the menu picks it up when opened in such a vehicle, but the
+        // player can't choose it, so then the game's random station stays.
+        if (station > 0)
+        {
+            FrontEndMenuManager.m_nPrefsRadioStation = station;
         }
     }
 

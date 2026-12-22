@@ -14,6 +14,7 @@
 #include <system_error>
 
 #include "core/Log.h"
+#include "games/sa/GameStart.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/SaveInfo.h"
 
@@ -139,8 +140,7 @@ namespace parallax::sa::startup
             log::Info("Starting the panorama world: a new game with the story on hold");
 
             // What the stock menu does for New Game: the game leaves the menu and loads a new world.
-            CGame::bMissionPackGame = false;
-            FrontEndMenuManager.DoSettingsBeforeStartingAGame();
+            game_start::PrepareNewWorld();
 
             gLoadRequested = true;
             gHoldTitleScreen = true;

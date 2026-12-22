@@ -120,6 +120,7 @@
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Panorama.cpp" />
+    <ClCompile Include="RadioPreview.cpp" />
     <ClCompile Include="RenderTest.cpp" />
     <ClCompile Include="SaveInfo.cpp" />
     <ClCompile Include="Scenes.cpp" />
@@ -146,6 +147,7 @@
     <ClInclude Include="Localization.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Panorama.h" />
+    <ClInclude Include="RadioPreview.h" />
     <ClInclude Include="RenderTest.h" />
     <ClInclude Include="SaveInfo.h" />
     <ClInclude Include="Scenes.h" />
