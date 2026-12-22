@@ -162,6 +162,23 @@ namespace parallax::render
         RwIm2DRenderPrimitive(rwPRIMTYPETRIFAN, vertices.data(), static_cast<RwInt32>(vertices.size()));
     }
 
+    void Painter::ScaleColors(const Rect& rect, float factor)
+    {
+        // Blending multiplies the source color by one factor and the picture behind it by another, and
+        // adds the two. With the source color c and the picture p:
+        //   darker:   c * 0 + p * c = p * c
+        //   brighter: c * p + p * 1 = p * (1 + c)
+        const bool brighter = factor > 1.0f;
+        const float amount = std::clamp(brighter ? factor - 1.0f : factor, 0.0f, 1.0f);
+        const auto level = static_cast<std::uint8_t>(std::lround(amount * 255.0f));
+
+        RwRenderStateSet(rwRENDERSTATESRCBLEND, StateValue(brighter ? rwBLENDDESTCOLOR : rwBLENDZERO));
+        RwRenderStateSet(rwRENDERSTATEDESTBLEND, StateValue(brighter ? rwBLENDONE : rwBLENDSRCCOLOR));
+        FillRect(rect, Color{level, level, level, 255});
+        RwRenderStateSet(rwRENDERSTATESRCBLEND, StateValue(rwBLENDSRCALPHA));
+        RwRenderStateSet(rwRENDERSTATEDESTBLEND, StateValue(rwBLENDINVSRCALPHA));
+    }
+
     void Painter::DrawImage(const Rect& rect, const Image& image, Color tint)
     {
         if (tint.a == 0)

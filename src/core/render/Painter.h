@@ -58,6 +58,10 @@ namespace parallax::render
         // The edges are hard (not anti-aliased), which is fine for straight, slightly slanted lines.
         void FillQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color color);
 
+        // Makes everything already drawn inside `rect` darker or brighter: multiplies its colors by
+        // `factor`, from 0 (black) to 2 (twice as bright). Black stays black.
+        void ScaleColors(const Rect& rect, float factor);
+
         // A picture stretched over `rect`. The tint multiplies the picture's colors; its alpha fades
         // the whole picture, so colors::kWhite.Faded(0.5f) draws it half transparent.
         void DrawImage(const Rect& rect, const Image& image, Color tint = colors::kWhite);

@@ -3,7 +3,6 @@
 #include <plugin.h>
 #include <CAudioEngine.h>
 #include <CCamera.h>
-#include <CGamma.h>
 #include <CMenuManager.h>
 #include <CRenderer.h>
 #include <CVehicle.h>
@@ -15,6 +14,7 @@
 #include <cmath>
 
 #include "core/Log.h"
+#include "games/sa/Brightness.h"
 #include "games/sa/VideoSettings.h"
 
 namespace parallax::sa::game_settings
@@ -41,7 +41,6 @@ namespace parallax::sa::game_settings
         }
 
         // Ranges of the stock sliders (CMenuManager::CheckSliderMovement, 0x573440).
-        constexpr float kBrightnessMax = 384.0f;
         constexpr float kDrawDistanceMin = 0.925f;
         constexpr float kDrawDistanceMax = 1.8f;
         constexpr float kVolumeMax = 64.0f;
@@ -49,16 +48,32 @@ namespace parallax::sa::game_settings
         constexpr float kMouseSensitivityMax = 1.0f / 200.0f;
 
         // The game's defaults (CMenuManager::SetDefaultPreferences, 0x573AE0).
-        constexpr int kDefaultBrightness = 256;
         constexpr float kDefaultDrawDistance = 1.2f;
         constexpr char kDefaultVolume = 64;
         constexpr float kDefaultMouseSensitivity = 0.0025f;
 
-        void SetBrightness(int value, bool instantly)
+        // The middle of the brightness slider is the normal picture. In the game's own values the normal
+        // one is not in the middle, so the two halves of the slider have different step sizes.
+        constexpr int kMiddleStep = kSliderSteps / 2;
+
+        int BrightnessStep()
         {
-            FrontEndMenuManager.m_nPrefsBrightness = value;
-            // What CMenuManager::SetBrightness does: brightness is the screen's gamma.
-            gamma.SetGamma(static_cast<float>(value) / 512.0f, instantly);
+            const int value = FrontEndMenuManager.m_nPrefsBrightness;
+            const bool dark = value <= brightness::kNormal;
+            const auto from = static_cast<float>(dark ? brightness::kMin : brightness::kNormal);
+            const auto to = static_cast<float>(dark ? brightness::kNormal : brightness::kMax);
+            const long step = std::lround((static_cast<float>(value) - from) / (to - from) * kMiddleStep);
+            return std::clamp(static_cast<int>(step) + (dark ? 0 : kMiddleStep), 0, kSliderSteps);
+        }
+
+        // Only the value: games/sa/Brightness applies it to every frame.
+        void SetBrightnessStep(int step)
+        {
+            const bool dark = step <= kMiddleStep;
+            const int from = dark ? brightness::kMin : brightness::kNormal;
+            const int to = dark ? brightness::kNormal : brightness::kMax;
+            const auto part = static_cast<float>(dark ? step : step - kMiddleStep) / kMiddleStep;
+            FrontEndMenuManager.m_nPrefsBrightness = from + static_cast<int>(std::lround((to - from) * part));
         }
 
         void SetDrawDistance(float value)
@@ -288,23 +303,16 @@ namespace parallax::sa::game_settings
             Option{
                 .label = {"Brightness", "Luminosité", "Helligkeit", "Luminosità", "Brillo"},
                 .description = {
-                    "How bright the picture is.",
-                    "La luminosité de l'image.",
-                    "Wie hell das Bild ist.",
-                    "Quanto è luminosa l'immagine.",
-                    "Lo luminosa que es la imagen.",
+                    "How bright the picture is. 5 is the game's normal look.",
+                    "La luminosité de l'image. 5 est l'aspect normal du jeu.",
+                    "Wie hell das Bild ist. 5 ist das normale Aussehen des Spiels.",
+                    "Quanto è luminosa l'immagine. 5 è l'aspetto normale del gioco.",
+                    "Lo luminosa que es la imagen. 5 es el aspecto normal del juego.",
                 },
                 .kind = Kind::Slider,
-                .get = [] { return ToStep(static_cast<float>(FrontEndMenuManager.m_nPrefsBrightness), 0.0f, kBrightnessMax); },
-                .set = [](int step) { SetBrightness(static_cast<int>(std::lround(FromStep(step, 0.0f, kBrightnessMax))), false); },
-                .restore = [] { SetBrightness(kDefaultBrightness, true); },
-                .note = {
-                    "Changes the screen's gamma, which works in full-screen mode only.",
-                    "Modifie le gamma de l'écran, ce qui ne fonctionne qu'en plein écran.",
-                    "Ändert das Gamma des Bildschirms; das funktioniert nur im Vollbildmodus.",
-                    "Modifica la gamma dello schermo, che funziona solo a schermo intero.",
-                    "Cambia la gamma de la pantalla, lo que solo funciona en pantalla completa.",
-                },
+                .get = BrightnessStep,
+                .set = SetBrightnessStep,
+                .restore = [] { FrontEndMenuManager.m_nPrefsBrightness = brightness::kNormal; },
             },
             Option{
                 .label = {"Widescreen", "Écran large", "Breitbild", "Widescreen", "Panorámico"},

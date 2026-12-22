@@ -37,6 +37,8 @@ The stock sliders move in 16 steps. Each step applies the value at once and save
 | SFX Volume | `m_nSfxVolume` / `m_nPrefsSfxVolume` (int8) | 0–64, step 4 | `AudioEngine.SetEffectsMasterVolume(value)` | 64 |
 | Mouse Sensitivity | `CCamera::m_fMouseAccelHorzntl` (float) | 1/3200–1/200, step 1/3000 | the field itself | 0.0025 |
 
+Brightness in the stock game is the monitor's gamma (`CGamma::SetGamma`, `0x747200`). It has no effect in a window, and modern Windows can ignore it in full screen too: on a test PC the stock slider did nothing. The mod therefore keeps the gamma at the default setting's value and scales the colors of every finished frame instead, just before `RsCameraShowRaster` (`0x619440`) shows it: from ×0.5 at 0 to ×1.5 at 384, unchanged at 256. The value stays in the same field, so the stock slider works as well.
+
 Mouse sensitivity changes only the horizontal value in the stock game; the vertical one (`m_fMouseAccelVertical`) stays as it is, a known bug.
 
 ### On / off

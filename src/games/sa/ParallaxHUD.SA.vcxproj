@@ -114,6 +114,7 @@
     <ClCompile Include="..\..\core\render\Image.cpp" />
     <ClCompile Include="..\..\core\render\Painter.cpp" />
     <ClCompile Include="..\..\core\render\StbImplementation.cpp" />
+    <ClCompile Include="Brightness.cpp" />
     <ClCompile Include="Fonts.cpp" />
     <ClCompile Include="GameStart.cpp" />
     <ClCompile Include="Localization.cpp" />
@@ -142,6 +143,7 @@
     <ClInclude Include="..\..\core\render\Image.h" />
     <ClInclude Include="..\..\core\render\Painter.h" />
     <ClInclude Include="..\..\core\Version.h" />
+    <ClInclude Include="Brightness.h" />
     <ClInclude Include="Fonts.h" />
     <ClInclude Include="GameStart.h" />
     <ClInclude Include="Localization.h" />
