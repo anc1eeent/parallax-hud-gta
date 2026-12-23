@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: windows-2025
+    name: Build ${{ matrix.configuration }}
     env:
       PLUGIN_SDK_DIR: ${{ github.workspace }}\third_party\plugin-sdk
     strategy:
