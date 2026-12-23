@@ -26,6 +26,13 @@ namespace parallax::sa::keyboard_picture
 
         constexpr Color kWhite = render::colors::kWhite;
 
+        // A key nobody uses is as white as the others, only its letter and its side are pale.
+        constexpr Color kTop = Color::FromHex(0xFCFDF9);
+        constexpr Color kPaleSide = Color::FromHex(0xCBD6C2);
+        constexpr Color kPaleLetter = Color::FromHex(0x86997F);
+        constexpr Color kLetter = Color::FromHex(0x16201A);
+        constexpr Color kOutline = Color::FromHex(0x1F3320);
+
         // --- The keyboard -----------------------------------------------------------------------------
 
         // A key: its place and size in units of an ordinary key, and either the game's number for it or, for keys
@@ -190,6 +197,31 @@ namespace parallax::sa::keyboard_picture
             return std::string(key.label);
         }
 
+        struct KeyColors
+        {
+            Color top;
+            Color side;
+            Color letter;
+        };
+
+        KeyColors ColorsOf(const std::optional<Mark>& mark)
+        {
+            if (!mark)
+            {
+                return {kTop, kPaleSide, kPaleLetter};
+            }
+            switch (mark->emphasis)
+            {
+            case Emphasis::Strong:
+                return {mark->color, render::Mix(mark->color, kOutline, 0.35f), mark->letter};
+            case Emphasis::Faint:
+                return {kTop, render::Mix(mark->color, kPaleSide, 0.5f), render::Mix(kLetter, kPaleLetter, 0.5f)};
+            case Emphasis::Normal:
+                break;
+            }
+            return {kTop, mark->color, kLetter};
+        }
+
         // --- The mouse --------------------------------------------------------------------------------
 
         // File names by the game's number of the button, from 1.
@@ -199,7 +231,9 @@ namespace parallax::sa::keyboard_picture
         {
             std::unique_ptr<render::Image> mouse;
             std::unique_ptr<render::Image> body;
+            std::unique_ptr<render::Image> side;
             std::array<std::unique_ptr<render::Image>, kButtons.size()> buttons;
+            std::array<std::unique_ptr<render::Image>, kButtons.size()> sides; // only of the two main buttons
             std::array<std::unique_ptr<render::Image>, kButtons.size()> icons;
         };
 
@@ -239,11 +273,14 @@ namespace parallax::sa::keyboard_picture
         const auto folder = AssetDirectory() / "ui" / "input";
         All().mouse = render::Image::Load(folder / "mouse.png");
         All().body = render::Image::Load(folder / "mouse-body.png");
+        All().side = render::Image::Load(folder / "mouse-side.png");
         for (std::size_t i = 0; i < kButtons.size(); ++i)
         {
             All().buttons[i] = render::Image::Load(folder / (std::string("mouse-") + kButtons[i] + ".png"));
             All().icons[i] = render::Image::Load(folder / (std::string("icon-") + kButtons[i] + ".png"));
         }
+        All().sides[rsMOUSELEFTBUTTON - 1] = render::Image::Load(folder / "mouse-left-side.png");
+        All().sides[rsMOUSERIGHTBUTTON - 1] = render::Image::Load(folder / "mouse-right-side.png");
 
         // The textures belong to RenderWare and must be freed before it shuts down.
         plugin::Events::shutdownRwEvent += []
@@ -257,7 +294,9 @@ namespace parallax::sa::keyboard_picture
             };
             release(All().mouse);
             release(All().body);
+            release(All().side);
             std::ranges::for_each(All().buttons, release);
+            std::ranges::for_each(All().sides, release);
             std::ranges::for_each(All().icons, release);
         };
     }
@@ -272,6 +311,7 @@ namespace parallax::sa::keyboard_picture
         const float unit = width / kWidth;
         const float gap = unit * 0.05f;
         const float radius = unit * 0.14f;
+        const float outline = unit * 0.045f;
         for (const Key& key : kKeys)
         {
             const Rect box = Rect::FromSize(topLeft.x + key.x * unit, topLeft.y + key.y * unit, key.width * unit,
@@ -280,22 +320,21 @@ namespace parallax::sa::keyboard_picture
             const int code = CodeOf(key);
             const std::string label = LabelOf(key, code);
             const bool word = label.size() > 1 && static_cast<unsigned char>(label[0]) < 0x80; // not an arrow
-            const float size = unit * (word ? 0.40f : 0.58f);
+            const float size = unit * (word ? 0.38f : 0.55f);
 
             const std::optional<Mark> mark = code != 0 ? marks({false, code}) : std::nullopt;
-            if (mark)
+            const KeyColors colors = ColorsOf(mark);
+            if (mark && mark->emphasis == Emphasis::Strong)
             {
-                if (mark->ring)
-                {
-                    painter.FillRoundedRect(box.Inset(-unit * 0.08f), radius + unit * 0.08f, kWhite.Faded(opacity));
-                }
-                painter.FillRoundedRect(box, radius, mark->face.Faded(opacity));
-                painter.DrawStringInRect(box, label, {fonts::HeadingBold(), size, mark->letter.Faded(opacity), 0.02f});
-                continue;
+                painter.FillRoundedRect(box.Inset(-unit * 0.09f), radius + unit * 0.09f, kWhite.Faded(opacity));
             }
-            painter.FillRoundedRect(box, radius, render::colors::kBlack.WithAlpha(56).Faded(opacity));
-            painter.StrokeRoundedRect(box, radius, unit * 0.03f, kWhite.WithAlpha(90).Faded(opacity));
-            painter.DrawStringInRect(box, label, {fonts::Heading(), size, kWhite.WithAlpha(120).Faded(opacity), 0.02f});
+            // From the outside in: the outline, the side, which shows only at the bottom, and the top.
+            painter.FillRoundedRect(box, radius, kOutline.Faded(opacity));
+            painter.FillRoundedRect(box.Inset(outline), radius - outline, colors.side.Faded(opacity));
+            Rect top = box.Inset(outline);
+            top.bottom -= unit * 0.17f;
+            painter.FillRoundedRect(top, radius - outline, colors.top.Faded(opacity));
+            painter.DrawStringInRect(top, label, {fonts::HeadingBold(), size, colors.letter.Faded(opacity), 0.02f});
         }
     }
 
@@ -303,20 +342,32 @@ namespace parallax::sa::keyboard_picture
     {
         const Rect box = Rect::FromSize(topLeft.x, topLeft.y, height * kMouseProportion, height);
         const Pictures& pictures = All();
-        if (!pictures.mouse || !pictures.body)
+        const auto draw = [&](const std::unique_ptr<render::Image>& image, Color color)
         {
-            return;
-        }
-        painter.DrawImage(box, *pictures.body, render::colors::kBlack.WithAlpha(56).Faded(opacity));
+            if (image)
+            {
+                painter.DrawImage(box, *image, color.Faded(opacity));
+            }
+        };
+        draw(pictures.body, kTop);
+        draw(pictures.side, kPaleSide);
         for (std::size_t i = 0; i < kButtons.size(); ++i)
         {
             const std::optional<Mark> mark = marks({true, static_cast<int>(i) + 1});
-            if (mark && pictures.buttons[i])
+            const KeyColors colors = ColorsOf(mark);
+            // The two main buttons look like the keys. The others are too small for that: they are only there
+            // when they are used, in one color.
+            if (pictures.sides[i])
             {
-                painter.DrawImage(box, *pictures.buttons[i], (mark->ring ? kWhite : mark->face).Faded(opacity));
+                draw(pictures.buttons[i], colors.top);
+                draw(pictures.sides[i], colors.side);
+            }
+            else if (mark)
+            {
+                draw(pictures.buttons[i], mark->emphasis == Emphasis::Strong ? mark->color : colors.side);
             }
         }
-        painter.DrawImage(box, *pictures.mouse, kWhite.WithAlpha(210).Faded(opacity));
+        draw(pictures.mouse, kOutline);
     }
 
     std::string KeyName(int code)

@@ -19,12 +19,20 @@ namespace parallax::sa::keyboard_picture
     // Loads the pictures of the mouse. Call once, after the game version check.
     void Install();
 
-    // How a key or a mouse button is marked.
+    enum class Emphasis
+    {
+        Normal,
+        Faint,  // something else is selected
+        Strong, // this one is selected
+    };
+
+    // How a key or a mouse button is marked. Every key is white; the mark colors its side, and a selected key
+    // whole.
     struct Mark
     {
-        render::Color face;
-        render::Color letter;
-        bool ring = false; // stands out: a light ring around it
+        render::Color color;
+        render::Color letter; // on that color
+        Emphasis emphasis = Emphasis::Normal;
     };
 
     // Tells how to mark an input; nothing for one that isn't used.

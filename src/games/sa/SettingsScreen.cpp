@@ -53,6 +53,8 @@ namespace parallax::sa::settings_screen
         constexpr Color kWhite = render::colors::kWhite;
         // Text on white: the selected row and the active tab.
         constexpr Color kInk = Color::FromHex(0x16201A);
+        // The tabs that aren't open.
+        constexpr Color kTabFill = Color::FromHex(0x3F663C);
         constexpr Color kSliderFill = Color::FromHex(0x9FD36E);
         constexpr Color kNote = Color::FromHex(0xD9F2B5);
         constexpr std::uint8_t kDimmedAlpha = 110;
@@ -239,7 +241,7 @@ namespace parallax::sa::settings_screen
                 const TextStyle style{fonts::Heading(), kTabTextSize, (active ? kInk : kWhite).Faded(opacity), 0.04f};
                 const std::string_view title = Tr(tabs[i].title);
                 const float width = painter.MeasureString(title, style) + kTabPadding * 2.0f;
-                const Color fill = active ? kWhite : render::colors::kBlack.WithAlpha(70);
+                const Color fill = active ? kWhite : kTabFill;
                 painter.FillQuad({x + kTabSlant, kTabTop}, {x + width + kTabSlant, kTabTop},
                                  {x + width, kTabTop + kTabHeight}, {x, kTabTop + kTabHeight}, fill.Faded(opacity));
                 painter.DrawStringInRect({x + kTabSlant * 0.5f, kTabTop, x + width + kTabSlant * 0.5f, kTabTop + kTabHeight},
@@ -651,7 +653,7 @@ namespace parallax::sa::settings_screen
         Painter painter(canvas);
 
         const Tab& tab = CurrentTab();
-        screen_background::Draw(painter, opacity, tab.showsKeys ? 0.4f : 1.0f);
+        screen_background::Draw(painter, opacity, tab.showsKeys ? 0.3f : 1.0f);
         DrawHeader(painter, opacity);
         DrawTabs(painter, opacity);
 

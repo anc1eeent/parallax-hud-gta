@@ -4,7 +4,10 @@ White shapes on a transparent background; the mod tints them when it draws them.
 code, so the pictures are the mod's own.
 
 Output, in assets/ui/input:
-- mouse.png and mouse-<button>.png, 300x500 pixels: the mouse, and one picture per button to lay over it.
+- mouse.png, mouse-body.png and mouse-side.png, 300x500 pixels: the outline of the mouse, its inside, and its side,
+  which shows below the top, as on the keys of the keyboard.
+- mouse-<button>.png, the same size: one picture per button to lay over it. The two main buttons have a side too:
+  mouse-<button>-side.png.
 - icon-<button>.png, 72x72 pixels: a small mouse with one button marked.
 
 Requirements: Python 3, pycairo (or cairocffi), Pillow.
@@ -72,6 +75,7 @@ def outline(c, inset=0.0):
 
 
 BUTTON_BOTTOM = 214
+SIDE = 20  # how much of a side shows
 
 
 def wheel_slot(c, inset=0.0):
@@ -109,30 +113,60 @@ def mouse_body():
 
 
 def mouse_fill():
-    """The inside of the mouse, for a dark backing."""
+    """The inside of the mouse, and its side: what shows below the top, as on the keys of the keyboard."""
     surface, c = context(W, H)
     outline(c)
     c.fill()
     save(surface, "mouse-body")
 
+    surface, c = context(W, H)
+    outline(c)
+    c.fill()
+    c.set_operator(cairo.OPERATOR_DEST_OUT)
+    c.translate(0, -SIDE)
+    outline(c)
+    c.fill()
+    c.rectangle(0, 0, W, H * 0.6)
+    c.fill()
+    save(surface, "mouse-side")
+
+
+def button_area(c, name, bottom):
+    """The path of a main button down to `bottom`, clipped to its half of the mouse."""
+    left = 0 if name == "left" else W / 2
+    c.rectangle(left, 0, W / 2, H)
+    c.clip()
+    c.move_to(0, 0)
+    c.line_to(W, 0)
+    c.line_to(W, bottom + 10)
+    c.curve_to(W * 0.7, bottom - 10, W * 0.3, bottom - 10, 0, bottom + 10)
+    c.close_path()
+
+
+def mouse_button_side(name):
+    """The side of a main button, along the seam at its bottom."""
+    surface, c = context(W, H)
+    outline(c)
+    c.clip()
+    button_area(c, name, BUTTON_BOTTOM)
+    c.fill()
+    c.set_operator(cairo.OPERATOR_DEST_OUT)
+    button_area(c, name, BUTTON_BOTTOM - SIDE)
+    c.fill()
+    wheel_slot(c)
+    c.fill()
+    save(surface, f"mouse-{name}-side")
+
 
 def mouse_button(name):
     surface, c = context(W, H)
     if name in ("left", "right"):
-        outline(c, 11)
+        outline(c)
         c.clip()
-        left = 0 if name == "left" else W / 2 + 7
-        c.rectangle(left, 0, W / 2 - 7, H)
-        c.clip()
-        c.move_to(0, 0)
-        c.line_to(W, 0)
-        c.line_to(W, BUTTON_BOTTOM + 2)
-        c.curve_to(W * 0.7, BUTTON_BOTTOM - 18, W * 0.3, BUTTON_BOTTOM - 18, 0, BUTTON_BOTTOM + 2)
-        c.close_path()
+        button_area(c, name, BUTTON_BOTTOM)
         c.fill()
         c.set_operator(cairo.OPERATOR_DEST_OUT)
-        c.reset_clip()
-        rounded(c, W / 2 - 36, 57, 72, 122, 36)
+        wheel_slot(c)
         c.fill()
     elif name == "middle":
         rounded(c, W / 2 - 15, 105, 30, 26, 7)
@@ -206,6 +240,8 @@ def main():
     for name in BUTTONS:
         mouse_button(name)
         icon(name)
+    for name in ("left", "right"):
+        mouse_button_side(name)
 
 
 if __name__ == "__main__":

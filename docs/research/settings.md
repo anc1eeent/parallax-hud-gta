@@ -132,7 +132,7 @@ Unlike in GTA 6, the keys are changed right in the preview: Enter goes from the 
 - A new key is taken away from every action that is active at the same time, and the tab says from which. The stock page does the same, but silently.
 - A situation with an action that has no key gets a red mark in the list.
 - The player's own keys are also kept in `ParallaxHUD/own-keys.json`, so trying another scheme doesn't lose them. The game itself never reads this file.
-- The colors of the groups are those of the game's own HUD (`CHudColours`): light gray, cream, red and light blue.
+- Every key is white, like the key caps of the prompts. The color of a group shows on the side of its keys, and fills a key only while it is selected. The colors come from San Andreas' artwork: green, gold and pink, with a blue for the radio.
 
 ## Saving and loading
 

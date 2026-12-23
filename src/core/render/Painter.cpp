@@ -50,6 +50,7 @@ namespace parallax::render
         std::vector<RwImVertexIndex> gIndices;
         std::vector<Font::GlyphQuad> gGlyphs;
 
+
         // Fills one Im2D vertex at a position in screen pixels; u and v are the texture coordinates.
         void SetVertex(RwIm2DVertex& vertex, float x, float y, Color color, float screenZ, float recipCameraZ,
                        float u = 0.0f, float v = 0.0f)

@@ -36,6 +36,7 @@ namespace parallax::sa::controls_tab
         using key_bindings::Line;
         using key_bindings::Situation;
         using keyboard_picture::CapStyle;
+        using keyboard_picture::Emphasis;
         using localization::Text;
         using localization::Tr;
         using render::Color;
@@ -49,12 +50,12 @@ namespace parallax::sa::controls_tab
 
         constexpr Color kWhite = render::colors::kWhite;
 
-        // --- Colors: those of San Andreas' own HUD (CHudColours) ------------------------------------------
+        // --- Colors, after San Andreas' artwork: greens, the gold of the jewelry, the pink of the clothes ------
 
-        constexpr Color kLightGray{225, 225, 225};
-        constexpr Color kCream{226, 192, 99};
-        constexpr Color kRed{180, 25, 29};
-        constexpr Color kLightBlue{172, 203, 241};
+        constexpr Color kGreen = Color::FromHex(0x3E9147);
+        constexpr Color kGold = Color::FromHex(0xF2C744);
+        constexpr Color kPink = Color::FromHex(0xD24560);
+        constexpr Color kBlue = Color::FromHex(0x66AEDD);
 
         struct GroupColors
         {
@@ -67,15 +68,15 @@ namespace parallax::sa::controls_tab
             switch (group)
             {
             case Group::Movement:
-                return {kLightGray, kInk};
+                return {kGreen, kWhite};
             case Group::Actions:
-                return {kCream, kInk};
+                return {kGold, kInk};
             case Group::Combat:
-                return {kRed, kWhite};
+                return {kPink, kWhite};
             case Group::Radio:
-                return {kLightBlue, kInk};
+                return {kBlue, kInk};
             }
-            return {kLightGray, kInk};
+            return {kGreen, kWhite};
         }
 
         constexpr CapStyle kCap{kWhite, Color::FromHex(0x18141A), Color::FromHex(0x1C181E).WithAlpha(230)};
@@ -521,7 +522,7 @@ namespace parallax::sa::controls_tab
                             if (key_bindings::HasUnsetAction(situation))
                             {
                                 const Rect badge = Rect::FromSize(centerX - 48.0f, centerY - 12.0f, 24.0f, 24.0f);
-                                painter.FillRoundedRect(badge, 5.0f, kRed.Faded(opacity));
+                                painter.FillRoundedRect(badge, 5.0f, kPink.Faded(opacity));
                                 painter.DrawStringInRect(badge, "!", {fonts::HeadingBold(), 20.0f, kWhite.Faded(opacity), 0.0f});
                             }
                         });
@@ -597,11 +598,10 @@ namespace parallax::sa::controls_tab
                     return std::nullopt;
                 }
                 const GroupColors colors = ColorsOf(found->group);
-                if (selected && !found->selected)
-                {
-                    return keyboard_picture::Mark{colors.face.WithAlpha(120), colors.letter.WithAlpha(190)};
-                }
-                return keyboard_picture::Mark{colors.face, colors.letter, found->selected};
+                const Emphasis emphasis = !selected         ? Emphasis::Normal
+                                          : found->selected ? Emphasis::Strong
+                                                            : Emphasis::Faint;
+                return keyboard_picture::Mark{colors.face, colors.letter, emphasis};
             };
 
             const float mouseHeight = kMouseHeight * frame.scale;
@@ -673,7 +673,7 @@ namespace parallax::sa::controls_tab
             if (slots == 0)
             {
                 static constexpr Text kNotSet{"NOT SET", "NON DÉFINI", "NICHT BELEGT", "NON IMPOSTATO", "SIN ASIGNAR"};
-                const render::TextStyle style{fonts::Heading(), 24.0f * s, kCream.Faded(opacity), 0.04f};
+                const render::TextStyle style{fonts::Heading(), 24.0f * s, kGold.Faded(opacity), 0.04f};
                 painter.DrawStringInRect({row.left, row.top, right, row.bottom}, Tr(kNotSet), style, TextAlign::Right);
                 right -= painter.MeasureString(Tr(kNotSet), style) + kCapGap * s;
             }
@@ -698,11 +698,14 @@ namespace parallax::sa::controls_tab
             {
                 const float left = frame.X(placed.block->column * (width + kColumnGap));
                 const float top = frame.Y(kBlocksTop + placed.top);
-                // The square is the legend: the block's keys have this color on the keyboard.
+                // The square is the legend: the block's keys have this color at the bottom.
                 const float size = 20.0f * frame.scale;
-                painter.FillRoundedRect(Rect::FromSize(left + 2.0f, top, size, size), 4.0f * frame.scale,
+                const float ring = 2.5f * frame.scale;
+                const Rect square = Rect::FromSize(left + 2.0f, top, size, size);
+                painter.FillRoundedRect(square.Inset(-ring), 4.0f * frame.scale + ring, kWhite.Faded(opacity));
+                painter.FillRoundedRect(square, 4.0f * frame.scale,
                                         ColorsOf(placed.block->group).face.Faded(opacity));
-                painter.DrawString({left + size + 12.0f * frame.scale, top}, Tr(placed.block->title),
+                painter.DrawString({left + size + 14.0f * frame.scale, top}, Tr(placed.block->title),
                                    {fonts::Heading(), 28.0f * frame.scale, kWhite.Faded(opacity), 0.04f});
             }
             const Line* selected = Current().focus == Focus::List ? nullptr : SelectedLine();
@@ -757,7 +760,7 @@ namespace parallax::sa::controls_tab
         {
             const float bottom = painter.GetCanvas().Height() - kMargin;
             painter.DrawStringInRect({frame.left, bottom - widgets::kKeyHeight, frame.left + 700.0f, bottom}, state.note,
-                                     {fonts::TextMedium(), 24.0f, kCream.Faded(opacity), 0.0f}, TextAlign::Left);
+                                     {fonts::TextMedium(), 24.0f, kGold.Faded(opacity), 0.0f}, TextAlign::Left);
         }
     }
 
