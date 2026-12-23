@@ -3,8 +3,11 @@
 #include <plugin.h>
 #include <safetyhook.hpp>
 #include <CGame.h>
+#include <C_PcSave.h>
 #include <CLoadingScreen.h>
 #include <CMenuManager.h>
+
+#include <shellapi.h>
 
 #include <algorithm>
 #include <chrono>
@@ -13,6 +16,7 @@
 #include <format>
 #include <functional>
 #include <optional>
+#include <string>
 #include <system_error>
 #include <vector>
 
@@ -287,6 +291,35 @@ namespace parallax::sa::startup
     {
         FoundSaves() = FindSaves(UserFilesDirectory());
         log::Info("Saves found: {}", FoundSaves().size());
+    }
+
+    bool Delete(int slot)
+    {
+        const std::filesystem::path directory = UserFilesDirectory();
+        if (directory.empty())
+        {
+            return false;
+        }
+        // Unlike std::filesystem::remove, the shell can use the Recycle Bin, so a wrong answer can be undone.
+        std::wstring file = SaveFile(directory, slot).wstring();
+        file += L'\0'; // a list of files that ends with an empty name
+        SHFILEOPSTRUCTW operation{};
+        operation.wFunc = FO_DELETE;
+        operation.pFrom = file.c_str();
+        operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+        const int error = SHFileOperationW(&operation);
+        const bool deleted = error == 0 && !operation.fAnyOperationsAborted;
+        if (deleted)
+        {
+            log::Info("Save slot {} moved to the Recycle Bin", slot);
+        }
+        else
+        {
+            log::Warning("Couldn't delete save slot {} (error {})", slot, error);
+        }
+        PcSaveHelper.PopulateSlotInfo(); // the stock menu at save points keeps a list of its own
+        Refresh();
+        return deleted;
     }
 
     std::optional<int> MostRecentSaveSlot()

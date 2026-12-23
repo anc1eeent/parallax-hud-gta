@@ -25,6 +25,10 @@ namespace parallax::sa::startup
     // Looks for the saves again: the player may have saved since.
     void Refresh();
 
+    // Moves the save in this slot (1-8) to the Recycle Bin and looks for the saves again. Returns false if
+    // Windows refuses.
+    bool Delete(int slot);
+
     // The save slot (1-8) written most recently; nothing if there are no saves.
     std::optional<int> MostRecentSaveSlot();
 

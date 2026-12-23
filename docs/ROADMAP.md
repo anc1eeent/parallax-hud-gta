@@ -76,9 +76,10 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#33][33] | Sub-pages open from the new menu and return to it ✓ |
 | [#34][34] | Button prompts |
 | [#35][35] | Menu animations ✓ |
+| [#55][55] | Delete saves on the Load Game screen ✓ |
 | [#36][36] | Release v0.1 |
 
-Map, Brief, Stats, the key binding page and, in the pause menu, deleting saves stay stock in this version.
+Map, Brief, Stats and the key binding page stay stock in this version.
 
 ---
 
@@ -139,3 +140,4 @@ Picked up in the version that first needs it:
 [48]: https://github.com/anc1eeent/parallax-hud-gta/issues/48
 [49]: https://github.com/anc1eeent/parallax-hud-gta/issues/49
 [50]: https://github.com/anc1eeent/parallax-hud-gta/issues/50
+[55]: https://github.com/anc1eeent/parallax-hud-gta/issues/55

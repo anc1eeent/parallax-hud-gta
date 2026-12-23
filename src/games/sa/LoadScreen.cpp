@@ -57,9 +57,18 @@ namespace parallax::sa::load_screen
         constexpr float kSolidPart = 0.875f;
 
         Host gHost = Host::StartScreen;
-        bool gConfirming = false; // asking whether to load the selected save
         int gRow = 0;
-        int gDamagedSlot = 0; // a save the game refused to load
+        int gDamagedSlot = 0;     // a save the game refused to load
+        int gUndeletableSlot = 0; // a save Windows refused to delete
+
+        // A question about the selected save.
+        enum class Question
+        {
+            None,
+            Load,
+            Delete,
+        };
+        Question gQuestion = Question::None;
 
         std::string_view TownName(City city)
         {
@@ -162,6 +171,11 @@ namespace parallax::sa::load_screen
                 "Das Spiel konnte diesen Spielstand nicht laden. Die Datei ist vielleicht beschädigt.",
                 "Il gioco non ha potuto caricare questo salvataggio. Il file potrebbe essere danneggiato.",
                 "El juego no ha podido cargar esta partida. Puede que el archivo esté dañado."};
+            static constexpr Text kNotDeleted{"This save couldn't be deleted. Details are in the log.",
+                                              "Impossible de supprimer cette sauvegarde. Détails dans le journal.",
+                                              "Dieser Spielstand konnte nicht gelöscht werden. Details im Protokoll.",
+                                              "Impossibile eliminare questo salvataggio. Dettagli nel registro.",
+                                              "No se ha podido borrar esta partida. Detalles en el registro."};
             static constexpr Text kNoDetails{"The details of this save can't be read.",
                                              "Les détails de cette sauvegarde sont illisibles.",
                                              "Die Details dieses Spielstands sind nicht lesbar.",
@@ -193,6 +207,10 @@ namespace parallax::sa::load_screen
             {
                 paragraph(Tr(kDamaged), fonts::TextMedium(), kWarning);
             }
+            else if (save.slot == gUndeletableSlot)
+            {
+                paragraph(Tr(kNotDeleted), fonts::TextMedium(), kWarning);
+            }
             else if (!save.info)
             {
                 paragraph(Tr(kNoDetails), fonts::Text(), kWhite);
@@ -214,34 +232,60 @@ namespace parallax::sa::load_screen
         {
             static constexpr Text kLoad{"LOAD", "CHARGER", "LADEN", "CARICA", "CARGAR"};
             static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
-            static constexpr std::array<Prompt, 2> kOnSave{{
+            static constexpr Text kDelete{"DELETE", "SUPPRIMER", "LÖSCHEN", "ELIMINA", "BORRAR"};
+            static constexpr std::array<Prompt, 3> kOnSave{{
                 {kLoad, "ENTER"},
+                {kDelete, "DEL"},
                 {kBack, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 1> kOnEmptySlot{{
                 {kBack, "BACKSPACE"},
             }};
-            static constexpr Text kQuestion{"LOAD THIS SAVE? UNSAVED PROGRESS WILL BE LOST.",
+            static constexpr Text kDeleteQuestion{"DELETE THIS SAVE?", "SUPPRIMER CETTE SAUVEGARDE\u00A0?",
+                                                  "DIESEN SPIELSTAND LÖSCHEN?", "ELIMINARE QUESTO SALVATAGGIO?",
+                                                  "¿BORRAR ESTA PARTIDA?"};
+            static constexpr Text kLoadQuestion{"LOAD THIS SAVE? UNSAVED PROGRESS WILL BE LOST.",
                                             "CHARGER\u00A0? LA PROGRESSION NON SAUVEGARDÉE SERA PERDUE.",
                                             "LADEN? NICHT GESPEICHERTER FORTSCHRITT GEHT VERLOREN.",
                                             "CARICARE? I PROGRESSI NON SALVATI ANDRANNO PERSI.",
                                             "¿CARGAR? SE PERDERÁ EL PROGRESO NO GUARDADO."};
             static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ"};
             static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO"};
-            static constexpr std::array<Prompt, 3> kConfirm{{
-                {kQuestion},
+            static constexpr std::array<Prompt, 3> kConfirmLoad{{
+                {kLoadQuestion},
                 {kYes, "ENTER"},
                 {kNo, "BACKSPACE"},
             }};
-            if (gConfirming)
+            static constexpr std::array<Prompt, 3> kConfirmDelete{{
+                {kDeleteQuestion},
+                {kYes, "ENTER"},
+                {kNo, "BACKSPACE"},
+            }};
+            switch (gQuestion)
             {
-                return kConfirm;
+            case Question::Load:
+                return kConfirmLoad;
+            case Question::Delete:
+                return kConfirmDelete;
+            case Question::None:
+                break;
             }
             if (SaveInRow(gRow))
             {
                 return kOnSave;
             }
             return kOnEmptySlot;
+        }
+
+        void DeleteSave(int slot)
+        {
+            save_pictures::Cancel();
+            const bool deleted = startup::Delete(slot);
+            gUndeletableSlot = deleted ? 0 : slot;
+            if (deleted && gDamagedSlot == slot)
+            {
+                gDamagedSlot = 0;
+            }
         }
     }
 
@@ -255,7 +299,8 @@ namespace parallax::sa::load_screen
     {
         startup::Refresh();
         gHost = host;
-        gConfirming = false;
+        gQuestion = Question::None;
+        gUndeletableSlot = 0;
         gRow = 0;
     }
 
@@ -266,18 +311,24 @@ namespace parallax::sa::load_screen
 
     std::optional<Action> HandleInput(const Keys& keys)
     {
-        if (gConfirming)
+        if (gQuestion != Question::None)
         {
-            const SaveSlot* save = SaveInRow(gRow);
-            if (save && keys.accept)
+            if (!keys.accept && !keys.back)
             {
-                gConfirming = false;
+                return std::nullopt;
+            }
+            const Question question = gQuestion;
+            gQuestion = Question::None;
+            const SaveSlot* save = SaveInRow(gRow);
+            if (keys.back || !save)
+            {
+                return std::nullopt;
+            }
+            if (question == Question::Load)
+            {
                 return Action{Action::Kind::Load, save->slot};
             }
-            if (keys.back)
-            {
-                gConfirming = false;
-            }
+            DeleteSave(save->slot);
             return std::nullopt;
         }
 
@@ -298,11 +349,16 @@ namespace parallax::sa::load_screen
         {
             if (gHost == Host::PauseMenu)
             {
-                gConfirming = true;
+                gQuestion = Question::Load;
                 return std::nullopt;
             }
             save_pictures::Cancel();
             return Action{Action::Kind::Load, save->slot};
+        }
+        if (save && keys.remove)
+        {
+            gQuestion = Question::Delete;
+            return std::nullopt;
         }
         if (keys.back)
         {

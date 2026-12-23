@@ -1,6 +1,6 @@
 // The Load Game screen: all save slots on the left; the selected save's town, mission and time on the right.
 //
-// The screen only shows the saves and moves the selection. Its host (StartScreen.cpp or PauseMenu.cpp) decides when it is
+// The screen shows the saves, moves the selection and deletes saves. Its host (StartScreen.cpp or PauseMenu.cpp) decides when it is
 // drawn and does the loading. While it is open over the start screen, the panorama behind it moves between towns to take the
 // saves' pictures (see SavePictures.h).
 
@@ -16,6 +16,7 @@ namespace parallax::sa::load_screen
     void Install();
 
     // What the screen was opened from. In the pause menu there is progress to lose, so it asks before loading.
+    // Before deleting it always asks.
     enum class Host
     {
         StartScreen,
@@ -46,6 +47,7 @@ namespace parallax::sa::load_screen
         bool up = false;
         bool down = false;
         bool accept = false;
+        bool remove = false; // delete the selected save
         bool back = false;
     };
 

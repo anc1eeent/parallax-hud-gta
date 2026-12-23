@@ -80,7 +80,6 @@ namespace parallax::sa::pause_menu
             OpenSettings,
             LoadGame,
             NewGame,
-            DeleteGame,
             QuitGame,
         };
 
@@ -109,16 +108,14 @@ namespace parallax::sa::pause_menu
         }};
 
         constexpr Text kGameHeading{"Game", "Partie", "Spiel", "Partita", "Partida"};
-        constexpr std::array<Item, 3> kGameItems{{
+        // Saves are deleted on the Load Game screen.
+        constexpr std::array<Item, 2> kGameItems{{
             {{{"Load Game", "Charger une partie", "Spiel laden", "Carica partita", "Cargar partida"}, {}},
              Action::LoadGame,
              1},
             {{{"New Game", "Nouvelle partie", "Neues Spiel", "Nuova partita", "Nueva partida"}, {}},
              Action::NewGame,
              0},
-            {{{"Delete Game", "Supprimer une partie", "Spiel löschen", "Elimina partita", "Borrar partida"}, {}},
-             Action::DeleteGame,
-             2},
         }};
 
         // --- State ----------------------------------------------------------------------------------
@@ -317,9 +314,6 @@ namespace parallax::sa::pause_menu
             case Action::NewGame:
                 gState.question = Question::NewGame;
                 break;
-            case Action::DeleteGame:
-                menu.SwitchToNewScreen(MENUPAGE_CHOOSE_DELETE_SLOT);
-                break;
             case Action::QuitGame:
                 gState.question = Question::QuitGame;
                 break;
@@ -402,9 +396,9 @@ namespace parallax::sa::pause_menu
                 PlaySound(AE_FRONTEND_HIGHLIGHT);
             }
             const std::optional<load_screen::Action> action = load_screen::HandleInput(keys);
-            if (keys.accept || keys.back)
+            if (keys.accept || keys.remove || keys.back)
             {
-                PlaySound(keys.accept ? AE_FRONTEND_SELECT : AE_FRONTEND_BACK);
+                PlaySound(keys.accept || keys.remove ? AE_FRONTEND_SELECT : AE_FRONTEND_BACK);
             }
             if (!action)
             {
@@ -457,7 +451,9 @@ namespace parallax::sa::pause_menu
 
             if (gState.loadScreenSince)
             {
-                HandleLoadScreen(menu, {.up = up, .down = down, .accept = accept, .back = back});
+                const bool remove =
+                    input::Pressed(VK_DELETE) || pressed(pad->NewState.ButtonSquare, pad->OldState.ButtonSquare);
+                HandleLoadScreen(menu, {.up = up, .down = down, .accept = accept, .remove = remove, .back = back});
                 return;
             }
 

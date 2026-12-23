@@ -336,6 +336,7 @@ namespace parallax::sa::start_screen
                         load_screen::HandleInput({.up = input::PressedOrRepeated(VK_UP),
                                                   .down = input::PressedOrRepeated(VK_DOWN),
                                                   .accept = enter,
+                                                  .remove = input::Pressed(VK_DELETE),
                                                   .back = back}))
                 {
                     if (action->kind == load_screen::Action::Kind::Load)
