@@ -54,6 +54,28 @@
         "main": { "position": [2075, 1050, 60], "lookAt": [2060, 1700, 30] },
         "story": { "position": [1950, 1500, 80], "lookAt": [2150, 1600, 25] }
       }
+    },
+    {
+      "id": "country-blueberry",
+      "city": "country",
+      "player": [210, -160, 90],
+      "hours": [6, 20],
+      "weather": ["sunny_countryside", "extrasunny_countryside", "cloudy_countryside"],
+      "views": {
+        "main": { "position": [60, -340, 48], "lookAt": [230, -130, 5] },
+        "story": { "position": [340, -10, 52], "lookAt": [190, -170, 5] }
+      }
+    },
+    {
+      "id": "country-angel-pine",
+      "city": "country",
+      "player": [-2140, -2380, 160],
+      "hours": [6, 20],
+      "weather": ["sunny_countryside", "extrasunny_countryside"],
+      "views": {
+        "main": { "position": [-2050, -2580, 98], "lookAt": [-2230, -1950, 180] },
+        "story": { "position": [-2330, -2600, 110], "lookAt": [-2170, -1950, 170] }
+      }
     }
   ]
 }

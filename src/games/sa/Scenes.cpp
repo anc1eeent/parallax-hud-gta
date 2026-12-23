@@ -369,6 +369,25 @@ namespace parallax::sa::scenes
                 candidates = std::move(kept);
             }
         }
+
+        const Scene& PickOne(const std::vector<const Scene*>& candidates)
+        {
+            return *candidates[RandomInt(0, static_cast<int>(candidates.size()) - 1)];
+        }
+
+        // The scene the way the player left the world.
+        Setup AtSaveTime(const Scene& scene, const save::Info& save)
+        {
+            Setup setup = Random(scene);
+            setup.hour = save.hour;
+            setup.minute = save.minute;
+            // The save's weather fits only its own town; underwater and special tints never fit a panorama.
+            if (scene.city == CityOf(save) && save.weather <= kLastOutdoorWeather)
+            {
+                setup.weather = save.weather;
+            }
+            return setup;
+        }
     }
 
     void Install()
@@ -410,6 +429,26 @@ namespace parallax::sa::scenes
         return City::Countryside;
     }
 
+    City CityOf(const save::Info& save)
+    {
+        if (!save.level)
+        {
+            return CityAt(save.cameraPosition);
+        }
+        // eLevelName
+        switch (*save.level)
+        {
+        case 1:
+            return City::LosSantos;
+        case 2:
+            return City::SanFierro;
+        case 3:
+            return City::LasVenturas;
+        default:
+            return City::Countryside;
+        }
+    }
+
     const char* CityName(City city)
     {
         for (const auto& [name, value] : kCityNames)
@@ -432,6 +471,25 @@ namespace parallax::sa::scenes
         return {scene, RandomHour(scene), RandomInt(0, 11) * 5, RandomWeather(scene)};
     }
 
+    std::optional<Setup> ForSave(const save::Info& save, std::span<const std::string> used)
+    {
+        std::vector<const Scene*> candidates;
+        for (const Scene& scene : All())
+        {
+            if (scene.city == CityOf(save))
+            {
+                candidates.push_back(&scene);
+            }
+        }
+        if (candidates.empty())
+        {
+            return std::nullopt;
+        }
+        Prefer(candidates, [&](const Scene& scene) { return AllowsHour(scene, save.hour); });
+        Prefer(candidates, [&](const Scene& scene) { return std::ranges::find(used, scene.id) == used.end(); });
+        return AtSaveTime(PickOne(candidates), save);
+    }
+
     Setup Choose(const std::optional<save::Info>& save)
     {
         std::vector<const Scene*> candidates;
@@ -440,28 +498,16 @@ namespace parallax::sa::scenes
             candidates.push_back(&scene);
         }
 
-        std::optional<City> saveCity;
         if (save)
         {
-            saveCity = CityAt(save->cameraPosition);
-            Prefer(candidates, [&](const Scene& scene) { return scene.city == *saveCity; });
+            Prefer(candidates, [&](const Scene& scene) { return scene.city == CityOf(*save); });
             Prefer(candidates, [&](const Scene& scene) { return AllowsHour(scene, save->hour); });
         }
         const std::string lastId = LastSceneId();
         Prefer(candidates, [&](const Scene& scene) { return scene.id != lastId; });
 
-        const Scene& scene = *candidates[RandomInt(0, static_cast<int>(candidates.size()) - 1)];
-        Setup setup = Random(scene);
-        if (save)
-        {
-            setup.hour = save->hour;
-            setup.minute = save->minute;
-            // The save's weather fits only its own town; underwater and special tints never fit a panorama.
-            if (scene.city == *saveCity && save->weather <= kLastOutdoorWeather)
-            {
-                setup.weather = save->weather;
-            }
-        }
+        const Scene& scene = PickOne(candidates);
+        const Setup setup = save ? AtSaveTime(scene, *save) : Random(scene);
 
         RememberScene(scene.id);
         log::Info("Scene {} ({}), {:02}:{:02}, {}{}", scene.id, CityName(scene.city), setup.hour, setup.minute,

@@ -6,6 +6,7 @@ The start screen shows a live view of San Andreas: a **scene**. Each scene is a 
 
 - **With a save:** a scene in the town where the player saved (Los Santos, San Fierro, Las Venturas or the countryside), preferring scenes whose hours include the save's time. The scene is shown at the save's time and weather, so the world looks the way the player left it.
 - **Without a save:** a random scene, at a random hour and weather from its own lists.
+- **On the Load Game screen:** the panorama also takes the pictures of the saves. For each save it shows a scene of the save's town, at the save's time and weather, so every town needs at least one scene; a save from a town without one has no picture.
 - The scene shown last time is skipped when there is another one to choose (remembered in `ParallaxHUD/state.json`).
 - The clock stands still while the start screen is on.
 

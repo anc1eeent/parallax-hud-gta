@@ -9,6 +9,7 @@
 #include <CVector.h>
 
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -74,6 +75,9 @@ namespace parallax::sa::scenes
     // The town a position belongs to.
     City CityAt(const CVector& position);
 
+    // The town a save was made in.
+    City CityOf(const save::Info& save);
+
     // Short names used in the scenes file: "ls", "sf", "lv", "country"; and the game's weather names.
     const char* CityName(City city);
     const char* WeatherName(short weather);
@@ -84,6 +88,10 @@ namespace parallax::sa::scenes
     // Without a save: a random scene at a random time and weather it allows.
     // Either way, not the same scene as last time when there is a choice.
     Setup Choose(const std::optional<save::Info>& save);
+
+    // A scene in the save's town, shown at the save's time and weather. Prefers scenes that fit the time and
+    // aren't in `used`. Nothing if there is no scene in that town.
+    std::optional<Setup> ForSave(const save::Info& save, std::span<const std::string> used);
 
     // A scene at a random time and weather it allows; for previewing scenes.
     Setup Random(const Scene& scene);
