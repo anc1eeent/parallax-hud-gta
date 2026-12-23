@@ -15,6 +15,7 @@
 
 #include "core/Log.h"
 #include "games/sa/Brightness.h"
+#include "games/sa/KeyBindings.h"
 #include "games/sa/VideoSettings.h"
 
 namespace parallax::sa::game_settings
@@ -99,19 +100,15 @@ namespace parallax::sa::game_settings
             return FrontEndMenuManager.m_nController == 0;
         }
 
-        void SetControlScheme(int value)
+        void SetGamepad(bool on)
         {
-            FrontEndMenuManager.m_nController = static_cast<char>(value);
+            FrontEndMenuManager.m_nController = on ? 1 : 0;
             // The camera follows the mouse only with mouse and keyboard.
-            CCamera::m_bUseMouse3rdPerson = value == 0;
+            CCamera::m_bUseMouse3rdPerson = !on;
         }
 
         // --- Choices ----------------------------------------------------------------------------
 
-        constexpr std::array<Text, 2> kControlSchemes{{
-            {"Mouse & Keyboard", "Souris et clavier", "Maus und Tastatur", "Mouse e tastiera", "Ratón y teclado"},
-            {"Gamepad", "Manette", "Gamepad", "Controller", "Mando"},
-        }};
         constexpr Text kOff{"Off", "Désactivé", "Aus", "Disattivo", "Desactivado"};
         constexpr std::array<Text, 3> kRadarModes{{
             {"Map & Blips", "Carte et icônes", "Karte und Symbole", "Mappa e icone", "Mapa e iconos"},
@@ -131,56 +128,33 @@ namespace parallax::sa::game_settings
         };
 
         constexpr Text kNeedsMouseAndKeyboard{
-            "Needs the Mouse & Keyboard control scheme.",
-            "Nécessite le mode de contrôle Souris et clavier.",
-            "Erfordert die Steuerungsart Maus und Tastatur.",
-            "Richiede lo schema di controllo Mouse e tastiera.",
-            "Requiere el esquema de control Ratón y teclado.",
+            "Not available while Gamepad is on, on the Controls tab.",
+            "Indisponible quand Manette est activé dans l'onglet Commandes.",
+            "Nicht verfügbar, solange Gamepad im Tab Steuerung an ist.",
+            "Non disponibile se Controller è attivo nella scheda Comandi.",
+            "No disponible si Mando está activado en la pestaña Controles.",
         };
 
         // --- Controls ---------------------------------------------------------------------------
 
         constexpr std::array kControlsOptions{
             Option{
-                .label = {"Control Scheme", "Mode de contrôle", "Steuerungsart", "Schema di controllo",
+                .label = {"Control Scheme", "Mode de contrôle", "Steuerung", "Schema di controllo",
                           "Esquema de control"},
-                .description = {
-                    "Play with mouse and keyboard, or with a gamepad. Mouse steering and flying only work with "
-                    "mouse and keyboard.",
-                    "Jouez à la souris et au clavier, ou avec une manette. La conduite et le pilotage à la souris "
-                    "ne fonctionnent qu'avec la souris et le clavier.",
-                    "Spiele mit Maus und Tastatur oder mit einem Gamepad. Lenken und Fliegen mit der Maus "
-                    "funktionieren nur mit Maus und Tastatur.",
-                    "Gioca con mouse e tastiera o con un controller. La guida e il volo con il mouse funzionano "
-                    "solo con mouse e tastiera.",
-                    "Juega con ratón y teclado o con un mando. Conducir y volar con el ratón solo funciona con "
-                    "ratón y teclado.",
-                },
                 .kind = Kind::Choice,
-                .choices = kControlSchemes,
-                .get = [] { return static_cast<int>(FrontEndMenuManager.m_nController); },
-                .set = [](int value) { SetControlScheme(value); },
-                .restore = [] { SetControlScheme(0); },
+                .get = key_bindings::CurrentScheme,
+                .set = key_bindings::ApplyScheme,
+                .restore = [] { key_bindings::ApplyScheme(0); },
+                .count = key_bindings::SchemeCount,
+                .choiceName = key_bindings::SchemeName,
             },
+            // With a gamepad the camera no longer follows the mouse; the keys keep working.
             Option{
-                .label = {"Key Bindings", "Attribution des touches", "Tastenbelegung", "Assegnazione tasti",
-                          "Asignación de teclas"},
-                .description = {
-                    "Choose which keys do what, on foot and in vehicles.",
-                    "Choisissez l'action de chaque touche, à pied et en véhicule.",
-                    "Lege fest, welche Taste was bewirkt, zu Fuß und in Fahrzeugen.",
-                    "Scegli la funzione di ogni tasto, a piedi e sui veicoli.",
-                    "Elige qué hace cada tecla, a pie y en vehículos.",
-                },
-                .kind = Kind::Link,
-                .note = {
-                    "Opens the game's own key binding page. Not available in this build yet.",
-                    "Ouvre la page d'attribution des touches du jeu. Pas encore disponible dans cette version.",
-                    "Öffnet die Tastenbelegung des Spiels. In dieser Version noch nicht verfügbar.",
-                    "Apre la pagina di assegnazione dei tasti del gioco. Non ancora disponibile in questa versione.",
-                    "Abre la página de asignación de teclas del juego. Aún no está disponible en esta versión.",
-                },
-                .available = [] { return false; },
+                .label = {"Gamepad", "Manette", "Gamepad", "Controller", "Mando"},
+                .kind = Kind::Toggle,
+                .get = [] { return static_cast<int>(FrontEndMenuManager.m_nController); },
+                .set = [](int value) { SetGamepad(value != 0); },
+                .restore = [] { SetGamepad(false); },
             },
         };
 
@@ -744,7 +718,9 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kTabs{
-            Tab{{"CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES"}, kControlsSections},
+            Tab{.title = {"CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES"},
+                .sections = kControlsSections,
+                .showsKeys = true},
             Tab{{"MOUSE", "SOURIS", "MAUS", "MOUSE", "RATÓN"}, kMouseSections},
             Tab{{"DISPLAY", "AFFICHAGE", "ANZEIGE", "SCHERMO", "PANTALLA"}, kDisplaySections},
             Tab{{"GRAPHICS", "GRAPHISMES", "GRAFIK", "GRAFICA", "GRÁFICOS"}, kGraphicsSections},
@@ -766,12 +742,6 @@ namespace parallax::sa::game_settings
             return state;
         }
 
-        void MarkChanged()
-        {
-            Saving().changed = true;
-            Saving().lastChange = Clock::now();
-        }
-
         void Save()
         {
             Saving().changed = false;
@@ -783,6 +753,12 @@ namespace parallax::sa::game_settings
     std::span<const Tab> Tabs()
     {
         return kTabs;
+    }
+
+    void MarkChanged()
+    {
+        Saving().changed = true;
+        Saving().lastChange = Clock::now();
     }
 
     bool IsAvailable(const Option& option)
@@ -813,6 +789,17 @@ namespace parallax::sa::game_settings
             return "?";
         }
         return option.choiceName ? option.choiceName(value) : std::string(localization::Tr(option.choices[value]));
+    }
+
+    std::string ValueName(const Option& option, int value)
+    {
+        static constexpr Text kOnValue{"On", "Activé", "An", "Attivo", "Sí"};
+        static constexpr Text kOffValue{"Off", "Désactivé", "Aus", "Disattivo", "No"};
+        if (option.kind == Kind::Choice)
+        {
+            return ChoiceName(option, value);
+        }
+        return std::string(localization::Tr(value != 0 ? kOnValue : kOffValue));
     }
 
     void Change(const Option& option, int value)

@@ -51,6 +51,9 @@ namespace parallax::render
         // to half of the shorter side, so a large radius gives a pill shape.
         void FillRoundedRect(const Rect& rect, float radius, Color color);
 
+        // The outline of a rounded rectangle, drawn inside its edges, with smooth curves.
+        void StrokeRoundedRect(const Rect& rect, float radius, float thickness, Color color);
+
         // An outline drawn inside the rectangle's edges, at least one pixel thick.
         void StrokeRect(const Rect& rect, float thickness, Color color);
 

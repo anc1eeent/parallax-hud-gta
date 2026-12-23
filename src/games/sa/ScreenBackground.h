@@ -10,5 +10,6 @@ namespace parallax::sa::screen_background
     // Loads the picture. Call once, after the game version check.
     void Install();
 
-    void Draw(render::Painter& painter, float opacity);
+    // `silhouettes` is how strongly the silhouettes show, from 0 to 1: less where text lies over them.
+    void Draw(render::Painter& painter, float opacity, float silhouettes = 1.0f);
 }

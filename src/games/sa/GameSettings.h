@@ -69,6 +69,8 @@ namespace parallax::sa::game_settings
         std::span<const Section> sections;
         // The radio plays while this tab is shown, so its options can be heard.
         bool playsRadio = false;
+        // This tab has a layout of its own, with the keyboard: see ControlsTab.h.
+        bool showsKeys = false;
     };
 
     std::span<const Tab> Tabs();
@@ -80,6 +82,12 @@ namespace parallax::sa::game_settings
 
     // The name of a Choice option's value, in the current language.
     std::string ChoiceName(const Option& option, int value);
+
+    // What to show for a Toggle's or a Choice's value: "On", "High".
+    std::string ValueName(const Option& option, int value);
+
+    // Tells that something was changed outside the options, such as a key: it is saved the same way.
+    void MarkChanged();
 
     // Sets a new value: wraps around for toggles and choices, stops at the ends for sliders.
     // The settings file is saved shortly after the last change.

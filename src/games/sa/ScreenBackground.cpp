@@ -49,7 +49,7 @@ namespace parallax::sa::screen_background
         };
     }
 
-    void Draw(render::Painter& painter, float opacity)
+    void Draw(render::Painter& painter, float opacity, float silhouettes)
     {
         const render::Canvas& canvas = painter.GetCanvas();
         // Light at the top right, dark at the bottom left. The gradient is linear across the
@@ -63,7 +63,7 @@ namespace parallax::sa::screen_background
             const float width = static_cast<float>(image->Width());
             const float height = static_cast<float>(image->Height());
             painter.DrawImage({canvas.Width() - width, canvas.Height() - height, canvas.Width(), canvas.Height()},
-                              *image, render::colors::kWhite.Faded(opacity));
+                              *image, render::colors::kWhite.Faded(opacity * silhouettes));
         }
     }
 }
