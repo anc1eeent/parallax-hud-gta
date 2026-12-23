@@ -7,6 +7,16 @@ jobs:
     runs-on: windows-2025
     env:
       PLUGIN_SDK_DIR: ${{ github.workspace }}\third_party\plugin-sdk
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - configuration: "Release"
+            sdk_configuration: "Release"
+            sdk_library: "Plugin.lib"
+          - configuration: "Debug"
+            sdk_configuration: "zDebug"
+            sdk_library: "Plugin_d.lib"
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -24,13 +34,13 @@ jobs:
         uses: microsoft/setup-msbuild@v3
 
       - name: Build plugin-sdk
-        run: msbuild third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj -p:Configuration=Release -p:Platform=Win32 -m
+        run: msbuild third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj -p:Configuration=${{ matrix.sdk_configuration }} -p:Platform=Win32 -m
 
       - name: Check the library
-        run: dir third_party\plugin-sdk\output\lib\Plugin.lib
+        run: dir third_party\plugin-sdk\output\lib\${{ matrix.sdk_library }}
 
       - name: Build ParallaxHUD
-        run: msbuild src\games\sa\ParallaxHUD.SA.vcxproj -p:Configuration=Release -p:Platform=Win32 -m
+        run: msbuild src\games\sa\ParallaxHUD.SA.vcxproj -p:Configuration=${{ matrix.configuration }} -p:Platform=Win32 -m
 
       - name: Check the ParallaxHUD build
-        run: dir bin\Release\ParallaxHUD.SA.asi
+        run: dir bin\${{ matrix.configuration }}\ParallaxHUD.SA.asi
