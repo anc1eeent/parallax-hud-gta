@@ -2,6 +2,8 @@
   <img src="docs/images/logo.png" alt="ParallaxHUD" width="600">
 </h1>
 
+[![Build](https://github.com/anc1eeent/parallax-hud-gta/actions/workflows/build.yml/badge.svg)](https://github.com/anc1eeent/parallax-hud-gta/actions/workflows/build.yml)
+
 A GTA 6-style user interface for the classic 3D-era GTA games — starting with **GTA San Andreas**.
 
 > **Status:** early development. There is nothing to install yet.

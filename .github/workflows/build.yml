@@ -1,0 +1,80 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: windows-2025
+    name: Build ${{ matrix.configuration }}
+    env:
+      PLUGIN_SDK_DIR: ${{ github.workspace }}\third_party\plugin-sdk
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - configuration: "Release"
+            sdk_configuration: "Release"
+            sdk_library: "Plugin.lib"
+          - configuration: "Debug"
+            sdk_configuration: "zDebug"
+            sdk_library: "Plugin_d.lib"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Read the versions for the cache key
+        id: versions
+        run: |
+          $vs = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $compiler = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -Raw).Trim()
+          "compiler=$compiler" >> $env:GITHUB_OUTPUT
+          $sdk = git rev-parse HEAD:third_party/plugin-sdk
+          "sdk=$sdk" >> $env:GITHUB_OUTPUT
+
+      - name: Cache the plugin-sdk library
+        id: cache-plugin-sdk
+        uses: actions/cache@v6
+        with:
+          path: third_party\plugin-sdk\output\lib
+          key: plugin-sdk-${{ matrix.sdk_configuration }}-${{ steps.versions.outputs.compiler }}-${{ steps.versions.outputs.sdk }}
+
+      - name: Generate the plugin-sdk projects
+        if: steps.cache-plugin-sdk.outputs.cache-hit != 'true'
+        run: |
+          third_party\plugin-sdk\tools\premake\premake5.exe vs2026 --file=third_party\plugin-sdk\tools\premake\premake5.lua
+
+      - name: Check the generated project
+        if: steps.cache-plugin-sdk.outputs.cache-hit != 'true'
+        run: dir third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Build plugin-sdk
+        if: steps.cache-plugin-sdk.outputs.cache-hit != 'true'
+        run: msbuild third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj -p:Configuration=${{ matrix.sdk_configuration }} -p:Platform=Win32 -m
+
+      - name: Check the library
+        run: dir third_party\plugin-sdk\output\lib\${{ matrix.sdk_library }}
+
+      - name: Build ParallaxHUD
+        run: msbuild src\games\sa\ParallaxHUD.SA.vcxproj -p:Configuration=${{ matrix.configuration }} -p:Platform=Win32 -m
+
+      - name: Check the ParallaxHUD build
+        run: dir bin\${{ matrix.configuration }}\ParallaxHUD.SA.asi
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: ParallaxHUD-${{ matrix.configuration }}
+          path: |
+            bin\${{ matrix.configuration }}\ParallaxHUD.SA.asi
+            assets\
+          if-no-files-found: 'error'
+
