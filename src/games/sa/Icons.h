@@ -16,6 +16,7 @@ namespace parallax::sa::icons
         Brief,
         Stats,
         Settings,
+        Quit,
     };
 
     // Loads the icons. Call once, after the game version check.

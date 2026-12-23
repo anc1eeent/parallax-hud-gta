@@ -137,12 +137,34 @@ def settings_icon(c, filled):
         c.stroke()
 
 
+def quit_icon(c, filled):
+    """A door with an arrow leading out of it."""
+    polygon(c, [(4, 3.5), (13, 3.5), (13, 20.5), (4, 20.5)])
+    if filled:
+        c.fill_preserve()
+    c.stroke()
+
+    def arrow():
+        line(c, 9, 12, 21, 12)
+        c.move_to(17.5, 8.5)
+        c.line_to(21, 12)
+        c.line_to(17.5, 15.5)
+
+    # A gap around the arrow separates it from the door.
+    c.set_line_width(STROKE * 3)
+    erase(c, lambda: (arrow(), c.stroke()))
+    c.set_line_width(STROKE)
+    arrow()
+    c.stroke()
+
+
 ICONS = {
     "map": map_icon,
     "game": game_icon,
     "brief": brief_icon,
     "stats": stats_icon,
     "settings": settings_icon,
+    "quit": quit_icon,
 }
 
 

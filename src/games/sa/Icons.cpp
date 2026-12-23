@@ -15,7 +15,7 @@ namespace parallax::sa::icons
     namespace
     {
         // File names, in the order of Icon. Each icon has an outlined version and a "-filled" one.
-        constexpr std::array kNames{"map", "game", "brief", "stats", "settings"};
+        constexpr std::array kNames{"map", "game", "brief", "stats", "settings", "quit"};
 
         struct Pictures
         {

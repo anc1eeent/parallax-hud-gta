@@ -86,11 +86,11 @@ namespace parallax::sa::pause_menu
             RowView view;
             Action action;
             // The same item's place on the stock page. A stock page that closes selects the item it was
-            // opened from by this number. Nothing for items the stock page doesn't have.
-            std::optional<int> stockEntry;
+            // opened from by this number.
+            int stockEntry;
         };
 
-        constexpr std::array<Item, 5> kMainItems{{
+        constexpr std::array<Item, 6> kMainItems{{
             {{{"Map", "Carte", "Karte", "Mappa", "Mapa"}, Icon::Map}, Action::OpenMap, 2},
             {{{"Game", "Partie", "Spiel", "Partita", "Partida"}, Icon::Game}, Action::OpenGame, 1},
             {{{"Brief", "Briefing", "Briefing", "Briefing", "Informe"}, Icon::Brief}, Action::OpenBrief, 4},
@@ -100,10 +100,13 @@ namespace parallax::sa::pause_menu
             {{{"Settings", "Paramètres", "Einstellungen", "Impostazioni", "Ajustes"}, Icon::Settings},
              Action::OpenSettings,
              5},
+            {{{"Quit Game", "Quitter le jeu", "Spiel beenden", "Esci dal gioco", "Salir del juego"}, Icon::Quit},
+             Action::QuitGame,
+             6},
         }};
 
         constexpr Text kGameHeading{"Game", "Partie", "Spiel", "Partita", "Partida"};
-        constexpr std::array<Item, 4> kGameItems{{
+        constexpr std::array<Item, 3> kGameItems{{
             {{{"Load Game", "Charger une partie", "Spiel laden", "Carica partita", "Cargar partida"}, {}},
              Action::LoadGame,
              1},
@@ -113,9 +116,6 @@ namespace parallax::sa::pause_menu
             {{{"Delete Game", "Supprimer une partie", "Spiel löschen", "Elimina partita", "Borrar partida"}, {}},
              Action::DeleteGame,
              2},
-            {{{"Quit Game", "Quitter le jeu", "Spiel beenden", "Esci dal gioco", "Salir del juego"}, {}},
-             Action::QuitGame,
-             std::nullopt},
         }};
 
         // --- State ----------------------------------------------------------------------------------
