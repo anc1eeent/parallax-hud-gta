@@ -18,6 +18,7 @@
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
 #include "core/render/Painter.h"
+#include "games/sa/ControlsTab.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameSettings.h"
 #include "games/sa/Localization.h"
@@ -52,6 +53,8 @@ namespace parallax::sa::settings_screen
         constexpr Color kWhite = render::colors::kWhite;
         // Text on white: the selected row and the active tab.
         constexpr Color kInk = Color::FromHex(0x16201A);
+        // The tabs that aren't open.
+        constexpr Color kTabFill = Color::FromHex(0x3F663C);
         constexpr Color kSliderFill = Color::FromHex(0x9FD36E);
         constexpr Color kNote = Color::FromHex(0xD9F2B5);
         constexpr std::uint8_t kDimmedAlpha = 110;
@@ -238,7 +241,7 @@ namespace parallax::sa::settings_screen
                 const TextStyle style{fonts::Heading(), kTabTextSize, (active ? kInk : kWhite).Faded(opacity), 0.04f};
                 const std::string_view title = Tr(tabs[i].title);
                 const float width = painter.MeasureString(title, style) + kTabPadding * 2.0f;
-                const Color fill = active ? kWhite : render::colors::kBlack.WithAlpha(70);
+                const Color fill = active ? kWhite : kTabFill;
                 painter.FillQuad({x + kTabSlant, kTabTop}, {x + width + kTabSlant, kTabTop},
                                  {x + width, kTabTop + kTabHeight}, {x, kTabTop + kTabHeight}, fill.Faded(opacity));
                 painter.DrawStringInRect({x + kTabSlant * 0.5f, kTabTop, x + width + kTabSlant * 0.5f, kTabTop + kTabHeight},
@@ -277,10 +280,7 @@ namespace parallax::sa::settings_screen
             case Kind::Toggle:
             case Kind::Choice: {
                 const int value = option.get ? option.get() : 0;
-                static constexpr Text kOn{"On", "Activé", "An", "Attivo", "Sí"};
-                static constexpr Text kOff{"Off", "Désactivé", "Aus", "Disattivo", "No"};
-                const std::string text = option.kind == Kind::Choice ? game_settings::ChoiceName(option, value)
-                                                                     : std::string(Tr(value != 0 ? kOn : kOff));
+                const std::string text = game_settings::ValueName(option, value);
                 // < value >
                 painter.DrawStringInRect({right - 24.0f, row.top, right, row.bottom}, ">", style, TextAlign::Right);
                 const float textRight = right - 40.0f;
@@ -434,6 +434,10 @@ namespace parallax::sa::settings_screen
             case Confirm::None:
                 break;
             }
+            if (CurrentTab().showsKeys)
+            {
+                return controls_tab::Prompts();
+            }
             const Option* option = RowOption(CurrentTab(), Current().row);
             if (option && game_settings::IsPending(*option))
             {
@@ -459,6 +463,7 @@ namespace parallax::sa::settings_screen
             CancelPending();
             radio_preview::Stop();
             game_settings::SaveIfChanged();
+            controls_tab::Reset();
             Current().open = false;
             input::Consume();
             log::Info("Settings closed");
@@ -472,6 +477,7 @@ namespace parallax::sa::settings_screen
             state.tab = (state.tab + delta + count) % count;
             state.row = 0;
             state.scroll = 0.0f;
+            controls_tab::Reset();
         }
 
         void HandleInput()
@@ -529,6 +535,12 @@ namespace parallax::sa::settings_screen
                 return;
             }
 
+            // The Controls tab reads the keys first: while it waits for a key, none of them means Back.
+            if (tab.showsKeys && controls_tab::HandleInput())
+            {
+                return;
+            }
+
             if (back)
             {
                 Close();
@@ -554,6 +566,11 @@ namespace parallax::sa::settings_screen
             {
                 CancelPending();
                 state.confirm = Confirm::RestoreTab;
+                return;
+            }
+
+            if (tab.showsKeys)
+            {
                 return;
             }
 
@@ -607,7 +624,11 @@ namespace parallax::sa::settings_screen
         State& state = Current();
         state.open = true;
         state.host = host;
+        state.tab = 0; // always starts with the controls
+        state.row = 0;
+        state.scroll = 0.0f;
         state.confirm = Confirm::None;
+        controls_tab::Reset();
         state.openedAt = Clock::now();
         input::Consume();
         log::Info("Settings opened");
@@ -632,16 +653,23 @@ namespace parallax::sa::settings_screen
         Painter painter(canvas);
 
         const Tab& tab = CurrentTab();
-        const std::vector<Line> lines = LayOut(tab);
-        ScrollToSelection(lines, ListBottom(canvas) - kContentTop);
-
-        screen_background::Draw(painter, opacity);
+        screen_background::Draw(painter, opacity, tab.showsKeys ? 0.3f : 1.0f);
         DrawHeader(painter, opacity);
         DrawTabs(painter, opacity);
-        DrawList(painter, lines, opacity);
-        if (const Option* option = RowOption(tab, state.row))
+
+        if (tab.showsKeys)
         {
-            DrawPanel(painter, *option, opacity);
+            controls_tab::Draw(painter, opacity);
+        }
+        else
+        {
+            const std::vector<Line> lines = LayOut(tab);
+            ScrollToSelection(lines, ListBottom(canvas) - kContentTop);
+            DrawList(painter, lines, opacity);
+            if (const Option* option = RowOption(tab, state.row))
+            {
+                DrawPanel(painter, *option, opacity);
+            }
         }
         widgets::DrawPrompts(painter, CurrentPrompts(), opacity);
     }

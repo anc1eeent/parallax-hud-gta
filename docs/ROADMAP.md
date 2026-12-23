@@ -22,7 +22,7 @@ The project is released in versions. Each version is a GitHub [milestone](https:
 
 **Menu and map**
 - The start screen sits over a live panorama of the game world (layout after the Red Dead Redemption 2 main menu); the pause menu follows the GTA 6 layout: a left panel over a blurred frame of the game. The game logo is sourced by the maintainer; only redistributable files go into the repository.
-- Settings follow the GTA 6 settings screen (tabs, list, sliders, description panel), keyboard first, over a green background in the spirit of the Definitive Edition menus, drawn by the mod.
+- Settings follow the GTA 6 settings screen (tabs, list, sliders, description panel, a control scheme preview with a keyboard and a mouse), keyboard first, over a green background in the spirit of the Definitive Edition menus, drawn by the mod.
 - The map is one 3D scene: the camera tilts as you zoom in (2D → 2.5D → 3D), plus a "2D view" toggle.
 - **Fog of war** is carried over — SA already tracks explored areas; we use the game's own data.
 - Tabs above the map (character / Journal / Progress) come later.
@@ -61,8 +61,8 @@ Each part lands in one or more pull requests, merged with a merge commit.
 |---|---|
 | [#44][44] | Research: game settings — where they live, how they apply and save ✓ |
 | [#45][45] | Design: settings screen ✓ |
-| [#46][46] | UI components: tabs, list, slider, selector, scrolling |
-| [#47][47] | Settings screen |
+| [#46][46] | UI components: tabs, list, slider, selector, scrolling ✓ |
+| [#47][47] | Settings screen ✓ |
 | [#48][48] | Settings: every game option in the tabs, applied and saved |
 
 **Part 3: pause menu**
@@ -79,7 +79,7 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#55][55] | Delete saves on the Load Game screen ✓ |
 | [#36][36] | Release v0.1 |
 
-Map, Brief, Stats and the key binding page stay stock in this version.
+Map, Brief and Stats stay stock in this version.
 
 ---
 
@@ -107,7 +107,7 @@ Picked up in the version that first needs it:
 ## Backlog
 
 - Tabs above the map: character (CJ skills), Journal (Brief), Progress (Stats).
-- Restyled menu sub-pages (Load/Save, key bindings).
+- Restyled Save Game page.
 - Restyled game texts: help boxes, subtitles, mission objectives, notifications.
 - Weapon and radio wheels — if we decide to port them.
 - Detailed landmark buildings on the map.

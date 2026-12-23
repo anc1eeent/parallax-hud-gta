@@ -9,6 +9,8 @@
 #include "games/sa/Brightness.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/Icons.h"
+#include "games/sa/KeyBindings.h"
+#include "games/sa/KeyboardPicture.h"
 #include "games/sa/LoadScreen.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/PauseMenu.h"
@@ -57,6 +59,8 @@ namespace
             parallax::sa::load_screen::Install();
             parallax::sa::start_screen::Install();
             parallax::sa::radio_preview::Install();
+            parallax::sa::key_bindings::Install();
+            parallax::sa::keyboard_picture::Install();
             parallax::sa::settings_screen::Install();
             parallax::sa::pause_menu::Install();
 #if defined(DEBUG)

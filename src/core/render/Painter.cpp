@@ -50,6 +50,7 @@ namespace parallax::render
         std::vector<RwImVertexIndex> gIndices;
         std::vector<Font::GlyphQuad> gGlyphs;
 
+
         // Fills one Im2D vertex at a position in screen pixels; u and v are the texture coordinates.
         void SetVertex(RwIm2DVertex& vertex, float x, float y, Color color, float screenZ, float recipCameraZ,
                        float u = 0.0f, float v = 0.0f)
@@ -277,6 +278,61 @@ namespace parallax::render
             gIndices.insert(gIndices.end(), {innerI, outerNext, outerI});
         }
 
+        RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
+                                     gIndices.data(), static_cast<RwInt32>(gIndices.size()));
+    }
+
+    void Painter::StrokeRoundedRect(const Rect& rect, float radius, float thickness, Color color)
+    {
+        const Rect pixels = canvas_.ToScreen(rect);
+        const float t = std::max(1.0f, canvas_.ToScreen(thickness));
+        if (color.a == 0 || pixels.Width() <= 2.0f * t || pixels.Height() <= 2.0f * t)
+        {
+            return;
+        }
+        const float r = std::clamp(canvas_.ToScreen(radius), t, std::min(pixels.Width(), pixels.Height()) * 0.5f);
+        const int segments = std::clamp(static_cast<int>(std::ceil(r * 0.5f)) + 2, 3, 24);
+        const int pointCount = (segments + 1) * 4;
+
+        // Four closed lines side by side, from outside to inside: clear, solid, solid, clear. The outer and the
+        // inner band are the soft edges, the one between them is the outline itself.
+        constexpr int kLines = 4;
+        const std::array<float, kLines> radii{r + kFringeWidth * 0.5f, r - kFringeWidth * 0.5f,
+                                              r - t + kFringeWidth * 0.5f, r - t - kFringeWidth * 0.5f};
+        const Color clear = color.WithAlpha(0);
+        gVertices.resize(static_cast<std::size_t>(kLines) * pointCount);
+        constexpr float kQuarter = std::numbers::pi_v<float> * 0.5f;
+        for (int corner = 0; corner < 4; ++corner)
+        {
+            // Top right, bottom right, bottom left, top left.
+            const float centerX = corner < 2 ? pixels.right - r : pixels.left + r;
+            const float centerY = corner == 1 || corner == 2 ? pixels.bottom - r : pixels.top + r;
+            for (int step = 0; step <= segments; ++step)
+            {
+                const int point = corner * (segments + 1) + step;
+                const float angle = kQuarter * (static_cast<float>(corner - 1) + static_cast<float>(step) / segments);
+                for (int i = 0; i < kLines; ++i)
+                {
+                    SetVertex(gVertices[i * pointCount + point], centerX + std::cos(angle) * radii[i],
+                              centerY + std::sin(angle) * radii[i], i == 1 || i == 2 ? color : clear, screenZ_,
+                              recipCameraZ_);
+                }
+            }
+        }
+
+        gIndices.clear();
+        for (int i = 0; i + 1 < kLines; ++i)
+        {
+            for (int point = 0; point < pointCount; ++point)
+            {
+                const int next = (point + 1) % pointCount;
+                const auto outer = static_cast<RwImVertexIndex>(i * pointCount + point);
+                const auto outerNext = static_cast<RwImVertexIndex>(i * pointCount + next);
+                const auto inner = static_cast<RwImVertexIndex>((i + 1) * pointCount + point);
+                const auto innerNext = static_cast<RwImVertexIndex>((i + 1) * pointCount + next);
+                gIndices.insert(gIndices.end(), {outer, outerNext, innerNext, outer, innerNext, inner});
+            }
+        }
         RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
                                      gIndices.data(), static_cast<RwInt32>(gIndices.size()));
     }

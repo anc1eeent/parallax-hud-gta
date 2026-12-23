@@ -34,6 +34,14 @@ namespace parallax::render
         }
     };
 
+    // The color between `a` (t = 0) and `b` (t = 1).
+    constexpr Color Mix(Color a, Color b, float t)
+    {
+        const auto channel = [t](std::uint8_t from, std::uint8_t to)
+        { return static_cast<std::uint8_t>(from + (to - from) * t + 0.5f); };
+        return {channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), channel(a.a, b.a)};
+    }
+
     namespace colors
     {
         inline constexpr Color kWhite{255, 255, 255, 255};

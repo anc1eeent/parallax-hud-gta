@@ -2,7 +2,6 @@
 
 #include <plugin.h>
 
-#include <cstdint>
 #include <memory>
 
 #include "core/Module.h"
@@ -16,22 +15,16 @@ namespace parallax::sa::screen_background
     {
         using render::Color;
 
-        // Two greens of the Definitive Edition menus, deepened so white text stays readable.
-        constexpr Color kGreenDark = Color::FromHex(0x2F4A2E);
-        constexpr Color kGreenLight = Color::FromHex(0x95B186);
+        // The greens of San Andreas' artwork, where a pale sky meets a deeper ground; both are a little darker
+        // here, so white text stays readable.
+        constexpr Color kGreenDark = Color::FromHex(0x3A6138);
+        constexpr Color kGreenLight = Color::FromHex(0xA3BF8A);
 
         // A function-local static, constructed on first use (see Log.cpp for why).
         std::unique_ptr<render::Image>& Silhouettes()
         {
             static std::unique_ptr<render::Image> image;
             return image;
-        }
-
-        Color Mix(Color a, Color b, float t)
-        {
-            const auto channel = [t](std::uint8_t from, std::uint8_t to)
-            { return static_cast<std::uint8_t>(from + (to - from) * t + 0.5f); };
-            return {channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), channel(a.a, b.a)};
         }
     }
 
@@ -49,13 +42,13 @@ namespace parallax::sa::screen_background
         };
     }
 
-    void Draw(render::Painter& painter, float opacity)
+    void Draw(render::Painter& painter, float opacity, float silhouettes)
     {
         const render::Canvas& canvas = painter.GetCanvas();
-        // Light at the top right, dark at the bottom left. The gradient is linear across the
-        // screen, so the four corners describe it exactly.
-        const auto at = [opacity](float t) { return Mix(kGreenDark, kGreenLight, t).Faded(opacity); };
-        painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, at(0.4f), at(1.0f), at(0.6f), at(0.0f));
+        // Light at the top, most of all on the right, and dark at the bottom. The gradient is linear across
+        // the screen, so the four corners describe it exactly.
+        const auto at = [opacity](float t) { return render::Mix(kGreenDark, kGreenLight, t).Faded(opacity); };
+        painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, at(0.65f), at(1.0f), at(0.35f), at(0.0f));
 
         // The silhouettes sit in the bottom-right corner at their own size, whatever the screen's shape.
         if (const render::Image* image = Silhouettes().get())
@@ -63,7 +56,7 @@ namespace parallax::sa::screen_background
             const float width = static_cast<float>(image->Width());
             const float height = static_cast<float>(image->Height());
             painter.DrawImage({canvas.Width() - width, canvas.Height() - height, canvas.Width(), canvas.Height()},
-                              *image, render::colors::kWhite.Faded(opacity));
+                              *image, render::colors::kWhite.Faded(opacity * silhouettes));
         }
     }
 }

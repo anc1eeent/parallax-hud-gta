@@ -100,8 +100,39 @@ Leaving the row without pressing Enter puts the value in use back, in the stock 
 | Action | How |
 |---|---|
 | Scan User Tracks | sets `m_bScanningUserTracks`; the menu shows progress |
-| Redefine Controls | the stock key binding page (`SCREEN_CONTROLS_DEFINITION`, on foot and in vehicle): a key-capture UI with its own input handling |
+| Redefine Controls | the stock key binding page (`SCREEN_CONTROLS_DEFINITION`, on foot and in vehicle): a key-capture UI with its own input handling; see [Key bindings](#key-bindings) |
 | Restore Defaults (per page) | `SetDefaultPreferences(page)` (`0x573AE0`), then for Advanced Display `RwD3D9ChangeMultiSamplingLevels` + `SetVideoMode`, for Controller Setup `ControlsManager.ReinitControls`, then `SaveSettings` |
+
+## Key bindings
+
+`ControlsManager` (`0xB70198`) holds a table of 59 actions. Each action has four places: two keyboard keys, a mouse button and a gamepad button, and each place has a code and a number that says in which order the places were set.
+
+- An empty keyboard place holds `rsNULL` (1056); an empty mouse or gamepad place holds 0.
+- Letters, digits and signs have their character as the code, translated with the player's keyboard layout. The other keys have codes from 1001 up (`RsKeyCodes`).
+- The game reads one set of actions on foot, another one through a scope and another one in a vehicle. Two actions may therefore share a key when no set has both, such as Next Weapon and Scope: Zoom Out on the mouse wheel.
+- The stock page refuses F1 to F3 (replays) and the Windows keys.
+- `CMenuManager::SaveSettings` writes the whole table into `gta_sa.set`.
+
+The default keys follow the language: French has Z, Q and A where English has W, A and Q, and German swaps Y and Z. The stock page's own reset is `ControlsManager.ReinitControls`; the mod writes the same keys itself, so the gamepad buttons stay as they are.
+
+### The Controls tab
+
+The layout follows the Control Scheme tab of GTA 6, with a keyboard and a mouse in place of the gamepad.
+
+![The Controls tab](../design/controls.png)
+
+| GTA 6 | Here |
+|---|---|
+| Control Scheme: Default, Classic, Left-Handed | Default (the game's own keys), Modern (sprint on Shift, jump on Space, crouch on Ctrl, action on E), Left-Handed (for the mouse in the left hand), and Custom once the player has changed a key |
+| Previews: On Foot, Aiming, Melee, Land / Water Vehicles, Aircraft, Bicycle, Swimming, Parachute | The same ones, plus Special Vehicles (hydraulics, turrets, moving arms) |
+| Controller tab | Only a Gamepad on / off option for now. San Andreas can also invert and swap the axes of the sticks (see [On / off](#on--off)); it has no settings for vibration strength or dead zones |
+
+Unlike in GTA 6, the keys are changed right in the preview: Enter goes from the list to the keys, Enter on a key waits for the new one, and Del clears it.
+
+- A new key is taken away from every action that is active at the same time, and the tab says from which. The stock page does the same, but silently.
+- A situation with an action that has no key gets a red mark in the list.
+- The player's own keys are also kept in `ParallaxHUD/own-keys.json`, so trying another scheme doesn't lose them. The game itself never reads this file.
+- Every key is white, like the key caps of the prompts. The color of a group shows on the side of its keys, and fills a key only while it is selected. The colors come from San Andreas' artwork: green, gold and pink, with a blue for the radio.
 
 ## Saving and loading
 
@@ -109,7 +140,7 @@ Leaving the row without pressing Enter puts the value in use back, in the stock 
 - `CMenuManager::LoadSettings` (`0x57C8F0`) reads it at startup and applies everything; a damaged or old file falls back to the defaults.
 - The stock menu saves after every change, slider steps included.
 
-Because the mod changes the same fields and calls `SaveSettings`, the file format stays the game's own: nothing new is written, and removing the mod leaves the settings as they were set.
+Because the mod changes the same fields and calls `SaveSettings`, the file format stays the game's own, and removing the mod leaves the settings as they were set.
 
 ## Approach
 
@@ -117,10 +148,9 @@ Because the mod changes the same fields and calls `SaveSettings`, the file forma
 
 **Rejected:** driving the stock menu behind the scenes (setting `m_nCurrentScreen` and the selected item, then calling `ProcessMenuOptions`). It would need the stock menu active, which pauses the world and hides the panorama, and depends on the stock page layouts.
 
-**Key bindings** stay on the stock page in v0.1: opening it from our screen and returning is the same problem as opening the stock Load Game page (part of the menu research, #24). A restyled key binding page comes later.
+**Key bindings** are changed on our own screen too, in the Controls tab. The mod writes the same table as the stock page.
 
 ## Open questions
 
-- `ControlsManager.ReinitControls`: check whether it resets the key bindings to the defaults, for Restore All.
 - Resolution and anti-aliasing changes from our screen, with the panorama running.
 - Which language values the 1.0 US executable accepts.
