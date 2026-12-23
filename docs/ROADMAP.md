@@ -54,7 +54,6 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#38][38] | Panorama camera: one view per menu item ✓ |
 | [#42][42] | Panorama scenes: places, times of day and weather ✓ |
 | [#39][39] | Start screen actions: Continue, Load Game, New Game, Options, Quit |
-| [#30][30] | Mouse support in the new start menu |
 
 **Part 2: settings**
 
@@ -107,6 +106,7 @@ Picked up in the version that first needs it:
 ## Backlog
 
 - Tabs above the map: character (CJ skills), Journal (Brief), Progress (Stats).
+- Mouse support on the start and settings screens ([#30][30]), and clicking other windows while a menu is open in windowed mode ([#53][53]).
 - Restyled menu sub-pages (Load/Save, key bindings).
 - Restyled game texts: help boxes, subtitles, mission objectives, notifications.
 - Weapon and radio wheels — if we decide to port them.
@@ -141,3 +141,4 @@ Picked up in the version that first needs it:
 [48]: https://github.com/anc1eeent/parallax-hud-gta/issues/48
 [49]: https://github.com/anc1eeent/parallax-hud-gta/issues/49
 [50]: https://github.com/anc1eeent/parallax-hud-gta/issues/50
+[53]: https://github.com/anc1eeent/parallax-hud-gta/issues/53
