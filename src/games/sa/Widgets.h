@@ -1,5 +1,5 @@
-// UI pieces shared by the mod's screens: key caps, the row of prompts at the bottom right, and
-// word-wrapped text. Sizes are in virtual canvas units (see core/render/Canvas.h).
+// UI pieces shared by the mod's screens: the game's logo, key caps, the row of prompts at the bottom
+// right, and word-wrapped text. Sizes are in virtual canvas units (see core/render/Canvas.h).
 
 #pragma once
 
@@ -34,8 +34,12 @@ namespace parallax::sa::widgets
     float DrawKey(render::Painter& painter, float right, float centerY, const char* key, float opacity);
 
     // Prompts in a row, right-aligned at the bottom right: "LABEL [KEY]   LABEL [KEY] ...".
-    // Every screen puts its row in this same place.
-    void DrawPrompts(render::Painter& painter, std::span<const Prompt> prompts, float opacity);
+    // `margin` is the distance from the screen's right and bottom edges.
+    void DrawPrompts(render::Painter& painter, std::span<const Prompt> prompts, float opacity, float margin = kMargin);
+
+    // The game's logo. `height` is the distance from the top of the first line to the bottom of the last.
+    // Placeholder: set in the mod's font until the real artwork is there.
+    void DrawLogo(render::Painter& painter, render::Vec2 topLeft, float height, float opacity);
 
     // Text broken into lines no wider than `width`, at word boundaries. `topLeft.y` is the top of the
     // capital letters of the first line. Returns where the next line would start.

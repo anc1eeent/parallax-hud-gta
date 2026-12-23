@@ -23,6 +23,7 @@ namespace parallax::input
             std::array<bool, kKeyCount> down{};
             std::array<bool, kKeyCount> pressed{};
             std::array<bool, kKeyCount> repeated{};
+            std::array<bool, kKeyCount> released{};
             std::array<Clock::time_point, kKeyCount> nextRepeat{};
             bool focused = false;
         };
@@ -69,6 +70,8 @@ namespace parallax::input
             keys.down[key] = isDown;
             keys.pressed[key] = isDown && !wasDown && !regainedFocus;
             keys.repeated[key] = false;
+            // Losing the window's focus is not letting go of the key.
+            keys.released[key] = focused && wasDown && !isDown;
 
             if (keys.pressed[key])
             {
@@ -97,11 +100,17 @@ namespace parallax::input
         return IsValid(key) && (Keys().pressed[key] || Keys().repeated[key]);
     }
 
+    bool Released(int key)
+    {
+        return IsValid(key) && Keys().released[key];
+    }
+
     void Consume()
     {
         State& keys = Keys();
         keys.pressed.fill(false);
         keys.repeated.fill(false);
+        keys.released.fill(false);
     }
 
     bool WindowFocused()

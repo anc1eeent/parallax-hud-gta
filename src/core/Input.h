@@ -6,13 +6,15 @@
 // Keys are only read while the game's window is in front. Windows reports the keyboard to every
 // program, so without this check a key pressed in a browser or a chat would act in the game.
 //
-// Keys are Windows virtual-key codes: VK_RETURN, VK_LEFT, 'Q' and so on.
+// Keys are Windows virtual-key codes: VK_RETURN, VK_LEFT, 'Q' and so on. The mouse buttons are keys
+// too: VK_LBUTTON, VK_RBUTTON.
 
 #pragma once
 
 namespace parallax::input
 {
-    // Reads the keyboard. Call once per frame, before any screen handles its input.
+    // Reads the keyboard. Call once per frame, at its start: before the game reads its own keyboard state,
+    // so a key press reaches the game's menus and the mod's screens in the same frame.
     void Update();
 
     // True while the key is held down.
@@ -24,6 +26,9 @@ namespace parallax::input
     // True on the frame the key went down, then repeatedly while it is held, like typing in a text
     // field: for moving through lists and sliders by holding an arrow key.
     bool PressedOrRepeated(int key);
+
+    // True on the frame the key was let go. For mouse clicks, which count when the button comes up.
+    bool Released(int key);
 
     // Forgets this frame's presses. A screen that opens or closes another screen calls it, so the
     // key that did it doesn't act again on the next screen in the same frame.

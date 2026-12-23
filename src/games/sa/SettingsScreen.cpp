@@ -109,6 +109,7 @@ namespace parallax::sa::settings_screen
         struct State
         {
             bool open = false;
+            Host host = Host::StartScreen;
             int tab = 0;
             int row = 0;
             float scroll = 0.0f;
@@ -479,34 +480,6 @@ namespace parallax::sa::settings_screen
             return kNormal;
         }
 
-        void Draw()
-        {
-            State& state = Current();
-            if (!state.open)
-            {
-                return;
-            }
-            const float opacity = std::min(
-                1.0f, std::chrono::duration<float, std::milli>(Clock::now() - state.openedAt).count() / kFadeInMs);
-
-            const Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
-            Painter painter(canvas);
-
-            const Tab& tab = CurrentTab();
-            const std::vector<Line> lines = LayOut(tab);
-            ScrollToSelection(lines, ListBottom(canvas) - kContentTop);
-
-            DrawBackground(painter, opacity);
-            DrawHeader(painter, opacity);
-            DrawTabs(painter, opacity);
-            DrawList(painter, lines, opacity);
-            if (const Option* option = RowOption(tab, state.row))
-            {
-                DrawPanel(painter, *option, opacity);
-            }
-            widgets::DrawPrompts(painter, CurrentPrompts(), opacity);
-        }
-
         // --- Input --------------------------------------------------------------------------------
 
         // A picked value lasts only while its row is selected, as in the stock menu: leaving the row
@@ -546,13 +519,15 @@ namespace parallax::sa::settings_screen
             {
                 return;
             }
-            // Settings belong to the start screen; if the panorama is gone, so are they.
-            if (!panorama::IsActive())
+            // Settings belong to the screen they were opened from; if it is gone, so are they.
+            const bool inMenu = FrontEndMenuManager.m_bMenuActive;
+            if (state.host == Host::PauseMenu ? !inMenu : !panorama::IsActive())
             {
                 Close();
                 return;
             }
-            if (FrontEndMenuManager.m_bMenuActive)
+            // A stock menu page over the start screen gets the keys, not us.
+            if (state.host == Host::StartScreen && inMenu)
             {
                 return;
             }
@@ -674,10 +649,11 @@ namespace parallax::sa::settings_screen
         plugin::Events::gameProcessEvent += [] { HandleInput(); };
     }
 
-    void Open()
+    void Open(Host host)
     {
         State& state = Current();
         state.open = true;
+        state.host = host;
         state.confirm = Confirm::None;
         state.openedAt = Clock::now();
         input::Consume();
@@ -687,5 +663,33 @@ namespace parallax::sa::settings_screen
     bool IsOpen()
     {
         return Current().open;
+    }
+
+    void Draw()
+    {
+        State& state = Current();
+        if (!state.open)
+        {
+            return;
+        }
+        const float opacity = std::min(
+            1.0f, std::chrono::duration<float, std::milli>(Clock::now() - state.openedAt).count() / kFadeInMs);
+
+        const Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
+        Painter painter(canvas);
+
+        const Tab& tab = CurrentTab();
+        const std::vector<Line> lines = LayOut(tab);
+        ScrollToSelection(lines, ListBottom(canvas) - kContentTop);
+
+        DrawBackground(painter, opacity);
+        DrawHeader(painter, opacity);
+        DrawTabs(painter, opacity);
+        DrawList(painter, lines, opacity);
+        if (const Option* option = RowOption(tab, state.row))
+        {
+            DrawPanel(painter, *option, opacity);
+        }
+        widgets::DrawPrompts(painter, CurrentPrompts(), opacity);
     }
 }

@@ -5,7 +5,6 @@
 #include <CCamera.h>
 #include <CClock.h>
 #include <CHud.h>
-#include <CMenuManager.h>
 #include <CPlayerPed.h>
 #include <CStreaming.h>
 #include <CTheScripts.h>
@@ -26,8 +25,6 @@ namespace parallax::sa::panorama
         // CTheScripts::Process runs every active script one step. The game calls it from several places:
         // while initialising a game, every frame, after loading a save, at interior entrances.
         constexpr std::uintptr_t kProcessScripts = 0x46A000;
-        // CMenuManager::CheckForMenuClosing opens the pause menu when Esc is pressed, among other things.
-        constexpr std::uintptr_t kCheckForMenuClosing = 0x576B70;
 
         constexpr short kFadeToVisible = 1; // CCamera::Fade direction: 0 fades to black, 1 back to the picture
 
@@ -46,12 +43,6 @@ namespace parallax::sa::panorama
         // could be constructed after the plugin object has already called Install(). It would then wipe
         // the installed hook's state while the game's code still jumps into ProcessScripts.
         SafetyHookInline& ProcessScriptsHook()
-        {
-            static SafetyHookInline hook;
-            return hook;
-        }
-
-        SafetyHookInline& MenuClosingHook()
         {
             static SafetyHookInline hook;
             return hook;
@@ -99,19 +90,6 @@ namespace parallax::sa::panorama
                 return;
             }
         }
-
-        // Replaces CMenuManager::CheckForMenuClosing. While the panorama is on and no menu is open or
-        // requested, Esc belongs to the start screen (it means Back), so the pause menu must not open.
-        // In every other case, including when the mod itself opens a stock page, the game's code runs.
-        void __fastcall CheckForMenuClosing(CMenuManager* menu, void*)
-        {
-            if (gActive && !menu->m_bMenuActive && !menu->m_bShutDownFrontEndRequested &&
-                !menu->m_bStartUpFrontEndRequested)
-            {
-                return;
-            }
-            MenuClosingHook().thiscall<void>(menu);
-        }
     }
 
     void Install()
@@ -123,14 +101,6 @@ namespace parallax::sa::panorama
         {
             log::Error("Couldn't hook CTheScripts::Process at 0x{:X}: the panorama is disabled", kProcessScripts);
             return;
-        }
-
-        MenuClosingHook() = safetyhook::create_inline(reinterpret_cast<void*>(kCheckForMenuClosing),
-                                                      reinterpret_cast<void*>(&CheckForMenuClosing));
-        if (!MenuClosingHook())
-        {
-            log::Warning("Couldn't hook CMenuManager::CheckForMenuClosing: "
-                         "Esc can open the pause menu on the start screen");
         }
 
         // Loading a save or starting a new game restarts the game. Let the story run before the restart,
@@ -279,5 +249,10 @@ namespace parallax::sa::panorama
     bool IsActive()
     {
         return gActive;
+    }
+
+    bool HoldsGame()
+    {
+        return gStory != Story::Running;
     }
 }
