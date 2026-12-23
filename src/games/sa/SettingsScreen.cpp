@@ -8,7 +8,6 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
-#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,16 +15,15 @@
 
 #include "core/Input.h"
 #include "core/Log.h"
-#include "core/Module.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
-#include "core/render/Image.h"
 #include "core/render/Painter.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameSettings.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/RadioPreview.h"
+#include "games/sa/ScreenBackground.h"
 #include "games/sa/Widgets.h"
 
 namespace parallax::sa::settings_screen
@@ -51,10 +49,6 @@ namespace parallax::sa::settings_screen
 
         // --- Look ---------------------------------------------------------------------------------
 
-        // The background: a diagonal gradient between two greens of the Definitive Edition menus,
-        // deepened so white text stays readable.
-        constexpr Color kGreenDark = Color::FromHex(0x2F4A2E);
-        constexpr Color kGreenLight = Color::FromHex(0x95B186);
         constexpr Color kWhite = render::colors::kWhite;
         // Text on white: the selected row and the active tab.
         constexpr Color kInk = Color::FromHex(0x16201A);
@@ -122,12 +116,6 @@ namespace parallax::sa::settings_screen
         {
             static State state;
             return state;
-        }
-
-        std::unique_ptr<render::Image>& Background()
-        {
-            static std::unique_ptr<render::Image> image;
-            return image;
         }
 
         const Tab& CurrentTab()
@@ -226,32 +214,6 @@ namespace parallax::sa::settings_screen
         }
 
         // --- Drawing ------------------------------------------------------------------------------
-
-        Color Mix(Color a, Color b, float t)
-        {
-            const auto channel = [t](std::uint8_t from, std::uint8_t to) {
-                return static_cast<std::uint8_t>(from + (to - from) * t + 0.5f);
-            };
-            return {channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), channel(a.a, b.a)};
-        }
-
-        void DrawBackground(Painter& painter, float opacity)
-        {
-            const Canvas& canvas = painter.GetCanvas();
-            // Light at the top right, dark at the bottom left. The gradient is linear across the
-            // screen, so the four corners describe it exactly.
-            const auto at = [opacity](float t) { return Mix(kGreenDark, kGreenLight, t).Faded(opacity); };
-            painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, at(0.4f), at(1.0f), at(0.6f), at(0.0f));
-
-            // The silhouettes sit in the bottom-right corner at their own size, whatever the screen's shape.
-            if (const render::Image* image = Background().get())
-            {
-                const float width = static_cast<float>(image->Width());
-                const float height = static_cast<float>(image->Height());
-                painter.DrawImage({canvas.Width() - width, canvas.Height() - height, canvas.Width(), canvas.Height()},
-                                  *image, kWhite.Faded(opacity));
-            }
-        }
 
         void DrawHeader(Painter& painter, float opacity)
         {
@@ -636,15 +598,6 @@ namespace parallax::sa::settings_screen
 
     void Install()
     {
-        Background() = render::Image::Load(AssetDirectory() / "ui" / "settings-silhouettes.png");
-
-        // The texture belongs to RenderWare and must be freed before it shuts down.
-        plugin::Events::shutdownRwEvent += [] {
-            if (Background())
-            {
-                Background()->ReleaseTexture();
-            }
-        };
         plugin::Events::drawingEvent += [] { Draw(); };
         plugin::Events::gameProcessEvent += [] { HandleInput(); };
     }
@@ -682,7 +635,7 @@ namespace parallax::sa::settings_screen
         const std::vector<Line> lines = LayOut(tab);
         ScrollToSelection(lines, ListBottom(canvas) - kContentTop);
 
-        DrawBackground(painter, opacity);
+        screen_background::Draw(painter, opacity);
         DrawHeader(painter, opacity);
         DrawTabs(painter, opacity);
         DrawList(painter, lines, opacity);

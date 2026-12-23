@@ -33,7 +33,7 @@ Measured on a 1280×720 screenshot and converted to our 1920×1080 canvas:
 | GTA 6 | San Andreas | Why |
 |---|---|---|
 | Map | Map | the stock page for now; our own map is v0.4 |
-| Game | Game: Load Game, New Game, Delete Game | San Andreas saves only at save points, so there is no Save Game |
+| Game | Game: Load Game, New Game | San Andreas saves only at save points, so there is no Save Game; saves are deleted on the Load Game screen |
 | — | Quit Game | a PC game needs it; on the main page, where it is easy to find |
 | Store | — | nothing to sell |
 | Help | Brief | the closest page San Andreas has: the latest mission instructions and messages |

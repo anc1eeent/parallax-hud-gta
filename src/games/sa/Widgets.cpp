@@ -73,6 +73,25 @@ namespace parallax::sa::widgets
         }
     }
 
+    void DrawHighlight(Painter& painter, const Rect& row, float solidPart, float opacity)
+    {
+        const Color solid = kWhite.Faded(opacity);
+        const Color half = kWhite.WithAlpha(118).Faded(opacity);
+        const Color faint = kWhite.WithAlpha(72).Faded(opacity);
+        const float solidRight = row.left + row.Width() * solidPart;
+        const float halfRight = (solidRight + row.right) * 0.5f;
+        painter.FillRect({row.left, row.top, solidRight, row.bottom}, solid);
+        painter.FillHorizontalGradient({solidRight, row.top, halfRight, row.bottom}, solid, half);
+        painter.FillHorizontalGradient({halfRight, row.top, row.right, row.bottom}, half, faint);
+        painter.StrokeRect(row, 1.5f, kWhite.WithAlpha(90).Faded(opacity));
+    }
+
+    void DrawLine(Painter& painter, float left, float right, float y, float opacity)
+    {
+        const Color color = kWhite.WithAlpha(80).Faded(opacity);
+        painter.FillHorizontalGradient({left, y - 0.75f, right, y + 0.75f}, color, color.WithAlpha(0));
+    }
+
     void DrawLogo(Painter& painter, render::Vec2 topLeft, float height, float opacity)
     {
         const render::Font* top = fonts::Heading();

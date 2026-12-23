@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 
+#include "core/render/Color.h"
 #include "core/render/Font.h"
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
@@ -17,6 +18,9 @@ namespace parallax::sa::widgets
     inline constexpr float kMargin = 96.0f;
 
     inline constexpr float kKeyHeight = 40.0f;
+
+    // Text on the white bar of a selected item.
+    inline constexpr render::Color kInk = render::Color::FromHex(0x16201A);
 
     // A prompt such as "BACK [BACKSPACE]". Without a key it is a plain label, such as a question.
     // The label follows the game's language; the key's name stays as printed on the keyboard.
@@ -36,6 +40,13 @@ namespace parallax::sa::widgets
     // Prompts in a row, right-aligned at the bottom right: "LABEL [KEY]   LABEL [KEY] ...".
     // `margin` is the distance from the screen's right and bottom edges.
     void DrawPrompts(render::Painter& painter, std::span<const Prompt> prompts, float opacity, float margin = kMargin);
+
+    // The white bar behind the selected item of a list: solid on the left, then fading out. `solidPart` is
+    // how much of its width is solid, from 0 to 1; dark text fits there.
+    void DrawHighlight(render::Painter& painter, const render::Rect& row, float solidPart, float opacity);
+
+    // A thin line that fades out to the right, between the items of a list.
+    void DrawLine(render::Painter& painter, float left, float right, float y, float opacity);
 
     // The game's logo. `height` is the distance from the top of the first line to the bottom of the last.
     // Placeholder: set in the mod's font until the real artwork is there.

@@ -3,15 +3,22 @@
 #include <plugin.h>
 #include <safetyhook.hpp>
 #include <CGame.h>
+#include <C_PcSave.h>
 #include <CLoadingScreen.h>
 #include <CMenuManager.h>
 
+#include <shellapi.h>
+
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <optional>
+#include <string>
 #include <system_error>
+#include <vector>
 
 #include "core/Log.h"
 #include "games/sa/GameStart.h"
@@ -41,11 +48,16 @@ namespace parallax::sa::startup
         };
 
         Decision gDecision = Decision::Pending;
-        std::optional<int> gMostRecentSlot;
-        std::optional<save::Info> gMostRecentSave;
         bool gLoadRequested = false;
         bool gHoldTitleScreen = false;
         Clock::time_point gLoadRequestedAt;
+
+        // A function-local static for the same reason as the hooks below.
+        std::vector<SaveSlot>& FoundSaves()
+        {
+            static std::vector<SaveSlot> saves;
+            return saves;
+        }
 
         // Hooks are function-local statics for the same reason as in Panorama.cpp: not globals.
         SafetyHookInline& TitleFadeOutHook()
@@ -107,26 +119,32 @@ namespace parallax::sa::startup
             return directory / std::format("GTASAsf{}.b", slot);
         }
 
-        // Returns the slot (1-8) whose save file was written last, or nothing if there are no saves.
-        std::optional<int> FindMostRecentSaveSlot(const std::filesystem::path& directory)
+        // Every save there is, the one written last first.
+        std::vector<SaveSlot> FindSaves(const std::filesystem::path& directory)
         {
-            std::optional<int> newestSlot;
-            std::filesystem::file_time_type newestTime;
+            struct File
+            {
+                int slot;
+                std::filesystem::file_time_type time;
+            };
+            std::vector<File> files;
             for (int slot = 1; slot <= kSaveSlotCount; ++slot)
             {
                 std::error_code error;
                 const auto time = std::filesystem::last_write_time(SaveFile(directory, slot), error);
-                if (error)
+                if (!error) // otherwise the slot is empty
                 {
-                    continue; // The slot is empty.
-                }
-                if (!newestSlot || time > newestTime)
-                {
-                    newestSlot = slot;
-                    newestTime = time;
+                    files.push_back({slot, time});
                 }
             }
-            return newestSlot;
+            std::ranges::stable_sort(files, std::ranges::greater{}, &File::time);
+
+            std::vector<SaveSlot> saves;
+            for (const File& file : files)
+            {
+                saves.push_back({file.slot, save::Read(SaveFile(directory, file.slot))});
+            }
+            return saves;
         }
 
         // Requests a new game, as the stock menu's New Game does. Called at the end of the title screen,
@@ -162,27 +180,18 @@ namespace parallax::sa::startup
                 return gDecision = Decision::StockMenu;
             }
 
-            // Continue will load this save, and the panorama follows its town, time and weather.
+            // Continue will load the most recent save, and the panorama follows its town, time and weather.
             // The panorama itself doesn't need a save.
-            const std::filesystem::path directory = UserFilesDirectory();
-            gMostRecentSlot = FindMostRecentSaveSlot(directory);
-            if (gMostRecentSlot)
+            Refresh();
+            if (const std::optional<save::Info>& recent = MostRecentSave())
             {
-                gMostRecentSave = save::Read(SaveFile(directory, *gMostRecentSlot));
-                if (gMostRecentSave)
-                {
-                    log::Info("Most recent save: slot {}, \"{}\", {:02}:{:02}, weather {}{}", *gMostRecentSlot,
-                              gMostRecentSave->name, gMostRecentSave->hour, gMostRecentSave->minute,
-                              gMostRecentSave->weather, gMostRecentSave->inInterior ? ", indoors" : "");
-                }
-                else
-                {
-                    log::Info("Most recent save: slot {} (its details could not be read)", *gMostRecentSlot);
-                }
+                log::Info("Most recent save: slot {}, \"{}\", {:02}:{:02}, weather {}{}", *MostRecentSaveSlot(),
+                          recent->name, recent->hour, recent->minute, recent->weather,
+                          recent->inInterior ? ", indoors" : "");
             }
-            else
+            else if (MostRecentSaveSlot())
             {
-                log::Info("No save found");
+                log::Info("Most recent save: slot {} (its details could not be read)", *MostRecentSaveSlot());
             }
 
             if (!panorama::PrepareWorld())
@@ -273,13 +282,54 @@ namespace parallax::sa::startup
         };
     }
 
+    const std::vector<SaveSlot>& Saves()
+    {
+        return FoundSaves();
+    }
+
+    void Refresh()
+    {
+        FoundSaves() = FindSaves(UserFilesDirectory());
+        log::Info("Saves found: {}", FoundSaves().size());
+    }
+
+    bool Delete(int slot)
+    {
+        const std::filesystem::path directory = UserFilesDirectory();
+        if (directory.empty())
+        {
+            return false;
+        }
+        // Unlike std::filesystem::remove, the shell can use the Recycle Bin, so a wrong answer can be undone.
+        std::wstring file = SaveFile(directory, slot).wstring();
+        file += L'\0'; // a list of files that ends with an empty name
+        SHFILEOPSTRUCTW operation{};
+        operation.wFunc = FO_DELETE;
+        operation.pFrom = file.c_str();
+        operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+        const int error = SHFileOperationW(&operation);
+        const bool deleted = error == 0 && !operation.fAnyOperationsAborted;
+        if (deleted)
+        {
+            log::Info("Save slot {} moved to the Recycle Bin", slot);
+        }
+        else
+        {
+            log::Warning("Couldn't delete save slot {} (error {})", slot, error);
+        }
+        PcSaveHelper.PopulateSlotInfo(); // the stock menu at save points keeps a list of its own
+        Refresh();
+        return deleted;
+    }
+
     std::optional<int> MostRecentSaveSlot()
     {
-        return gMostRecentSlot;
+        return FoundSaves().empty() ? std::nullopt : std::optional(FoundSaves().front().slot);
     }
 
     const std::optional<save::Info>& MostRecentSave()
     {
-        return gMostRecentSave;
+        static const std::optional<save::Info> none;
+        return FoundSaves().empty() ? none : FoundSaves().front().info;
     }
 }

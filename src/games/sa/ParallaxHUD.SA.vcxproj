@@ -120,8 +120,10 @@
     <ClCompile Include="FrameCapture.cpp" />
     <ClCompile Include="GameStart.cpp" />
     <ClCompile Include="Localization.cpp" />
+    <ClCompile Include="Missions.cpp" />
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Icons.cpp" />
+    <ClCompile Include="LoadScreen.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Panorama.cpp" />
     <ClCompile Include="PauseBackdrop.cpp" />
@@ -130,8 +132,10 @@
     <ClCompile Include="RadioPreview.cpp" />
     <ClCompile Include="RenderTest.cpp" />
     <ClCompile Include="SaveInfo.cpp" />
+    <ClCompile Include="SavePictures.cpp" />
     <ClCompile Include="Scenes.cpp" />
     <ClCompile Include="SceneTools.cpp" />
+    <ClCompile Include="ScreenBackground.cpp" />
     <ClCompile Include="SettingsScreen.cpp" />
     <ClCompile Include="StartScreen.cpp" />
     <ClCompile Include="StartupLoad.cpp" />
@@ -155,8 +159,10 @@
     <ClInclude Include="FrameCapture.h" />
     <ClInclude Include="GameStart.h" />
     <ClInclude Include="Localization.h" />
+    <ClInclude Include="Missions.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Icons.h" />
+    <ClInclude Include="LoadScreen.h" />
     <ClInclude Include="Panorama.h" />
     <ClInclude Include="PauseBackdrop.h" />
     <ClInclude Include="PauseMenu.h" />
@@ -164,8 +170,10 @@
     <ClInclude Include="RadioPreview.h" />
     <ClInclude Include="RenderTest.h" />
     <ClInclude Include="SaveInfo.h" />
+    <ClInclude Include="SavePictures.h" />
     <ClInclude Include="Scenes.h" />
     <ClInclude Include="SceneTools.h" />
+    <ClInclude Include="ScreenBackground.h" />
     <ClInclude Include="SettingsScreen.h" />
     <ClInclude Include="StartScreen.h" />
     <ClInclude Include="StartupLoad.h" />
