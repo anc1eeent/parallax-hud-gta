@@ -43,6 +43,7 @@ namespace parallax::sa::start_screen
         using widgets::Prompt;
 
         constexpr float kFlightMs = 2500.0f;
+        constexpr float kLogoHeight = 134.56f; // its two lines are then 40 and 120 units large
 
         // A new row of prompts fades in over this time, so the swap isn't abrupt.
         constexpr float kRowFadeInMs = 200.0f;
@@ -116,11 +117,7 @@ namespace parallax::sa::start_screen
 
         void DrawLogo(Painter& painter, float opacity)
         {
-            // Placeholder until the real SA logo artwork.
-            painter.DrawString({kMargin, kMargin}, "GRAND THEFT AUTO",
-                               {fonts::Heading(), 40.0f, kWhite.Faded(opacity), 0.12f});
-            painter.DrawString({kMargin, kMargin + 52.0f}, "SAN ANDREAS",
-                               {fonts::HeadingBold(), 120.0f, kWhite.Faded(opacity), 0.02f});
+            widgets::DrawLogo(painter, {kMargin, kMargin}, kLogoHeight, opacity);
         }
 
         // One tab label, right-aligned at `right`, underlined when active. Returns its width.
@@ -308,7 +305,7 @@ namespace parallax::sa::start_screen
 
             // The keyboard is read directly (core/Input); the game's own input is off for the hidden player.
             const bool enter = input::Pressed(VK_RETURN);
-            // Esc works as Back too; the panorama keeps it from opening the pause menu.
+            // Esc works as Back too; over the panorama it never opens the pause menu (see PauseMenu.cpp).
             const bool back = input::Pressed(VK_BACK) || input::Pressed(VK_ESCAPE);
             const bool settings = input::Pressed('Z');
             const bool load = input::Pressed('L');
@@ -345,7 +342,7 @@ namespace parallax::sa::start_screen
                 }
                 else if (settings)
                 {
-                    settings_screen::Open();
+                    settings_screen::Open(settings_screen::Host::StartScreen);
                 }
                 else if (back)
                 {

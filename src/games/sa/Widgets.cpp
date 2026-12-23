@@ -52,12 +52,12 @@ namespace parallax::sa::widgets
         return width;
     }
 
-    void DrawPrompts(Painter& painter, std::span<const Prompt> prompts, float opacity)
+    void DrawPrompts(Painter& painter, std::span<const Prompt> prompts, float opacity, float margin)
     {
         const render::Canvas& canvas = painter.GetCanvas();
         const TextStyle style = PromptStyle(opacity);
-        const float centerY = canvas.Height() - kMargin - kKeyHeight * 0.5f;
-        float right = canvas.Width() - kMargin;
+        const float centerY = canvas.Height() - margin - kKeyHeight * 0.5f;
+        float right = canvas.Width() - margin;
 
         for (auto it = prompts.rbegin(); it != prompts.rend(); ++it)
         {
@@ -71,6 +71,24 @@ namespace parallax::sa::widgets
                                      TextAlign::Right);
             right -= width + 44.0f;
         }
+    }
+
+    void DrawLogo(Painter& painter, render::Vec2 topLeft, float height, float opacity)
+    {
+        const render::Font* top = fonts::Heading();
+        const render::Font* bottom = fonts::HeadingBold();
+        if (!top || !bottom)
+        {
+            return;
+        }
+        // Laid out for a second line of this size, then scaled to the wanted height.
+        constexpr float kTopSize = 40.0f;
+        constexpr float kBottomSize = 120.0f;
+        constexpr float kBottomOffset = 52.0f;
+        const float scale = height / (kBottomOffset + bottom->CapHeight(kBottomSize));
+        painter.DrawString(topLeft, "GRAND THEFT AUTO", {top, kTopSize * scale, kWhite.Faded(opacity), 0.12f});
+        painter.DrawString({topLeft.x, topLeft.y + kBottomOffset * scale}, "SAN ANDREAS",
+                           {bottom, kBottomSize * scale, kWhite.Faded(opacity), 0.02f});
     }
 
     float DrawParagraph(Painter& painter, render::Vec2 topLeft, float width, std::string_view text,

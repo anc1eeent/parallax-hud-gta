@@ -12,6 +12,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/Log.h"
@@ -86,6 +87,16 @@ namespace parallax::render
         stbi_image_free(pixels);
 
         log::Info("Image {}: {}x{}", image->impl_->name, width, height);
+        return image;
+    }
+
+    std::unique_ptr<Image> Image::FromPixels(std::string name, Pixels pixels)
+    {
+        std::unique_ptr<Image> image(new Image());
+        image->impl_->name = std::move(name);
+        image->impl_->width = pixels.width;
+        image->impl_->height = pixels.height;
+        image->impl_->rgba = std::move(pixels.rgba);
         return image;
     }
 

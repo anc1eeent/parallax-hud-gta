@@ -54,14 +54,13 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#38][38] | Panorama camera: one view per menu item ✓ |
 | [#42][42] | Panorama scenes: places, times of day and weather ✓ |
 | [#39][39] | Start screen actions: Continue, Load Game, New Game, Options, Quit |
-| [#30][30] | Mouse support in the new start menu |
 
 **Part 2: settings**
 
 | Issue | Task |
 |---|---|
-| [#44][44] | Research: game settings — where they live, how they apply and save |
-| [#45][45] | Design: settings screen |
+| [#44][44] | Research: game settings — where they live, how they apply and save ✓ |
+| [#45][45] | Design: settings screen ✓ |
 | [#46][46] | UI components: tabs, list, slider, selector, scrolling |
 | [#47][47] | Settings screen |
 | [#48][48] | Settings: every game option in the tabs, applied and saved |
@@ -70,8 +69,8 @@ Each part lands in one or more pull requests, merged with a merge commit.
 
 | Issue | Task |
 |---|---|
-| [#24][24] | Research: how `CMenuManager` draws and handles the menus |
-| [#25][25] | Design: menu mockups |
+| [#24][24] | Research: how `CMenuManager` draws and handles the menus ✓ |
+| [#25][25] | Design: menu mockups ✓ |
 | [#31][31] | Replace the pause menu visuals |
 | [#32][32] | Pause menu background: the game frame behind the menu |
 | [#33][33] | Sub-pages open from the new menu and return to it |
@@ -96,9 +95,9 @@ Map, Brief, Stats, Load and the key binding page stay stock in this version.
 
 Picked up in the version that first needs it:
 
-- CI: build Debug and Release (x86) on every push and pull request.
-- Release workflow: a `v*` tag builds the zip and creates the GitHub Release.
-- Pinning the plugin-sdk version for reproducible builds.
+- CI: build Debug and Release (x86) on every push and pull request ([#49][49]) ✓
+- Release workflow: a `v*` tag builds the zip and creates the GitHub Release ([#50][50]).
+- Pinning the plugin-sdk version for reproducible builds: it is a submodule in `third_party` ✓
 - clang-format configuration.
 - Unit tests for game-independent code.
 - Settings file `ParallaxHUD.json`.
@@ -107,6 +106,7 @@ Picked up in the version that first needs it:
 ## Backlog
 
 - Tabs above the map: character (CJ skills), Journal (Brief), Progress (Stats).
+- Mouse support on the start and settings screens ([#30][30]), and clicking other windows while a menu is open in windowed mode ([#53][53]).
 - Restyled menu sub-pages (Load/Save, key bindings).
 - Restyled game texts: help boxes, subtitles, mission objectives, notifications.
 - Weapon and radio wheels — if we decide to port them.
@@ -139,3 +139,6 @@ Picked up in the version that first needs it:
 [46]: https://github.com/anc1eeent/parallax-hud-gta/issues/46
 [47]: https://github.com/anc1eeent/parallax-hud-gta/issues/47
 [48]: https://github.com/anc1eeent/parallax-hud-gta/issues/48
+[49]: https://github.com/anc1eeent/parallax-hud-gta/issues/49
+[50]: https://github.com/anc1eeent/parallax-hud-gta/issues/50
+[53]: https://github.com/anc1eeent/parallax-hud-gta/issues/53

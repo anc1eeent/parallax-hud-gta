@@ -39,4 +39,8 @@ namespace parallax::sa::panorama
     void FlyTo(View view, float durationMs);
 
     bool IsActive();
+
+    // True from the request for the panorama world until the game restarts into the player's own one: as
+    // IsActive(), but also while the world is still loading. The pause menu must not open during that time.
+    bool HoldsGame();
 }
