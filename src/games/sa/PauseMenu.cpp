@@ -26,6 +26,7 @@
 #include "core/render/Canvas.h"
 #include "core/render/Painter.h"
 #include "games/sa/GameStart.h"
+#include "games/sa/LoadScreen.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/PauseBackdrop.h"
@@ -57,6 +58,8 @@ namespace parallax::sa::pause_menu
         constexpr int kPageInitial = 42;
 
         constexpr float kOpenMs = 180.0f;
+        constexpr float kLoadScreenFadeMs = 150.0f;
+        constexpr float kCloseMs = 140.0f;
         // How fast the white bar catches up with the selected item: it covers most of the way in this time.
         constexpr float kHighlightMs = 45.0f;
         // How many frames to wait for the picture behind the menu. The game draws no world while the screen is
@@ -148,7 +151,9 @@ namespace parallax::sa::pause_menu
             int row = 0;
             float highlight = 0.0f;
             Question question = Question::None;
+            std::optional<Clock::time_point> loadScreenSince; // the Load Game screen covers the menu
             Clock::time_point openedAt;
+            std::optional<Clock::time_point> closingAt; // the menu is sliding out; then the game goes on
             Clock::time_point drawnAt;
             int mouseX = 0;
             int mouseY = 0;
@@ -250,9 +255,25 @@ namespace parallax::sa::pause_menu
             AudioEngine.ReportFrontendAudioEvent(sound, 0.0f, 1.0f);
         }
 
-        void Resume(CMenuManager& menu)
+        float MillisecondsSince(Clock::time_point time)
         {
-            menu.m_bShutDownFrontEndRequested = true; // CMenuManager::m_bDontDrawFrontEnd: the game closes the menu
+            return std::chrono::duration<float, std::milli>(Clock::now() - time).count();
+        }
+
+        // Starts closing the menu. The game stays paused until the menu has slid out.
+        void Resume()
+        {
+            gState.closingAt = Clock::now();
+        }
+
+        // From 0 (closed) to 1 (fully open).
+        float Openness()
+        {
+            if (gState.closingAt)
+            {
+                return std::max(0.0f, 1.0f - MillisecondsSince(*gState.closingAt) / kCloseMs);
+            }
+            return std::min(1.0f, MillisecondsSince(gState.openedAt) / kOpenMs);
         }
 
         void OpenGamePage(CMenuManager& menu)
@@ -290,7 +311,8 @@ namespace parallax::sa::pause_menu
                 settings_screen::Open(settings_screen::Host::PauseMenu);
                 break;
             case Action::LoadGame:
-                menu.SwitchToNewScreen(MENUPAGE_CHOOSE_LOAD_SLOT);
+                load_screen::Open(load_screen::Host::PauseMenu);
+                gState.loadScreenSince = Clock::now();
                 break;
             case Action::NewGame:
                 gState.question = Question::NewGame;
@@ -373,6 +395,34 @@ namespace parallax::sa::pause_menu
             return false;
         }
 
+        void HandleLoadScreen(const CMenuManager& menu, const load_screen::Keys& keys)
+        {
+            if (keys.up != keys.down)
+            {
+                PlaySound(AE_FRONTEND_HIGHLIGHT);
+            }
+            const std::optional<load_screen::Action> action = load_screen::HandleInput(keys);
+            if (keys.accept || keys.back)
+            {
+                PlaySound(keys.accept ? AE_FRONTEND_SELECT : AE_FRONTEND_BACK);
+            }
+            if (!action)
+            {
+                return;
+            }
+            if (action->kind == load_screen::Action::Kind::Back)
+            {
+                gState.loadScreenSince.reset();
+                // The mouse may have moved meanwhile; that shouldn't change the selection.
+                gState.mouseX = std::clamp(menu.m_nMouseTempPosX, 0, static_cast<int>(SCREEN_WIDTH));
+                gState.mouseY = std::clamp(menu.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
+            }
+            else if (!game_start::LoadSave(action->slot))
+            {
+                load_screen::MarkDamaged(action->slot); // the save is gone or damaged: say so and stay
+            }
+        }
+
         void HandleInput(CMenuManager& menu)
         {
             // The settings screen reads its own keys while it is open.
@@ -380,8 +430,16 @@ namespace parallax::sa::pause_menu
             {
                 return;
             }
+            if (gState.closingAt)
+            {
+                if (MillisecondsSince(*gState.closingAt) >= kCloseMs)
+                {
+                    menu.m_bShutDownFrontEndRequested = true; // CMenuManager::m_bDontDrawFrontEnd: the game closes it
+                }
+                return;
+            }
 
-            const bool clicked = HandleMouse(menu);
+            const bool clicked = !gState.loadScreenSince && HandleMouse(menu);
             const CPad* pad = CPad::GetPad(0);
             const auto pressed = [](short now, short before) { return now != 0 && before == 0; };
             // The game's own checks add the gamepad: the D-pad and the left stick.
@@ -395,6 +453,12 @@ namespace parallax::sa::pause_menu
             if (up || down || accept || back)
             {
                 menu.m_bShowMouse = false;
+            }
+
+            if (gState.loadScreenSince)
+            {
+                HandleLoadScreen(menu, {.up = up, .down = down, .accept = accept, .back = back});
+                return;
             }
 
             if (gState.question != Question::None)
@@ -427,7 +491,7 @@ namespace parallax::sa::pause_menu
                 }
                 else
                 {
-                    Resume(menu);
+                    Resume();
                 }
             }
         }
@@ -498,14 +562,20 @@ namespace parallax::sa::pause_menu
                 return;
             }
 
-            const Clock::time_point now = Clock::now();
-            const auto millisecondsSince = [now](Clock::time_point time)
-            { return std::chrono::duration<float, std::milli>(now - time).count(); };
+            if (gState.loadScreenSince)
+            {
+                // It fades in over the picture behind the menu, as the settings do.
+                const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
+                render::Painter painter(canvas);
+                pause_backdrop::Draw(painter, 1.0f);
+                load_screen::Draw(painter, std::min(1.0f, MillisecondsSince(*gState.loadScreenSince) / kLoadScreenFadeMs));
+                return;
+            }
 
             // The bar covers the same part of the remaining way in the same time, whatever the frame rate.
             const float target = static_cast<float>(gState.row);
-            gState.highlight = std::lerp(target, gState.highlight, std::exp(-millisecondsSince(gState.drawnAt) / kHighlightMs));
-            gState.drawnAt = now;
+            gState.highlight = std::lerp(target, gState.highlight, std::exp(-MillisecondsSince(gState.drawnAt) / kHighlightMs));
+            gState.drawnAt = Clock::now();
 
             std::vector<RowView> rows;
             for (const Item& item : Items(gState.page))
@@ -517,7 +587,7 @@ namespace parallax::sa::pause_menu
                 .selected = gState.row,
                 .highlight = gState.highlight,
                 .prompts = CurrentPrompts(),
-                .open = std::min(1.0f, millisecondsSince(gState.openedAt) / kOpenMs),
+                .open = Openness(),
             };
             if (gState.page == Page::Game)
             {
@@ -529,7 +599,7 @@ namespace parallax::sa::pause_menu
                 render::Painter painter(canvas);
                 Draw(painter, view);
             }
-            if (menu.m_bShowMouse)
+            if (menu.m_bShowMouse && !gState.closingAt)
             {
                 DrawMouse(menu);
             }
@@ -545,7 +615,9 @@ namespace parallax::sa::pause_menu
         void OnOpened(const CMenuManager& menu)
         {
             ShowPage(Page::Main, 0);
+            gState.loadScreenSince.reset();
             gState.openedAt = gState.drawnAt = Clock::now();
+            gState.closingAt.reset();
             gState.mouseX = menu.m_nMouseTempPosX;
             gState.mouseY = menu.m_nMouseTempPosY;
             log::Info("Pause menu opened");

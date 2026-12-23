@@ -15,10 +15,9 @@
 #include "core/Log.h"
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
-#include "core/render/Font.h"
 #include "core/render/Painter.h"
-#include "games/sa/Fonts.h"
 #include "games/sa/GameStart.h"
+#include "games/sa/LoadScreen.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/SettingsScreen.h"
@@ -33,10 +32,6 @@ namespace parallax::sa::start_screen
         using render::Canvas;
         using render::Color;
         using render::Painter;
-        using render::Rect;
-        using render::TextAlign;
-        using render::TextStyle;
-        using widgets::kKeyHeight;
         using widgets::kMargin;
         using localization::Text;
         using localization::Tr;
@@ -53,34 +48,28 @@ namespace parallax::sa::start_screen
         constexpr short kFadeToPicture = 1;
 
         constexpr Color kWhite = render::colors::kWhite;
-        constexpr Color kDimmed = kWhite.WithAlpha(140);
         constexpr Color kShade = render::colors::kBlack;
 
         enum class Screen
         {
             Main,
             Story,
+            Load,
             QuitConfirm,
-        };
-
-        enum class Tab
-        {
-            Story,
-            Extras,
         };
 
         // What happens once the screen has faded out.
         enum class Exit
         {
             None,
-            Continue,
+            LoadSave,
             NewGame,
         };
 
         Screen gScreen = Screen::Main;
-        Tab gTab = Tab::Story;
         Clock::time_point gScreenShownAt;
         Exit gExit = Exit::None;
+        int gExitSlot = 0; // the save to load after the fade
         bool gExitDone = false;
         Clock::time_point gExitStartedAt;
         bool gSettingsWereOpen = false;
@@ -93,13 +82,6 @@ namespace parallax::sa::start_screen
         bool HasSave()
         {
             return startup::MostRecentSaveSlot().has_value();
-        }
-
-        // --- Text styles ------------------------------------------------------------------------
-
-        TextStyle TabStyle(bool active, float opacity)
-        {
-            return {fonts::Heading(), 36.0f, (active ? kWhite : kDimmed).Faded(opacity), 0.04f};
         }
 
         // --- Elements ---------------------------------------------------------------------------
@@ -120,39 +102,10 @@ namespace parallax::sa::start_screen
             widgets::DrawLogo(painter, {kMargin, kMargin}, kLogoHeight, opacity);
         }
 
-        // One tab label, right-aligned at `right`, underlined when active. Returns its width.
-        float DrawTab(Painter& painter, float right, float centerY, const Text& text, bool active, float opacity)
-        {
-            const TextStyle style = TabStyle(active, opacity);
-            const std::string_view label = Tr(text);
-            const float width = painter.MeasureString(label, style);
-            const Rect box{right - width, centerY - 24.0f, right, centerY + 24.0f};
-            painter.DrawStringInRect(box, label, style, TextAlign::Right);
-            if (active)
-            {
-                painter.FillRect({box.left, box.bottom + 8.0f, box.right, box.bottom + 12.0f}, kWhite.Faded(opacity));
-            }
-            return width;
-        }
-
-        constexpr Text kStory{"STORY", "HISTOIRE", "STORY", "STORIA", "HISTORIA"};
-        constexpr Text kExtras{"EXTRAS", "BONUS", "EXTRAS", "EXTRA", "EXTRAS"};
-
-        void DrawTabs(Painter& painter, float opacity)
-        {
-            // Left to right: [Q] STORY  EXTRAS [E]
-            const float centerY = kMargin + kKeyHeight * 0.5f;
-            float right = painter.GetCanvas().Width() - kMargin;
-
-            right -= widgets::DrawKey(painter, right, centerY, "E", opacity) + 18.0f;
-            right -= DrawTab(painter, right, centerY, kExtras, gTab == Tab::Extras, opacity) + 36.0f;
-            right -= DrawTab(painter, right, centerY, kStory, gTab == Tab::Story, opacity) + 18.0f;
-            widgets::DrawKey(painter, right, centerY, "Q", opacity);
-        }
-
         // The prompts of the current screen.
         std::span<const Prompt> CurrentPrompts()
         {
+            static constexpr Text kStory{"STORY", "HISTOIRE", "STORY", "STORIA", "HISTORIA"};
             static constexpr Text kSettings{"SETTINGS", "PARAMÈTRES", "EINSTELLUNGEN", "IMPOSTAZIONI", "AJUSTES"};
             static constexpr Text kQuitGame{"QUIT GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO",
                                             "SALIR DEL JUEGO"};
@@ -179,10 +132,9 @@ namespace parallax::sa::start_screen
                 {kNewGame, "N"},
                 {kBack, "BACKSPACE"},
             }};
-            // Without a save there is nothing to continue, so Enter starts a new game.
-            static constexpr std::array<Prompt, 3> kStoryWithoutSave{{
+            // Without a save there is nothing to continue or load, so Enter starts a new game.
+            static constexpr std::array<Prompt, 2> kStoryWithoutSave{{
                 {kNewGame, "ENTER"},
-                {kLoadGame, "L"},
                 {kBack, "BACKSPACE"},
             }};
             static constexpr std::array<Prompt, 3> kQuitConfirm{{
@@ -201,6 +153,8 @@ namespace parallax::sa::start_screen
                     return kStoryScreen;
                 }
                 return kStoryWithoutSave;
+            case Screen::Load: // draws its own
+                return {};
             case Screen::QuitConfirm:
                 return kQuitConfirm;
             }
@@ -238,9 +192,16 @@ namespace parallax::sa::start_screen
             const Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
             Painter painter(canvas);
 
+            if (gScreen == Screen::Load)
+            {
+                // Covers the whole screen, the panorama too, so it goes dark instead of transparent.
+                load_screen::Draw(painter, std::min(1.0f, MillisecondsSince(gScreenShownAt) / kRowFadeInMs));
+                painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, kShade.Faded(1.0f - opacity));
+                return;
+            }
+
             DrawShade(painter, opacity);
             DrawLogo(painter, opacity);
-            DrawTabs(painter, opacity);
             widgets::DrawPrompts(painter, CurrentPrompts(), rowOpacity);
         }
 
@@ -252,8 +213,10 @@ namespace parallax::sa::start_screen
             gScreen = screen;
             gScreenShownAt = Clock::now();
 
-            // The camera moves between the main and the Story views; the quit question stays on the main view.
-            if (screen == Screen::Story && previous == Screen::Main)
+            // The camera moves between the main and the Story views. The quit question stays on the main one. Behind
+            // the Load Game screen the panorama may have moved to another town, on its main view; back from there
+            // it flies to that town's Story view.
+            if (screen == Screen::Story)
             {
                 panorama::FlyTo(panorama::View::Story, kFlightMs);
             }
@@ -264,9 +227,10 @@ namespace parallax::sa::start_screen
         }
 
         // Fades the panorama to black; the new world starts loading once the fade has finished.
-        void Leave(Exit exit)
+        void Leave(Exit exit, int slot = 0)
         {
             gExit = exit;
+            gExitSlot = slot;
             gExitDone = false;
             gExitStartedAt = Clock::now();
             TheCamera.Fade(kLeaveFadeSeconds, kFadeToBlack);
@@ -276,17 +240,18 @@ namespace parallax::sa::start_screen
         void FinishLeaving()
         {
             const Exit exit = gExit;
-            if (exit == Exit::Continue)
+            if (exit == Exit::LoadSave)
             {
-                const std::optional<int> slot = startup::MostRecentSaveSlot();
-                if (slot && game_start::LoadSave(*slot))
+                if (game_start::LoadSave(gExitSlot))
                 {
                     return;
                 }
-                // The save is gone or damaged: come back to the start screen.
-                log::Warning("Continue failed: back to the start screen");
+                // The save is gone or damaged: come back and show which one.
+                log::Warning("Loading failed: back to the start screen");
+                load_screen::MarkDamaged(gExitSlot);
                 gExit = Exit::None;
                 TheCamera.Fade(kLeaveFadeSeconds, kFadeToPicture);
+                OpenScreen(Screen::Load);
                 return;
             }
             if (exit == Exit::NewGame)
@@ -310,8 +275,6 @@ namespace parallax::sa::start_screen
             const bool settings = input::Pressed('Z');
             const bool load = input::Pressed('L');
             const bool newGame = input::Pressed('N');
-            const bool previousTab = input::Pressed('Q');
-            const bool nextTab = input::Pressed('E');
 
             if (gExit != Exit::None)
             {
@@ -322,15 +285,6 @@ namespace parallax::sa::start_screen
                     FinishLeaving();
                 }
                 return;
-            }
-
-            if (previousTab)
-            {
-                gTab = Tab::Story;
-            }
-            if (nextTab)
-            {
-                gTab = Tab::Extras;
             }
 
             switch (gScreen)
@@ -353,19 +307,45 @@ namespace parallax::sa::start_screen
             case Screen::Story:
                 if (enter)
                 {
-                    Leave(HasSave() ? Exit::Continue : Exit::NewGame);
+                    if (const std::optional<int> slot = startup::MostRecentSaveSlot())
+                    {
+                        Leave(Exit::LoadSave, *slot);
+                    }
+                    else
+                    {
+                        Leave(Exit::NewGame);
+                    }
                 }
                 else if (newGame && HasSave())
                 {
                     Leave(Exit::NewGame);
                 }
-                else if (load)
+                else if (load && HasSave())
                 {
-                    log::Info("Start screen: Load Game (not wired yet)");
+                    load_screen::Open(load_screen::Host::StartScreen);
+                    OpenScreen(Screen::Load);
                 }
                 else if (back)
                 {
                     OpenScreen(Screen::Main);
+                }
+                break;
+
+            case Screen::Load:
+                if (const std::optional<load_screen::Action> action =
+                        load_screen::HandleInput({.up = input::PressedOrRepeated(VK_UP),
+                                                  .down = input::PressedOrRepeated(VK_DOWN),
+                                                  .accept = enter,
+                                                  .back = back}))
+                {
+                    if (action->kind == load_screen::Action::Kind::Load)
+                    {
+                        Leave(Exit::LoadSave, action->slot);
+                    }
+                    else
+                    {
+                        OpenScreen(Screen::Story);
+                    }
                 }
                 break;
 

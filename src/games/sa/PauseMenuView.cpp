@@ -21,8 +21,6 @@ namespace parallax::sa::pause_menu
         using render::TextAlign;
 
         constexpr Color kWhite = render::colors::kWhite;
-        constexpr Color kInk = Color::FromHex(0x16201A); // text on the white bar
-
         // The panel: the settings screen's gradient, darker so white text stays readable, and slightly
         // transparent towards the right so the game shows through.
         constexpr Color kPanelTopLeft = Color::FromHex(0x4F6C49);
@@ -64,27 +62,6 @@ namespace parallax::sa::pause_menu
             const float left = 1.0f - t;
             return 1.0f - left * left * left;
         }
-
-        // The white bar behind the selected item: solid under the label, fading towards the right.
-        void DrawHighlight(Painter& painter, const Rect& row, float opacity)
-        {
-            const Color solid = kWhite.Faded(opacity);
-            const Color half = kWhite.WithAlpha(118).Faded(opacity);
-            const Color faint = kWhite.WithAlpha(72).Faded(opacity);
-            const float solidRight = row.left + row.Width() * 0.45f;
-            const float halfRight = row.left + row.Width() * 0.74f;
-            painter.FillRect({row.left, row.top, solidRight, row.bottom}, solid);
-            painter.FillHorizontalGradient({solidRight, row.top, halfRight, row.bottom}, solid, half);
-            painter.FillHorizontalGradient({halfRight, row.top, row.right, row.bottom}, half, faint);
-            painter.StrokeRect(row, 1.5f, kWhite.WithAlpha(90).Faded(opacity));
-        }
-
-        // A thin line that fades out to the right.
-        void DrawLine(Painter& painter, float left, float right, float y, float opacity)
-        {
-            const Color color = kWhite.WithAlpha(80).Faded(opacity);
-            painter.FillHorizontalGradient({left, y - 0.75f, right, y + 0.75f}, color, color.WithAlpha(0));
-        }
     }
 
     Rect RowArea(bool hasHeading, float row)
@@ -123,13 +100,13 @@ namespace parallax::sa::pause_menu
             return area;
         };
 
-        DrawHighlight(painter, rowArea(view.highlight), open);
+        widgets::DrawHighlight(painter, rowArea(view.highlight), 0.45f, open);
         for (std::size_t i = 0; i < view.rows.size(); ++i)
         {
             const RowView& row = view.rows[i];
             const Rect area = rowArea(static_cast<float>(i));
             const bool selected = static_cast<int>(i) == view.selected;
-            const Color ink = (selected ? kInk : kWhite).Faded(open);
+            const Color ink = (selected ? widgets::kInk : kWhite).Faded(open);
             const float centerY = (area.top + area.bottom) * 0.5f;
 
             float labelLeft = area.left + kLabelAlone;
@@ -144,7 +121,7 @@ namespace parallax::sa::pause_menu
                                      {fonts::Text(), kLabelSize, ink, 0.0f}, TextAlign::Left);
             if (hasHeading && !selected)
             {
-                DrawLine(painter, area.left, area.right, area.bottom + (kPageRowPitch - kRowHeight) * 0.5f, open);
+                widgets::DrawLine(painter, area.left, area.right, area.bottom + (kPageRowPitch - kRowHeight) * 0.5f, open);
             }
         }
 
@@ -152,7 +129,7 @@ namespace parallax::sa::pause_menu
         if (hasHeading)
         {
             const float lineY = bottom - kFooterLine;
-            DrawLine(painter, x + kRowLeft, x + kRowRight, lineY, open);
+            widgets::DrawLine(painter, x + kRowLeft, x + kRowRight, lineY, open);
             painter.DrawString({x + kRowLeft, lineY + 24.0f}, std::format("ParallaxHUD {}", kVersion),
                                {fonts::Text(), kFooterTextSize, kWhite.WithAlpha(210).Faded(open), 0.0f});
         }
