@@ -1,0 +1,143 @@
+# Publishes a GitHub Release when a version tag is pushed: v0.1.0, or v0.1.0-rc.1 for a release candidate.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything that can be wrong with the tag is checked first, before the build spends its minutes.
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      candidate: ${{ steps.version.outputs.candidate }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check that the tagged commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main. Merge the changes first, then tag main."
+            exit 1
+          fi
+
+      # A release candidate is built from the code of the final version, so both tags expect the same Version.h.
+      - name: Compare the tag with Version.h
+        id: version
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::$GITHUB_REF_NAME is not a version tag. Expected v0.1.0 or v0.1.0-rc.1."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          candidate="${BASH_REMATCH[2]}"
+
+          code_version=$(sed -nE 's/.*kVersion = "([^"]+)".*/\1/p' src/core/Version.h)
+          if [[ "$code_version" != "$version" ]]; then
+            echo "::error file=src/core/Version.h::The tag says $version, but Version.h says $code_version."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "candidate=${candidate:+true}" >> "$GITHUB_OUTPUT"
+
+      # The notes are the part of CHANGELOG.md between the heading of this version and the next one.
+      - name: Read the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v version="$VERSION" '
+            /^## / { inside = ($2 == version); next }
+            inside
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error file=CHANGELOG.md::CHANGELOG.md has no notes under \"## $VERSION\"."
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Keep the release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  build:
+    name: Build
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish the release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ARCHIVE: ParallaxHUD-${{ github.ref_name }}.zip
+    steps:
+      # The submodule is needed for the licenses of the libraries inside the ASI.
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: ParallaxHUD-Release
+          path: build
+
+      - name: Download the release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      # The archive is unpacked into the game folder: Mod Loader picks up modloader/ParallaxHUD.
+      - name: Put the mod folder together
+        run: |
+          mod=package/modloader/ParallaxHUD
+          mkdir -p "$mod"
+          cp build/bin/Release/ParallaxHUD.SA.asi "$mod/"
+          cp -R build/assets "$mod/ParallaxHUD"
+
+          licenses="$mod/ParallaxHUD/licenses"
+          sdk=third_party/plugin-sdk
+          mkdir "$licenses"
+          cp LICENSE "$licenses/ParallaxHUD.txt"
+          cp third_party/nlohmann/LICENSE.MIT "$licenses/nlohmann-json.txt"
+          cp third_party/stb/LICENSE "$licenses/stb.txt"
+          cp $sdk/LICENSE "$licenses/plugin-sdk.txt"
+          cp $sdk/hooking/LICENSE.md "$licenses/plugin-sdk-hooking.txt"
+          cp $sdk/safetyhook/LICENSE.txt "$licenses/safetyhook.txt"
+          # Zydis has no license file in plugin-sdk, only the notice at the top of its source.
+          sed -n '/Zyan Disassembler Library/,/^ \* SOFTWARE\.$/p;/^ \* SOFTWARE\.$/q' \
+            $sdk/safetyhook/Zydis.c > "$licenses/Zydis.txt"
+          grep -q "Permission is hereby granted" "$licenses/Zydis.txt"
+
+      - name: Make the archive
+        run: |
+          cd package
+          zip -r "../$ARCHIVE" modloader
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ needs.check.outputs.candidate }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" \
+            --verify-tag \
+            --title "ParallaxHUD $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            ${CANDIDATE:+--prerelease}

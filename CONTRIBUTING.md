@@ -68,8 +68,16 @@ The template asks for:
 
 - Version numbers follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version (`0.1`, `0.2`) adds features, and a patch version (`0.1.1`) only fixes bugs.
 - Each version is a [milestone](https://github.com/anc1eeent/parallax-hud-gta/milestones). Its scope is described in the [roadmap](docs/ROADMAP.md).
-- A version is released when its milestone is closed: the release commit on `main` gets a tag such as `v0.1.0`, and a GitHub Release is published with a zip of a ready-to-use ModLoader folder.
-- Changes for every version are listed in `CHANGELOG.md`.
+- Changes for every version are listed in [`CHANGELOG.md`](CHANGELOG.md).
+- Pushing a tag to GitHub releases the version. The [release workflow](.github/workflows/release.yml) checks the tag, builds the mod and publishes a GitHub Release with a zip that is unpacked into the game folder.
+
+To release a version:
+
+1. In a pull request, set the version in `src/core/Version.h` and describe the changes in `CHANGELOG.md` under a heading such as `## 0.1.0`. The text below that heading becomes the release notes.
+2. After the merge, tag `main` with a release candidate, such as `v0.1.0-rc.1`, and test the zip from its pre-release. If something has to be fixed, merge the fix and tag `v0.1.0-rc.2`.
+3. Tag the tested commit with `v0.1.0`, and close the milestone.
+
+The workflow stops before the build if the tagged commit is not on `main`, if the version in the tag differs from `Version.h`, or if `CHANGELOG.md` has no notes for it.
 
 ## Repository layout
 
