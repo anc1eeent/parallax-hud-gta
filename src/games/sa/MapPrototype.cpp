@@ -8,6 +8,7 @@
 #include <safetyhook.hpp>
 #include <CMenuManager.h>
 #include <CPad.h>
+#include <CTimer.h>
 #include <RenderWare.h>
 #include <common.h>
 #include <extensions/Screen.h>
@@ -224,6 +225,7 @@ namespace parallax::sa::map_prototype
         // The player's own Frame Limiter setting while the map keeps the limiter off.
         std::optional<bool> gSavedLimiter;
         int gMarks = 0;
+        bool gGameHeld = false;
 
         IDirect3DDevice9* Device()
         {
@@ -234,8 +236,7 @@ namespace parallax::sa::map_prototype
 
         enum class Stage
         {
-            Game,  // the world moves: people, cars, weather
-            Lists, // the game finds out what it has to draw
+            Game, // the part of the game that goes on behind the map
             Map,
             Show, // hands the picture over to Windows, and waits for the screen or the video card
             Count,
@@ -1054,10 +1055,9 @@ namespace parallax::sa::map_prototype
                                            fps, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y, gCurrent.distance, gMarks),
                                {fonts::TextMedium(), 22.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 52.0f},
-                               std::format("Milliseconds   game {:.1f}   its lists {:.1f}   map {:.1f}   showing {:.1f}   "
-                                           "video card {:.1f}",
-                                           TimeOf(Stage::Game), TimeOf(Stage::Lists), TimeOf(Stage::Map),
-                                           TimeOf(Stage::Show), gGpu.milliseconds),
+                               std::format("Milliseconds   game {:.1f}   map {:.1f}   showing {:.1f}   video card {:.1f}",
+                                           TimeOf(Stage::Game), TimeOf(Stage::Map), TimeOf(Stage::Show),
+                                           gGpu.milliseconds),
                                {fonts::Text(), 20.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 84.0f},
                                "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     "
@@ -1078,9 +1078,9 @@ namespace parallax::sa::map_prototype
             const float frames = static_cast<float>(gSpeed.frames);
             std::ranges::transform(gSpeed.stages, gStageTimes.begin(),
                                    [frames](float sum) { return sum / frames * 1000.0f; });
-            log::Info("Map prototype speed: {:.0f} FPS, a frame {:.1f} ms: game {:.2f}, lists {:.2f}, map {:.2f}, "
-                      "showing {:.2f}; video card {:.2f} ms, {} triangles in {} draws at {:.0f} m, tilt {:.0f}",
-                      frames / gSpeed.seconds, gSpeed.seconds / frames * 1000.0f, TimeOf(Stage::Game), TimeOf(Stage::Lists),
+            log::Info("Map prototype speed: {:.0f} FPS, a frame {:.1f} ms: game {:.2f}, map {:.2f}, showing {:.2f}; "
+                      "video card {:.2f} ms, {} triangles in {} draws at {:.0f} m, tilt {:.0f}",
+                      frames / gSpeed.seconds, gSpeed.seconds / frames * 1000.0f, TimeOf(Stage::Game),
                       TimeOf(Stage::Map), TimeOf(Stage::Show), gGpu.milliseconds, gTrianglesDrawn, gDrawCalls,
                       gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
             gSpeed = {};
@@ -1156,12 +1156,10 @@ namespace parallax::sa::map_prototype
             return static_cast<bool>(HookAt<Address>());
         }
 
-        // The game does its part as always, with a clock beside it.
-        template <std::uintptr_t Address, Stage Part>
-        void Timed()
+        void ProcessGame()
         {
-            const StageTimer timer(Part);
-            HookAt<Address>().template call<void>();
+            const StageTimer timer(Stage::Game);
+            HookAt<kProcessGame>().call<void>();
         }
 
         RwCamera* ShowPicture(RwCamera* camera)
@@ -1170,8 +1168,8 @@ namespace parallax::sa::map_prototype
             return HookAt<kShowPicture>().call<RwCamera*>(camera);
         }
 
-        // The map covers the whole screen, so nobody sees the world that the game draws behind it. Leaving
-        // that out gives the map the time of a whole frame of the game.
+        // The map covers the whole screen, so nobody sees the world that the game draws behind it. Leaving that
+        // out, and the search for what to draw, gives the map the time of a whole frame of the game.
         template <std::uintptr_t Address>
         void UnlessCovered()
         {
@@ -1181,16 +1179,31 @@ namespace parallax::sa::map_prototype
             }
         }
 
+        // The game stands still behind the map, as it does behind its own pause menu: moving a world that nobody
+        // sees takes longer than drawing the map. While the menu is open, the pause belongs to the menu.
+        void HoldGame(bool hold)
+        {
+            if (hold)
+            {
+                CTimer::StartUserPause();
+            }
+            else if (gGameHeld && !FrontEndMenuManager.m_bMenuActive)
+            {
+                CTimer::EndUserPause();
+            }
+            gGameHeld = hold;
+        }
+
         void HookFrame()
         {
-            if (!Replace<kRenderScene>(&UnlessCovered<kRenderScene>) ||
+            if (!Replace<kConstructRenderList>(&UnlessCovered<kConstructRenderList>) ||
+                !Replace<kPreRender>(&UnlessCovered<kPreRender>) ||
+                !Replace<kRenderScene>(&UnlessCovered<kRenderScene>) ||
                 !Replace<kRenderEffects>(&UnlessCovered<kRenderEffects>))
             {
                 log::Warning("Map prototype: the world is drawn behind the map, so the map is slower than it could be");
             }
-            if (!Replace<kProcessGame>(&Timed<kProcessGame, Stage::Game>) ||
-                !Replace<kConstructRenderList>(&Timed<kConstructRenderList, Stage::Lists>) ||
-                !Replace<kPreRender>(&Timed<kPreRender, Stage::Lists>) || !Replace<kShowPicture>(&ShowPicture))
+            if (!Replace<kProcessGame>(&ProcessGame) || !Replace<kShowPicture>(&ShowPicture))
             {
                 log::Warning("Map prototype: some parts of a frame can't be measured");
             }
@@ -1236,10 +1249,6 @@ namespace parallax::sa::map_prototype
             gVisible = false;
             ReleaseVideoMemory();
             log::Info("Map prototype closed: {:.0f} FPS at {:.0f} m", 1.0f / gFrameSeconds, gCurrent.distance);
-            if (!panorama::IsActive())
-            {
-                CPad::GetPad(0)->DisablePlayerControls = 0;
-            }
         }
 
         void Move()
@@ -1318,11 +1327,6 @@ namespace parallax::sa::map_prototype
             {
                 return;
             }
-            if (!panorama::IsActive())
-            {
-                // The game goes on behind the map; the player must not walk with the same keys.
-                CPad::GetPad(0)->DisablePlayerControls = 1;
-            }
             if (input::Pressed('T'))
             {
                 gFlat = !gFlat;
@@ -1348,6 +1352,7 @@ namespace parallax::sa::map_prototype
         // Before the mod's own screens handle their keys, right after the keyboard is read.
         plugin::Events::gameProcessEvent.before += [] {
             HandleInput();
+            HoldGame(CoversScreen());
             LiftFrameLimiter(gVisible && !FrontEndMenuManager.m_bMenuActive && !settings_screen::IsOpen());
         };
         plugin::Events::d3dLostEvent += [] { ReleaseVideoMemory(); };
