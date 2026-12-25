@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+  # Lets the release workflow run this build.
+  workflow_call:
 
 jobs:
   build:

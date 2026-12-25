@@ -97,7 +97,7 @@ Map, Brief and Stats stay stock in this version.
 Picked up in the version that first needs it:
 
 - CI: build Debug and Release (x86) on every push and pull request ([#49][49]) ✓
-- Release workflow: a `v*` tag builds the zip and creates the GitHub Release ([#50][50]).
+- Release workflow: a `v*` tag builds the zip and creates the GitHub Release ([#50][50]) ✓
 - Pinning the plugin-sdk version for reproducible builds: it is a submodule in `third_party` ✓
 - clang-format configuration.
 - Unit tests for game-independent code.
