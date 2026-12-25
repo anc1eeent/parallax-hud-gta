@@ -133,6 +133,11 @@ namespace parallax::sa::map_prototype
         Clock::time_point gLastFrame;
         float gFrameSeconds = 0.0f;
         std::uint32_t gTrianglesDrawn = 0;
+        // The player's own Frame Limiter setting while the map keeps the limiter off.
+        std::optional<bool> gSavedLimiter;
+        // Frames and time since the last speed line in the log.
+        int gLoggedFrames = 0;
+        float gLoggedSeconds = 0.0f;
 
         IDirect3DDevice9* Device()
         {
@@ -429,6 +434,22 @@ namespace parallax::sa::map_prototype
                                {fonts::Text(), 20.0f, kWhite.WithAlpha(210), 0.0f});
         }
 
+        // Writes the average speed every two seconds, to compare zoom levels after a test.
+        void LogSpeed(float seconds)
+        {
+            ++gLoggedFrames;
+            gLoggedSeconds += seconds;
+            if (gLoggedSeconds < 2.0f)
+            {
+                return;
+            }
+            log::Info("Map prototype speed: {:.0f} FPS, {} triangles at {:.0f} m, tilt {:.0f}",
+                      static_cast<float>(gLoggedFrames) / gLoggedSeconds, gTrianglesDrawn, gCurrent.distance,
+                      gCurrent.tilt * 180.0f / 3.14159265f);
+            gLoggedFrames = 0;
+            gLoggedSeconds = 0.0f;
+        }
+
         void Draw()
         {
             if (!gVisible || !gScene || FrontEndMenuManager.m_bMenuActive)
@@ -459,6 +480,7 @@ namespace parallax::sa::map_prototype
             const Camera camera = MakeCamera(gCurrent, gGround, SCREEN_WIDTH / SCREEN_HEIGHT);
             DrawScene(device, camera);
             DrawOverlay(camera);
+            LogSpeed(seconds);
         }
 
         // --- Keys -------------------------------------------------------------------------------
@@ -481,6 +503,8 @@ namespace parallax::sa::map_prototype
             gVisible = true;
             gFrameSeconds = 1.0f / 60.0f;
             gLastFrame = Clock::now();
+            gLoggedFrames = 0;
+            gLoggedSeconds = 0.0f;
             ResetView();
             if (!panorama::IsActive())
             {
@@ -542,6 +566,22 @@ namespace parallax::sa::map_prototype
             gTarget.turn -= input::IsDown('Q') ? 1.4f * seconds : 0.0f;
         }
 
+        // The limiter hides the real speed of the map, so it is off while the map is on the screen. The
+        // player's setting comes back before any menu can save it.
+        void LiftFrameLimiter(bool lift)
+        {
+            if (lift && !gSavedLimiter)
+            {
+                gSavedLimiter = FrontEndMenuManager.m_bPrefsVsync;
+                FrontEndMenuManager.m_bPrefsVsync = false;
+            }
+            else if (!lift && gSavedLimiter)
+            {
+                FrontEndMenuManager.m_bPrefsVsync = *gSavedLimiter;
+                gSavedLimiter.reset();
+            }
+        }
+
         void HandleInput()
         {
             if (FrontEndMenuManager.m_bMenuActive || settings_screen::IsOpen())
@@ -581,7 +621,10 @@ namespace parallax::sa::map_prototype
     {
         plugin::Events::drawingEvent += [] { Draw(); };
         // Before the mod's own screens handle their keys, right after the keyboard is read.
-        plugin::Events::gameProcessEvent.before += [] { HandleInput(); };
+        plugin::Events::gameProcessEvent.before += [] {
+            HandleInput();
+            LiftFrameLimiter(gVisible && !FrontEndMenuManager.m_bMenuActive && !settings_screen::IsOpen());
+        };
         plugin::Events::shutdownRwEvent += [] { gScene.reset(); };
     }
 }
