@@ -5,6 +5,7 @@
 #define NOMINMAX
 
 #include <plugin.h>
+#include <safetyhook.hpp>
 #include <CMenuManager.h>
 #include <CPad.h>
 #include <RenderWare.h>
@@ -956,10 +957,14 @@ namespace parallax::sa::map_prototype
             gGround = std::lerp(gGround, gScene->ground.At(gCurrent.x, gCurrent.y), follow);
         }
 
+        bool CoversScreen()
+        {
+            return gVisible && gScene && !FrontEndMenuManager.m_bMenuActive;
+        }
+
         void Draw()
         {
-            const bool shown = gVisible && gScene && !FrontEndMenuManager.m_bMenuActive;
-            IDirect3DDevice9* device = shown ? Device() : nullptr;
+            IDirect3DDevice9* device = CoversScreen() ? Device() : nullptr;
             if (!device)
             {
                 return;
@@ -976,6 +981,54 @@ namespace parallax::sa::map_prototype
             const float drawing = std::chrono::duration<float>(Clock::now() - now).count();
             DrawOverlay(camera);
             LogSpeed(seconds, drawing);
+        }
+
+        // --- The world behind the map -----------------------------------------------------------
+
+        // The map covers the whole screen, so nobody sees the world that the game draws behind it. Leaving
+        // that out gives the map the time of a whole frame of the game.
+        constexpr std::uintptr_t kRenderScene = 0x53DF40;   // RenderScene(): the world
+        constexpr std::uintptr_t kRenderEffects = 0x53E170; // RenderEffects(): shadows, particles, coronas
+
+        // Function-local statics, constructed on first use (see Log.cpp for why).
+        SafetyHookInline& RenderSceneHook()
+        {
+            static SafetyHookInline hook;
+            return hook;
+        }
+
+        SafetyHookInline& RenderEffectsHook()
+        {
+            static SafetyHookInline hook;
+            return hook;
+        }
+
+        void RenderScene()
+        {
+            if (!CoversScreen())
+            {
+                RenderSceneHook().call<void>();
+            }
+        }
+
+        void RenderEffects()
+        {
+            if (!CoversScreen())
+            {
+                RenderEffectsHook().call<void>();
+            }
+        }
+
+        void HookWorld()
+        {
+            RenderSceneHook() = safetyhook::create_inline(reinterpret_cast<void*>(kRenderScene),
+                                                          reinterpret_cast<void*>(&RenderScene));
+            RenderEffectsHook() = safetyhook::create_inline(reinterpret_cast<void*>(kRenderEffects),
+                                                            reinterpret_cast<void*>(&RenderEffects));
+            if (!RenderSceneHook() || !RenderEffectsHook())
+            {
+                log::Warning("Map prototype: the world is drawn behind the map, so the map is slower than it could be");
+            }
         }
 
         // --- Keys -------------------------------------------------------------------------------
@@ -1115,6 +1168,7 @@ namespace parallax::sa::map_prototype
 
     void Install()
     {
+        HookWorld();
         plugin::Events::drawingEvent += [] { Draw(); };
         // Before the mod's own screens handle their keys, right after the keyboard is read.
         plugin::Events::gameProcessEvent.before += [] {
