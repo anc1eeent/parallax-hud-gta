@@ -18,7 +18,7 @@ The project is released in versions. Each version is a GitHub [milestone](https:
 - Keep: health and armor bars, top compass, wanted stars (6), money (single amount), vehicle name, minimap with clock.
 - Oxygen bar: shown **only underwater** (an SA mechanic).
 - Drop GTA 6 mechanics that SA does not have: stamina, police-recognition icons under the wanted stars, bank balance, vehicle condition.
-- Weapon and ammo display: decided in v0.2.
+- Weapon and ammo display: decided in v0.3.
 
 **Menu and map**
 - The start screen sits over a live panorama of the game world (layout after the Red Dead Redemption 2 main menu); the pause menu follows the GTA 6 layout: a left panel over a blurred frame of the game. The game logo is sourced by the maintainer; only redistributable files go into the repository.
@@ -63,7 +63,7 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#45][45] | Design: settings screen ✓ |
 | [#46][46] | UI components: tabs, list, slider, selector, scrolling ✓ |
 | [#47][47] | Settings screen ✓ |
-| [#48][48] | Settings: every game option in the tabs, applied and saved |
+| [#48][48] | Settings: the game's options in the tabs, applied and saved ✓ |
 
 **Part 3: pause menu**
 
@@ -74,7 +74,6 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#31][31] | Replace the pause menu visuals ✓ |
 | [#32][32] | Pause menu background: the game frame behind the menu ✓ |
 | [#33][33] | Sub-pages open from the new menu and return to it ✓ |
-| [#34][34] | Button prompts |
 | [#35][35] | Menu animations ✓ |
 | [#55][55] | Delete saves on the Load Game screen ✓ |
 | [#36][36] | Release v0.1 |
@@ -85,11 +84,8 @@ Map, Brief and Stats stay stock in this version.
 
 ## Later versions
 
-- **v0.2: HUD** — health and armor, oxygen underwater, compass, wanted stars, money, vehicle and zone names; elements show when they matter and hide when idle; regional palettes.
-- **v0.3: Minimap** — the new minimap on the game's radar tiles: rotation, zoom, blips, waypoint.
-- **v0.4: Pause map** — own map screen: pan and zoom, zone labels, blips with category filters, custom markers, fog of war. Still on radar tiles.
-- **v0.5: Map baker** — `tools/map-baker` turns the player's own game files into a lightweight 3D scene.
-- **v0.6: 3D map** — the 2D / 2.5D / 3D map and the minimap rendered from that scene; route planning over road nodes.
+- **v0.2: 3D map** — the map of San Andreas as one 3D scene, built on the player's PC from their own game files: flat from above, tilting into 2.5D and 3D while zooming in; zones, blips with filters, a waypoint with a route, fog of war.
+- **v0.3: HUD and minimap** — health and armor, oxygen underwater, compass, wanted stars, money, vehicle and zone names; elements show when they matter and hide when idle; regional palettes; a minimap from the same scene as the map.
 - **v1.0: San Andreas release** — HUD layout editor, compatibility testing with popular mods, performance, full documentation, publishing.
 
 ## Tooling
@@ -108,6 +104,9 @@ Picked up in the version that first needs it:
 
 - Tabs above the map: character (CJ skills), Journal (Brief), Progress (Stats).
 - Restyled Save Game page.
+- Mod Loader's own menu, opened from the new menus.
+- Key prompts for a gamepad ([#34][34]).
+- The mouse on the start screen and in the settings.
 - Restyled game texts: help boxes, subtitles, mission objectives, notifications.
 - Weapon and radio wheels — if we decide to port them.
 - Detailed landmark buildings on the map.
