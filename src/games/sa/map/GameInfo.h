@@ -1,4 +1,5 @@
-// What the map shows of the running game: the player, the clock, the money and the names of places.
+// What the map shows of the running game: the player, the waypoint, the clock, the money and the names of
+// places.
 
 #pragma once
 
@@ -22,6 +23,19 @@ namespace parallax::sa::game_info
     // True while a mission or a script keeps every mark off the map, or has taken the player to a place that isn't
     // on it.
     bool MarksHidden();
+
+    struct Place
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    // The waypoint is the game's own, the one that its stock map sets: the radar shows it, saves keep it, and
+    // other mods find it.
+    std::optional<Place> Waypoint();
+    // There is only one, so a new one replaces the old one. Returns false if the game has no room for it.
+    bool SetWaypoint(Place place);
+    void RemoveWaypoint();
 
     // The name of the district, in the game's language. Over the sea it is the name of the state.
     std::string PlaceName(float x, float y, float z);

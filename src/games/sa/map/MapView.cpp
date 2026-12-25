@@ -26,9 +26,9 @@ namespace parallax::sa::map_screen
         constexpr Color kDark = widgets::kInk;
         constexpr Color kGold = Color::FromHex(0xF2C744);
         constexpr Color kPlaceFill = Color::FromHex(0x2C6636);
+        constexpr Color kWaypoint = Color::FromHex(0xD8343F);
 
         // Layout in virtual units (1920x1080 reference), after GTA 6's proportions.
-        constexpr float kBarHeight = 106.0f;
         constexpr float kSideMargin = 52.0f;
         constexpr float kTimeSize = 28.0f;
         constexpr float kTitleSize = 42.0f;
@@ -49,6 +49,9 @@ namespace parallax::sa::map_screen
 
         constexpr float kRingRadius = 27.0f;
         constexpr float kPlayerRadius = 17.0f;
+        // The pin of the waypoint: a disk above the place, which runs down to a tip.
+        constexpr float kPinRadius = 18.0f;
+        constexpr float kPinHeight = 36.0f; // from the tip to the center of the disk
 
         // Text right on the map, which is light in some places and dark in others: white with a dark outline.
         void DrawOutlined(Painter& painter, Vec2 position, std::string_view text, TextStyle style, TextAlign align)
@@ -131,6 +134,37 @@ namespace parallax::sa::map_screen
             }
         }
 
+        void FillDisk(Painter& painter, Vec2 center, float radius, Color color)
+        {
+            painter.FillRoundedRect({center.x - radius, center.y - radius, center.x + radius, center.y + radius}, radius,
+                                    color);
+        }
+
+        // The outline goes from the tip along a straight side to the disk, around it and back.
+        void FillPin(Painter& painter, Vec2 center, float radius, float tip, Color color)
+        {
+            constexpr int kPoints = 24;
+            std::array<Vec2, kPoints + 1> outline;
+            outline[0] = {center.x, center.y + tip};
+            // The sides touch the disk this far from its lowest point.
+            const float side = std::acos(radius / tip);
+            const float sweep = 2.0f * (std::numbers::pi_v<float> - side);
+            for (int i = 0; i < kPoints; ++i)
+            {
+                const float angle = side + sweep * static_cast<float>(i) / (kPoints - 1); // from straight down
+                outline[i + 1] = {center.x - std::sin(angle) * radius, center.y + std::cos(angle) * radius};
+            }
+            painter.FillPolygon(outline, color);
+        }
+
+        void DrawWaypoint(Painter& painter, Vec2 place)
+        {
+            const Vec2 center{place.x, place.y - kPinHeight};
+            FillPin(painter, center, kPinRadius + 3.0f, kPinHeight + 5.0f, kWhite);
+            FillPin(painter, center, kPinRadius, kPinHeight, kWaypoint);
+            FillDisk(painter, center, 6.5f, kWhite);
+        }
+
         // A point given for a shape that looks to the top, turned and moved to its place.
         Vec2 Turned(Vec2 point, const PlayerMark& mark)
         {
@@ -141,18 +175,19 @@ namespace parallax::sa::map_screen
 
         void DrawPlayer(Painter& painter, const PlayerMark& mark)
         {
-            const auto circle = [&](float radius, Color color)
-            {
-                const Rect box{mark.position.x - radius, mark.position.y - radius, mark.position.x + radius,
-                               mark.position.y + radius};
-                painter.FillRoundedRect(box, radius, color);
-            };
-            circle(kPlayerRadius + 2.0f, kWhite);
-            circle(kPlayerRadius, kDark);
+            FillDisk(painter, mark.position, kPlayerRadius + 2.0f, kWhite);
+            FillDisk(painter, mark.position, kPlayerRadius, kDark);
             const std::array<Vec2, 4> arrow{Turned({0.0f, -11.0f}, mark), Turned({8.5f, 9.0f}, mark), Turned({0.0f, 4.5f}, mark),
                                             Turned({-8.5f, 9.0f}, mark)};
             painter.FillPolygon(arrow, kWhite);
         }
+    }
+
+    bool IsOnWaypoint(Vec2 cursor, Vec2 waypoint)
+    {
+        const float x = cursor.x - waypoint.x;
+        const float y = cursor.y - waypoint.y;
+        return std::abs(x) <= kPinRadius && y >= -kPinHeight - kPinRadius && y <= kPinRadius * 0.5f;
     }
 
     void Draw(Painter& painter, const View& view)
@@ -160,6 +195,10 @@ namespace parallax::sa::map_screen
         if (view.player)
         {
             DrawPlayer(painter, *view.player);
+        }
+        if (view.waypoint)
+        {
+            DrawWaypoint(painter, *view.waypoint);
         }
         DrawBar(painter, view);
         DrawPlace(painter, view.place);

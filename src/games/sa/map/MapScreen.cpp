@@ -5,9 +5,11 @@
 #define NOMINMAX
 
 #include <plugin.h>
+#include <CAudioEngine.h>
 #include <CMenuManager.h>
 #include <CPad.h>
 #include <RenderWare.h>
+#include <eAudioEvents.h>
 #include <extensions/Screen.h>
 
 #include <algorithm>
@@ -82,6 +84,7 @@ namespace parallax::sa::map_screen
             int mouseY = 0;
             bool mousePoints = false; // the ring is at the mouse, not in the middle
             std::optional<Press> press;
+            bool onWaypoint = false; // the ring is on the pin of the waypoint
             // The player's own Frame Limiter setting while the map keeps the limiter off.
             std::optional<bool> savedLimiter;
         };
@@ -175,6 +178,11 @@ namespace parallax::sa::map_screen
             return (forward ? 1.0f : 0.0f) - (backward ? 1.0f : 0.0f);
         }
 
+        void PlaySound(eAudioEvents sound)
+        {
+            AudioEngine.ReportFrontendAudioEvent(sound, 0.0f, 1.0f);
+        }
+
         // Where the ring is: at the mouse, or in the middle of the screen while keys or a gamepad move the map.
         map::ScreenPoint Cursor(const State& state)
         {
@@ -227,6 +235,25 @@ namespace parallax::sa::map_screen
             }
         }
 
+        // Sets the waypoint at the place under the ring, or removes the one that the ring is on.
+        void ToggleWaypoint(State& state)
+        {
+            if (game_info::MarksHidden())
+            {
+                return;
+            }
+            if (state.onWaypoint)
+            {
+                game_info::RemoveWaypoint();
+                PlaySound(AE_FRONTEND_BACK);
+                return;
+            }
+            const map::Vector place = PlaceUnderCursor(state);
+            const float edge = map::kEdge - 1.0f;
+            const bool set = game_info::SetWaypoint({std::clamp(place.x, -edge, edge), std::clamp(place.y, -edge, edge)});
+            PlaySound(set ? AE_FRONTEND_SELECT : AE_FRONTEND_ERROR);
+        }
+
         void HandleKeyboard(State& state)
         {
             constexpr std::array kMoveKeys{static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('S'),
@@ -253,9 +280,14 @@ namespace parallax::sa::map_screen
             {
                 CenterOnPlayer(state);
             }
+            if (input::Pressed(VK_RETURN))
+            {
+                ToggleWaypoint(state);
+            }
         }
 
-        // The left button drags the map, the right one turns it, the wheel zooms.
+        // The left button drags the map or, with a click, sets the waypoint. The right one turns the map, the wheel
+        // zooms.
         void HandleMouse(State& state)
         {
             // The game window reports the mouse here, in pixels, while a menu is open.
@@ -293,6 +325,12 @@ namespace parallax::sa::map_screen
                     {
                         state.motion.Release();
                     }
+                    // Losing the window's focus also ends the press, but it isn't a click. Neither is a click on the
+                    // bar, which hides the map.
+                    else if (input::Released(VK_LBUTTON) && static_cast<float>(y) > kBarHeight * pixelsPerUnit)
+                    {
+                        ToggleWaypoint(state);
+                    }
                     state.press.reset();
                 }
             }
@@ -306,8 +344,9 @@ namespace parallax::sa::map_screen
             Zoom(state, Direction(mouse.wheelDown != 0, mouse.wheelUp != 0) * kZoomPerNotch);
         }
 
-        // As in GTA 6: the left stick moves, the right one turns and zooms, and so do the triggers; pressing the
-        // left stick goes to the player, pressing the right one switches between 2D and 3D.
+        // The left stick moves the map, the right one turns and zooms it, and the triggers zoom too. The buttons are
+        // the same as in GTA 6: pressing the left stick goes to the player, pressing the right one switches between
+        // 2D and 3D, Square sets the waypoint.
         void HandleGamepad(State& state)
         {
             // While a menu is open, the game keeps the keyboard and the mouse out of this state.
@@ -333,6 +372,10 @@ namespace parallax::sa::map_screen
             {
                 ToggleFlatView(state);
             }
+            if (now.ButtonSquare != 0 && before.ButtonSquare == 0)
+            {
+                ToggleWaypoint(state);
+            }
         }
 
         // --- What the screen shows ------------------------------------------------------------------
@@ -343,6 +386,9 @@ namespace parallax::sa::map_screen
             static constexpr Text kFlatView{"2D VIEW", "VUE 2D", "2D-ANSICHT", "VISTA 2D", "VISTA 2D"};
             static constexpr Text kSpaceView{"3D VIEW", "VUE 3D", "3D-ANSICHT", "VISTA 3D", "VISTA 3D"};
             static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR"};
+            static constexpr Text kSet{"SET WAYPOINT", "PLACER UN REPÈRE", "WEGPUNKT SETZEN", "IMPOSTA TAPPA", "FIJAR DESTINO"};
+            static constexpr Text kRemove{"REMOVE WAYPOINT", "RETIRER LE REPÈRE", "WEGPUNKT ENTFERNEN", "RIMUOVI TAPPA",
+                                          "QUITAR DESTINO"};
             static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
 
             const bool flat = state.motion.IsFlat();
@@ -355,6 +401,10 @@ namespace parallax::sa::map_screen
             if (!flat)
             {
                 prompts.push_back({kTurn, "Q / E"});
+            }
+            if (!game_info::MarksHidden())
+            {
+                prompts.push_back({state.onWaypoint ? kRemove : kSet, "ENTER"});
             }
             prompts.push_back({kBack, "BACKSPACE"});
             return prompts;
@@ -390,6 +440,16 @@ namespace parallax::sa::map_screen
             const float dx = (ax / aw * 0.5f + 0.5f) * canvas.Width() - position->x;
             const float dy = (0.5f - ay / aw * 0.5f) * canvas.Height() - position->y;
             return PlayerMark{*position, std::atan2(dx, -dy)};
+        }
+
+        std::optional<render::Vec2> MarkWaypoint(const State& state, const map::Camera& camera, const render::Canvas& canvas)
+        {
+            const std::optional<game_info::Place> place = game_info::Waypoint();
+            if (!place || game_info::MarksHidden())
+            {
+                return std::nullopt;
+            }
+            return ToCanvas(camera, canvas, place->x, place->y, state.scene->heights.ground.At(place->x, place->y));
         }
 
         // --- The frame limiter ----------------------------------------------------------------------
@@ -447,6 +507,7 @@ namespace parallax::sa::map_screen
         state.mouseY = std::clamp(FrontEndMenuManager.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
         state.mousePoints = false;
         state.press.reset();
+        state.onWaypoint = false;
         state.openedAt = state.drawnAt = Clock::now();
         state.frameSeconds = 0.0f;
         LiftFrameLimiter(state);
@@ -511,7 +572,10 @@ namespace parallax::sa::map_screen
         const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
         render::Painter painter(canvas);
 
-        const map::ScreenPoint cursor = Cursor(state);
+        const map::ScreenPoint pointed = Cursor(state);
+        const render::Vec2 cursor{(pointed.x * 0.5f + 0.5f) * canvas.Width(), (0.5f - pointed.y * 0.5f) * canvas.Height()};
+        const std::optional<render::Vec2> waypoint = MarkWaypoint(state, camera, canvas);
+        state.onWaypoint = waypoint && IsOnWaypoint(cursor, *waypoint);
         const map::Vector place = PlaceUnderCursor(state);
         const std::vector<Prompt> prompts = Prompts(state);
         const View view{
@@ -519,7 +583,8 @@ namespace parallax::sa::map_screen
             .money = game_info::Money(),
             .place = game_info::PlaceName(place.x, place.y, place.z),
             .player = MarkPlayer(camera, canvas),
-            .cursor = {(cursor.x * 0.5f + 0.5f) * canvas.Width(), (0.5f - cursor.y * 0.5f) * canvas.Height()},
+            .waypoint = waypoint,
+            .cursor = cursor,
             .prompts = prompts,
         };
         map_screen::Draw(painter, view);

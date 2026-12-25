@@ -2,6 +2,8 @@
 
 #include <plugin.h>
 #include <CClock.h>
+#include <CMenuManager.h>
+#include <CRadar.h>
 #include <CTheScripts.h>
 #include <CTheZones.h>
 #include <CWorld.h>
@@ -24,6 +26,43 @@ namespace parallax::sa::game_info
     bool MarksHidden()
     {
         return CTheScripts::HideAllFrontEndMapBlips || CTheScripts::bPlayerIsOffTheMap;
+    }
+
+    std::optional<Place> Waypoint()
+    {
+        const int handle = FrontEndMenuManager.m_nTargetBlipIndex; // 0 without a waypoint
+        const int index = handle != 0 ? CRadar::GetActualBlipArrayIndex(handle) : -1;
+        if (index < 0)
+        {
+            return std::nullopt;
+        }
+        const CVector& place = CRadar::ms_RadarTrace[index].m_vecPos;
+        return Place{place.x, place.y};
+    }
+
+    bool SetWaypoint(Place place)
+    {
+        RemoveWaypoint();
+        // As the stock map does it, down to the height of 0.
+        char script[] = "CODEWAY";
+        const int handle = CRadar::SetCoordBlip(BLIP_COORD, CVector(place.x, place.y, 0.0f), BLIP_COLOUR_RED,
+                                                BLIP_DISPLAY_BLIP_ONLY, script);
+        if (handle == -1)
+        {
+            return false;
+        }
+        CRadar::SetBlipSprite(handle, RADAR_SPRITE_WAYPOINT);
+        FrontEndMenuManager.m_nTargetBlipIndex = handle;
+        return true;
+    }
+
+    void RemoveWaypoint()
+    {
+        if (FrontEndMenuManager.m_nTargetBlipIndex != 0)
+        {
+            CRadar::ClearBlip(FrontEndMenuManager.m_nTargetBlipIndex);
+            FrontEndMenuManager.m_nTargetBlipIndex = 0;
+        }
     }
 
     std::string PlaceName(float x, float y, float z)

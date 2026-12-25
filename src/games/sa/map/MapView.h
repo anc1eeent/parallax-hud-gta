@@ -28,9 +28,16 @@ namespace parallax::sa::map_screen
         std::string money;
         std::string place;
         std::optional<PlayerMark> player;
+        std::optional<render::Vec2> waypoint;
         render::Vec2 cursor;
         std::span<const widgets::Prompt> prompts; // from top to bottom
     };
+
+    // The dark bar at the top hides the map behind it.
+    inline constexpr float kBarHeight = 106.0f;
+
+    // True if the cursor is on the pin of a waypoint, not only near its tip.
+    bool IsOnWaypoint(render::Vec2 cursor, render::Vec2 waypoint);
 
     // Draws everything that lies over the map.
     void Draw(render::Painter& painter, const View& view);

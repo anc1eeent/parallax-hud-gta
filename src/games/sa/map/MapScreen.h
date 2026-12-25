@@ -5,10 +5,10 @@
 //
 // A ring points at a place: at the mouse, or in the middle of the screen while keys or a gamepad move the map.
 //
-//              Move               Zoom       Turn          2D / 3D              Go to the player
-//   Keyboard   W A S D, arrows    + and -    Q and E       T                    C
-//   Mouse      left button        wheel      right button
-//   Gamepad    left stick         triggers   right stick   press right stick    press left stick
+//              Move               Zoom       Turn          2D / 3D              Go to the player    Waypoint
+//   Keyboard   W A S D, arrows    + and -    Q and E       T                    C                   Enter
+//   Mouse      drag, left button  wheel      drag, right                                            click
+//   Gamepad    left stick         triggers   right stick   press right stick    press left stick    Square
 
 #pragma once
 
