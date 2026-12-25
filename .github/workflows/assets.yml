@@ -14,5 +14,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      - name: Check the Assets
+      - name: Check scenes.json
         run: jq . assets/scenes.json
+
+      - name: Check missions.json
+        run: jq . assets/missions.json

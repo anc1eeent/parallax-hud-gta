@@ -32,7 +32,7 @@ If `scenes.json` is missing or has no valid scene, a built-in scene of Downtown 
 }
 ```
 
-Comments (`//`) are allowed. Positions are game coordinates in metres.
+The mod accepts comments (`//`), but `scenes.json` in the repository has to be plain JSON: CI checks it with `jq`. Positions are game coordinates in metres.
 
 - **`player`** has to be near both shots: collision, buildings, traffic and pedestrians load around the player. High above the area works; the player is hidden and doesn't fall.
 - **`views`** has one shot per start screen page. The camera flies between them when the page changes, so shots of one scene should be close enough for a short flight.
