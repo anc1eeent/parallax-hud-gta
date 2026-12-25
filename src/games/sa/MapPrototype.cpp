@@ -223,15 +223,57 @@ namespace parallax::sa::map_prototype
         std::uint32_t gDrawCalls = 0;
         // The player's own Frame Limiter setting while the map keeps the limiter off.
         std::optional<bool> gSavedLimiter;
-        // Sums since the last speed line in the log.
-        int gLoggedFrames = 0;
-        float gLoggedSeconds = 0.0f;
-        float gLoggedDrawing = 0.0f;
         int gMarks = 0;
 
         IDirect3DDevice9* Device()
         {
             return static_cast<IDirect3DDevice9*>(RwD3D9GetCurrentD3DDevice());
+        }
+
+        // --- Where the time of a frame goes -----------------------------------------------------
+
+        enum class Stage
+        {
+            Game,  // the world moves: people, cars, weather
+            Lists, // the game finds out what it has to draw
+            Map,
+            Show, // hands the picture over to Windows, and waits for the screen or the video card
+            Count,
+        };
+        using Stages = std::array<float, static_cast<std::size_t>(Stage::Count)>;
+
+        // Sums since the last speed line in the log, in seconds.
+        struct SpeedLog
+        {
+            int frames = 0;
+            float seconds = 0.0f;
+            Stages stages{};
+        };
+        SpeedLog gSpeed;
+        // The averages of the last line, in milliseconds.
+        Stages gStageTimes{};
+
+        // Adds the time until the end of its block to a stage.
+        class StageTimer
+        {
+        public:
+            explicit StageTimer(Stage stage) : stage_(stage), start_(Clock::now()) {}
+            ~StageTimer()
+            {
+                gSpeed.stages[static_cast<std::size_t>(stage_)] +=
+                    std::chrono::duration<float>(Clock::now() - start_).count();
+            }
+            StageTimer(const StageTimer&) = delete;
+            StageTimer& operator=(const StageTimer&) = delete;
+
+        private:
+            Stage stage_;
+            Clock::time_point start_;
+        };
+
+        float TimeOf(Stage stage)
+        {
+            return gStageTimes[static_cast<std::size_t>(stage)];
         }
 
         // --- Loading ----------------------------------------------------------------------------
@@ -1003,40 +1045,45 @@ namespace parallax::sa::map_prototype
                 }
             }
 
-            const render::Rect bar = canvas.Place(render::Anchor::BottomLeft, {32.0f, -32.0f}, {1320.0f, 84.0f});
+            const render::Rect bar = canvas.Place(render::Anchor::BottomLeft, {32.0f, -32.0f}, {1320.0f, 118.0f});
             painter.FillRoundedRect(bar, 8.0f, kDark.WithAlpha(215));
             const float fps = gFrameSeconds > 0.0f ? 1.0f / gFrameSeconds : 0.0f;
             painter.DrawString({bar.left + 20.0f, bar.top + 18.0f},
-                               std::format("Map prototype   {:.0f} FPS   video card {:.1f} ms   {} thousand triangles   "
-                                           "place {:.0f}, {:.0f}   distance {:.0f} m   marks {}",
-                                           fps, gGpu.milliseconds, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y,
-                                           gCurrent.distance, gMarks),
+                               std::format("Map prototype   {:.0f} FPS   {} thousand triangles   place {:.0f}, {:.0f}   "
+                                           "distance {:.0f} m   marks {}",
+                                           fps, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y, gCurrent.distance, gMarks),
                                {fonts::TextMedium(), 22.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 52.0f},
+                               std::format("Milliseconds   game {:.1f}   its lists {:.1f}   map {:.1f}   showing {:.1f}   "
+                                           "video card {:.1f}",
+                                           TimeOf(Stage::Game), TimeOf(Stage::Lists), TimeOf(Stage::Map),
+                                           TimeOf(Stage::Show), gGpu.milliseconds),
+                               {fonts::Text(), 20.0f, kWhite, 0.0f});
+            painter.DrawString({bar.left + 20.0f, bar.top + 84.0f},
                                "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     "
                                "M  mark a flaw     F11  close",
                                {fonts::Text(), 20.0f, kWhite.WithAlpha(210), 0.0f});
         }
 
-        // Writes the average speed every two seconds, to compare zoom levels after a test. The three numbers tell
-        // what to speed up: the whole frame, the commands of the map on the processor, its work on the video card.
-        void LogSpeed(float seconds, float drawing)
+        // Writes the average speed every two seconds, to compare zoom levels after a test. The stages tell what to
+        // speed up; what is missing from the whole frame is the rest of the game.
+        void LogSpeed(float seconds)
         {
-            ++gLoggedFrames;
-            gLoggedSeconds += seconds;
-            gLoggedDrawing += drawing;
-            if (gLoggedSeconds < 2.0f)
+            ++gSpeed.frames;
+            gSpeed.seconds += seconds;
+            if (gSpeed.seconds < 2.0f)
             {
                 return;
             }
-            const float frames = static_cast<float>(gLoggedFrames);
-            log::Info("Map prototype speed: {:.0f} FPS, processor {:.2f} ms, video card {:.2f} ms, {} triangles in {} "
-                      "draws at {:.0f} m, tilt {:.0f}",
-                      frames / gLoggedSeconds, gLoggedDrawing / frames * 1000.0f, gGpu.milliseconds, gTrianglesDrawn,
-                      gDrawCalls, gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
-            gLoggedFrames = 0;
-            gLoggedSeconds = 0.0f;
-            gLoggedDrawing = 0.0f;
+            const float frames = static_cast<float>(gSpeed.frames);
+            std::ranges::transform(gSpeed.stages, gStageTimes.begin(),
+                                   [frames](float sum) { return sum / frames * 1000.0f; });
+            log::Info("Map prototype speed: {:.0f} FPS, a frame {:.1f} ms: game {:.2f}, lists {:.2f}, map {:.2f}, "
+                      "showing {:.2f}; video card {:.2f} ms, {} triangles in {} draws at {:.0f} m, tilt {:.0f}",
+                      frames / gSpeed.seconds, gSpeed.seconds / frames * 1000.0f, TimeOf(Stage::Game), TimeOf(Stage::Lists),
+                      TimeOf(Stage::Map), TimeOf(Stage::Show), gGpu.milliseconds, gTrianglesDrawn, gDrawCalls,
+                      gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
+            gSpeed = {};
             AdaptSmoothness();
         }
 
@@ -1073,59 +1120,79 @@ namespace parallax::sa::map_prototype
             MoveCamera(seconds);
 
             const Camera camera = MakeCamera(gCurrent, gGround, SCREEN_WIDTH / SCREEN_HEIGHT);
-            gGpu.Start(device);
-            DrawSmoothScene(device, camera);
-            gGpu.Stop();
-            const float drawing = std::chrono::duration<float>(Clock::now() - now).count();
+            {
+                const StageTimer timer(Stage::Map);
+                gGpu.Start(device);
+                DrawSmoothScene(device, camera);
+                gGpu.Stop();
+            }
             DrawOverlay(camera);
-            LogSpeed(seconds, drawing);
+            LogSpeed(seconds);
         }
 
         // --- The world behind the map -----------------------------------------------------------
 
-        // The map covers the whole screen, so nobody sees the world that the game draws behind it. Leaving
-        // that out gives the map the time of a whole frame of the game.
-        constexpr std::uintptr_t kRenderScene = 0x53DF40;   // RenderScene(): the world
-        constexpr std::uintptr_t kRenderEffects = 0x53E170; // RenderEffects(): shadows, particles, coronas
+        // The functions of the game that a frame consists of.
+        constexpr std::uintptr_t kProcessGame = 0x53BEE0;         // CGame::Process()
+        constexpr std::uintptr_t kConstructRenderList = 0x5556E0; // CRenderer::ConstructRenderList()
+        constexpr std::uintptr_t kPreRender = 0x553910;           // CRenderer::PreRender()
+        constexpr std::uintptr_t kRenderScene = 0x53DF40;         // RenderScene(): the world
+        constexpr std::uintptr_t kRenderEffects = 0x53E170;       // RenderEffects(): shadows, particles, coronas
+        constexpr std::uintptr_t kShowPicture = 0x745240;         // psCameraShowRaster(camera)
 
         // Function-local statics, constructed on first use (see Log.cpp for why).
-        SafetyHookInline& RenderSceneHook()
+        template <std::uintptr_t Address>
+        SafetyHookInline& HookAt()
         {
             static SafetyHookInline hook;
             return hook;
         }
 
-        SafetyHookInline& RenderEffectsHook()
+        template <std::uintptr_t Address, typename Function>
+        bool Replace(Function* replacement)
         {
-            static SafetyHookInline hook;
-            return hook;
+            HookAt<Address>() =
+                safetyhook::create_inline(reinterpret_cast<void*>(Address), reinterpret_cast<void*>(replacement));
+            return static_cast<bool>(HookAt<Address>());
         }
 
-        void RenderScene()
+        // The game does its part as always, with a clock beside it.
+        template <std::uintptr_t Address, Stage Part>
+        void Timed()
+        {
+            const StageTimer timer(Part);
+            HookAt<Address>().template call<void>();
+        }
+
+        RwCamera* ShowPicture(RwCamera* camera)
+        {
+            const StageTimer timer(Stage::Show);
+            return HookAt<kShowPicture>().call<RwCamera*>(camera);
+        }
+
+        // The map covers the whole screen, so nobody sees the world that the game draws behind it. Leaving
+        // that out gives the map the time of a whole frame of the game.
+        template <std::uintptr_t Address>
+        void UnlessCovered()
         {
             if (!CoversScreen())
             {
-                RenderSceneHook().call<void>();
+                HookAt<Address>().template call<void>();
             }
         }
 
-        void RenderEffects()
+        void HookFrame()
         {
-            if (!CoversScreen())
-            {
-                RenderEffectsHook().call<void>();
-            }
-        }
-
-        void HookWorld()
-        {
-            RenderSceneHook() = safetyhook::create_inline(reinterpret_cast<void*>(kRenderScene),
-                                                          reinterpret_cast<void*>(&RenderScene));
-            RenderEffectsHook() = safetyhook::create_inline(reinterpret_cast<void*>(kRenderEffects),
-                                                            reinterpret_cast<void*>(&RenderEffects));
-            if (!RenderSceneHook() || !RenderEffectsHook())
+            if (!Replace<kRenderScene>(&UnlessCovered<kRenderScene>) ||
+                !Replace<kRenderEffects>(&UnlessCovered<kRenderEffects>))
             {
                 log::Warning("Map prototype: the world is drawn behind the map, so the map is slower than it could be");
+            }
+            if (!Replace<kProcessGame>(&Timed<kProcessGame, Stage::Game>) ||
+                !Replace<kConstructRenderList>(&Timed<kConstructRenderList, Stage::Lists>) ||
+                !Replace<kPreRender>(&Timed<kPreRender, Stage::Lists>) || !Replace<kShowPicture>(&ShowPicture))
+            {
+                log::Warning("Map prototype: some parts of a frame can't be measured");
             }
         }
 
@@ -1149,9 +1216,7 @@ namespace parallax::sa::map_prototype
             gVisible = true;
             gFrameSeconds = 1.0f / 60.0f;
             gLastFrame = Clock::now();
-            gLoggedFrames = 0;
-            gLoggedSeconds = 0.0f;
-            gLoggedDrawing = 0.0f;
+            gSpeed = {};
             ResetView();
             if (!panorama::IsActive())
             {
@@ -1278,7 +1343,7 @@ namespace parallax::sa::map_prototype
 
     void Install()
     {
-        HookWorld();
+        HookFrame();
         plugin::Events::drawingEvent += [] { Draw(); };
         // Before the mod's own screens handle their keys, right after the keyboard is read.
         plugin::Events::gameProcessEvent.before += [] {
