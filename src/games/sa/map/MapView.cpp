@@ -161,9 +161,9 @@ namespace parallax::sa::map_screen
         {
             DrawPlayer(painter, *view.player);
         }
-        DrawCursor(painter, view.cursor);
         DrawBar(painter, view);
         DrawPlace(painter, view.place);
         DrawPromptColumn(painter, view.prompts);
+        DrawCursor(painter, view.cursor); // over everything, so the mouse never gets lost
     }
 }

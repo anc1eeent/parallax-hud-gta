@@ -3,8 +3,12 @@
 // Like the settings, it covers the pause menu's own page. For the game the pause menu stays open all the
 // time, so the world stands still and isn't drawn behind the map.
 //
-// Keyboard: W A S D or the arrows move the map, + and - zoom, Q and E turn it, T switches between the 3D and
-// the 2D view, Home shows the whole state.
+// A ring points at a place: at the mouse, or in the middle of the screen while keys or a gamepad move the map.
+//
+//              Move               Zoom       Turn          2D / 3D              Go to the player
+//   Keyboard   W A S D, arrows    + and -    Q and E       T                    C
+//   Mouse      left button        wheel      right button
+//   Gamepad    left stick         triggers   right stick   press right stick    press left stick
 
 #pragma once
 

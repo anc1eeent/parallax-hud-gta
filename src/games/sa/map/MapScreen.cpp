@@ -11,6 +11,7 @@
 #include <extensions/Screen.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -51,9 +52,21 @@ namespace parallax::sa::map_screen
         constexpr float kTurnSpeed = 1.4f; // radians
         // One notch of the mouse wheel.
         constexpr float kZoomPerNotch = 0.22f;
+        // How far the mouse turns the map, in radians for one unit of the canvas.
+        constexpr float kTurnPerUnit = 0.004f;
+        // The mouse has to move so far, in units of the canvas, before a press becomes a drag.
+        constexpr float kDragThreshold = 6.0f;
 
         // What the map fades in from: the shade of the pause menu.
         constexpr render::Color kShade = render::Color::FromHex(0x16201A);
+
+        // The left button is down.
+        struct Press
+        {
+            int x = 0;
+            int y = 0;
+            std::optional<map::Vector> held; // the place of the map that the mouse drags
+        };
 
         struct State
         {
@@ -65,6 +78,10 @@ namespace parallax::sa::map_screen
             Clock::time_point openedAt;
             Clock::time_point drawnAt;
             float frameSeconds = 0.0f;
+            int mouseX = 0;
+            int mouseY = 0;
+            bool mousePoints = false; // the ring is at the mouse, not in the middle
+            std::optional<Press> press;
             // The player's own Frame Limiter setting while the map keeps the limiter off.
             std::optional<bool> savedLimiter;
         };
@@ -145,7 +162,12 @@ namespace parallax::sa::map_screen
             return state.scene.has_value();
         }
 
-        // --- Keys -----------------------------------------------------------------------------------
+        // --- Keys, mouse and gamepad ----------------------------------------------------------------
+
+        float Aspect()
+        {
+            return SCREEN_WIDTH / SCREEN_HEIGHT;
+        }
 
         // 1, -1 or 0: which of two directions is held down.
         float Direction(bool forward, bool backward)
@@ -153,40 +175,171 @@ namespace parallax::sa::map_screen
             return (forward ? 1.0f : 0.0f) - (backward ? 1.0f : 0.0f);
         }
 
-        void HandleKeyboard(State& state)
+        // Where the ring is: at the mouse, or in the middle of the screen while keys or a gamepad move the map.
+        map::ScreenPoint Cursor(const State& state)
         {
-            const float seconds = state.frameSeconds;
-            const float away = Direction(input::IsDown(VK_SUBTRACT) || input::IsDown(VK_OEM_MINUS) || input::IsDown(VK_NEXT),
-                                         input::IsDown(VK_ADD) || input::IsDown(VK_OEM_PLUS) || input::IsDown(VK_PRIOR));
-            const float right = Direction(input::IsDown('D') || input::IsDown(VK_RIGHT),
-                                          input::IsDown('A') || input::IsDown(VK_LEFT));
-            const float up = Direction(input::IsDown('W') || input::IsDown(VK_UP),
-                                       input::IsDown('S') || input::IsDown(VK_DOWN));
-            const float step = state.motion.Target().distance * kMoveSpeed * seconds;
-            state.motion.Zoom(away * kZoomSpeed * seconds);
-            state.motion.Pan(right * step, up * step);
-            state.motion.Turn(Direction(input::IsDown('E'), input::IsDown('Q')) * kTurnSpeed * seconds);
-
-            if (input::Pressed('T'))
+            if (!state.mousePoints)
             {
-                state.motion.SetFlat(!state.motion.IsFlat());
+                return {};
             }
-            if (input::Pressed(VK_HOME))
+            return {static_cast<float>(state.mouseX) / SCREEN_WIDTH * 2.0f - 1.0f,
+                    1.0f - static_cast<float>(state.mouseY) / SCREEN_HEIGHT * 2.0f};
+        }
+
+        // The place on the map that the ring points at.
+        map::Vector PlaceUnderCursor(const State& state)
+        {
+            const map::Heights& heights = state.scene->heights;
+            const map::Camera camera = map::MakeCamera(state.motion.Current(), state.motion.Ground(), Aspect(), heights);
+            return map::PickGround(camera, Cursor(state), heights.ground);
+        }
+
+        void Zoom(State& state, float amount)
+        {
+            state.motion.Zoom(amount, Cursor(state), Aspect(), state.scene->heights);
+        }
+
+        // `right` and `up` go from -1 to 1.
+        void Move(State& state, float right, float up)
+        {
+            const float step = state.motion.Target().distance * kMoveSpeed * state.frameSeconds;
+            state.motion.Pan(right * step, up * step);
+        }
+
+        void Turn(State& state, float part)
+        {
+            state.motion.Turn(part * kTurnSpeed * state.frameSeconds);
+        }
+
+        void ToggleFlatView(State& state)
+        {
+            state.motion.SetFlat(!state.motion.IsFlat());
+        }
+
+        // Goes to the player, no farther away than when the map opens.
+        void CenterOnPlayer(State& state)
+        {
+            state.mousePoints = false;
+            if (!game_info::MarksHidden())
             {
-                state.motion.FlyTo(0.0f, 0.0f, map::kFarthest);
+                const game_info::Player player = game_info::FindPlayer();
+                state.motion.FlyTo(player.x, player.y, std::min(state.motion.Target().distance, kOpeningDistance));
             }
         }
 
-        void HandleWheel(State& state)
+        void HandleKeyboard(State& state)
         {
+            constexpr std::array kMoveKeys{static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('S'),
+                                           static_cast<int>('D'), VK_UP, VK_LEFT, VK_DOWN, VK_RIGHT};
+            if (std::ranges::any_of(kMoveKeys, [](int key) { return input::Pressed(key); }))
+            {
+                state.mousePoints = false;
+            }
+            Move(state,
+                 Direction(input::IsDown('D') || input::IsDown(VK_RIGHT), input::IsDown('A') || input::IsDown(VK_LEFT)),
+                 Direction(input::IsDown('W') || input::IsDown(VK_UP), input::IsDown('S') || input::IsDown(VK_DOWN)));
+            Turn(state, Direction(input::IsDown('E'), input::IsDown('Q')));
+
+            const float away =
+                Direction(input::IsDown(VK_SUBTRACT) || input::IsDown(VK_OEM_MINUS) || input::IsDown(VK_NEXT),
+                          input::IsDown(VK_ADD) || input::IsDown(VK_OEM_PLUS) || input::IsDown(VK_PRIOR));
+            Zoom(state, away * kZoomSpeed * state.frameSeconds);
+
+            if (input::Pressed('T'))
+            {
+                ToggleFlatView(state);
+            }
+            if (input::Pressed('C'))
+            {
+                CenterOnPlayer(state);
+            }
+        }
+
+        // The left button drags the map, the right one turns it, the wheel zooms.
+        void HandleMouse(State& state)
+        {
+            // The game window reports the mouse here, in pixels, while a menu is open.
+            const int x = std::clamp(FrontEndMenuManager.m_nMouseTempPosX, 0, static_cast<int>(SCREEN_WIDTH));
+            const int y = std::clamp(FrontEndMenuManager.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
+            const int movedX = x - state.mouseX;
+            const bool moved = movedX != 0 || y != state.mouseY;
+            state.mouseX = x;
+            state.mouseY = y;
+            const float pixelsPerUnit = render::Canvas(SCREEN_WIDTH, SCREEN_HEIGHT).Scale();
+
+            if (moved || input::Pressed(VK_LBUTTON))
+            {
+                state.mousePoints = true;
+            }
+            if (input::Pressed(VK_LBUTTON))
+            {
+                state.press = Press{x, y, std::nullopt};
+            }
+            if (state.press)
+            {
+                Press& press = *state.press;
+                const float distance = std::hypot(static_cast<float>(x - press.x), static_cast<float>(y - press.y));
+                if (!press.held && distance > kDragThreshold * pixelsPerUnit)
+                {
+                    press.held = PlaceUnderCursor(state);
+                }
+                if (press.held)
+                {
+                    state.motion.Drag(*press.held, Cursor(state), state.frameSeconds, Aspect(), state.scene->heights);
+                }
+                if (!input::IsDown(VK_LBUTTON))
+                {
+                    if (press.held)
+                    {
+                        state.motion.Release();
+                    }
+                    state.press.reset();
+                }
+            }
+
+            if (input::IsDown(VK_RBUTTON))
+            {
+                state.motion.Turn(static_cast<float>(movedX) / pixelsPerUnit * kTurnPerUnit);
+            }
+
             const CMouseControllerState& mouse = CPad::NewMouseControllerState;
-            state.motion.Zoom(Direction(mouse.wheelDown != 0, mouse.wheelUp != 0) * kZoomPerNotch);
+            Zoom(state, Direction(mouse.wheelDown != 0, mouse.wheelUp != 0) * kZoomPerNotch);
+        }
+
+        // As in GTA 6: the left stick moves, the right one turns and zooms, and so do the triggers; pressing the
+        // left stick goes to the player, pressing the right one switches between 2D and 3D.
+        void HandleGamepad(State& state)
+        {
+            // While a menu is open, the game keeps the keyboard and the mouse out of this state.
+            const CPad* pad = CPad::GetPad(0);
+            const CControllerState& now = pad->NewState;
+            const CControllerState& before = pad->OldState;
+            const auto stick = [](short value) { return std::clamp(static_cast<float>(value) / 128.0f, -1.0f, 1.0f); };
+
+            if (now.LeftStickX != 0 || now.LeftStickY != 0)
+            {
+                state.mousePoints = false;
+                Move(state, stick(now.LeftStickX), -stick(now.LeftStickY));
+            }
+            Turn(state, stick(now.RightStickX));
+            const float away = stick(now.RightStickY) + Direction(now.LeftShoulder2 != 0, now.RightShoulder2 != 0);
+            Zoom(state, std::clamp(away, -1.0f, 1.0f) * kZoomSpeed * state.frameSeconds);
+
+            if (now.ShockButtonL != 0 && before.ShockButtonL == 0)
+            {
+                CenterOnPlayer(state);
+            }
+            if (now.ShockButtonR != 0 && before.ShockButtonR == 0)
+            {
+                ToggleFlatView(state);
+            }
         }
 
         // --- What the screen shows ------------------------------------------------------------------
 
         std::vector<Prompt> Prompts(const State& state)
         {
+            static constexpr Text kCenter{"CENTER", "CENTRER", "ZENTRIEREN", "CENTRA", "CENTRAR"};
             static constexpr Text kFlatView{"2D VIEW", "VUE 2D", "2D-ANSICHT", "VISTA 2D", "VISTA 2D"};
             static constexpr Text kSpaceView{"3D VIEW", "VUE 3D", "3D-ANSICHT", "VISTA 3D", "VISTA 3D"};
             static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR"};
@@ -194,8 +347,15 @@ namespace parallax::sa::map_screen
 
             const bool flat = state.motion.IsFlat();
             std::vector<Prompt> prompts;
+            if (!game_info::MarksHidden())
+            {
+                prompts.push_back({kCenter, "C"});
+            }
             prompts.push_back({flat ? kSpaceView : kFlatView, "T"});
-            prompts.push_back({kTurn, "Q / E"});
+            if (!flat)
+            {
+                prompts.push_back({kTurn, "Q / E"});
+            }
             prompts.push_back({kBack, "BACKSPACE"});
             return prompts;
         }
@@ -283,6 +443,10 @@ namespace parallax::sa::map_screen
             state.motion.JumpTo(player.x, player.y, kOpeningDistance, state.scene->heights);
         }
         state.open = true;
+        state.mouseX = std::clamp(FrontEndMenuManager.m_nMouseTempPosX, 0, static_cast<int>(SCREEN_WIDTH));
+        state.mouseY = std::clamp(FrontEndMenuManager.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
+        state.mousePoints = false;
+        state.press.reset();
         state.openedAt = state.drawnAt = Clock::now();
         state.frameSeconds = 0.0f;
         LiftFrameLimiter(state);
@@ -317,8 +481,9 @@ namespace parallax::sa::map_screen
         {
             return;
         }
+        HandleMouse(state);
         HandleKeyboard(state);
-        HandleWheel(state);
+        HandleGamepad(state);
 #if defined(DEBUG)
         map_tools::HandleInput(state.motion.Current());
 #endif
@@ -338,22 +503,23 @@ namespace parallax::sa::map_screen
         state.drawnAt = now;
         state.motion.Update(state.frameSeconds, state.scene->heights);
 
-        const map::Camera camera = map::MakeCamera(state.motion.Current(), state.motion.Ground(),
-                                                   SCREEN_WIDTH / SCREEN_HEIGHT, state.scene->heights);
+        const map::Camera camera = map::MakeCamera(state.motion.Current(), state.motion.Ground(), Aspect(),
+                                                   state.scene->heights);
         state.renderer.Draw(device, *state.scene, camera);
         const float mapSeconds = SecondsBetween(now, Clock::now());
 
         const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
         render::Painter painter(canvas);
 
-        const map::View& place = state.motion.Current();
+        const map::ScreenPoint cursor = Cursor(state);
+        const map::Vector place = PlaceUnderCursor(state);
         const std::vector<Prompt> prompts = Prompts(state);
         const View view{
             .time = game_info::Time(),
             .money = game_info::Money(),
-            .place = game_info::PlaceName(place.x, place.y, state.motion.Ground()),
+            .place = game_info::PlaceName(place.x, place.y, place.z),
             .player = MarkPlayer(camera, canvas),
-            .cursor = canvas.AnchorPoint(render::Anchor::Center),
+            .cursor = {(cursor.x * 0.5f + 0.5f) * canvas.Width(), (0.5f - cursor.y * 0.5f) * canvas.Height()},
             .prompts = prompts,
         };
         map_screen::Draw(painter, view);
