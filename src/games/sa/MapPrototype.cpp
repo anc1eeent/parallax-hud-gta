@@ -86,7 +86,7 @@ namespace parallax::sa::map_prototype
             Water, // lakes and pools above the sea
             Buildings,
             Sea,
-            Cliffs, // steep land
+            Cliffs, // steep land, with its light in the colors: see DrawScene
             Tracks, // dirt roads and railways
             Roads,
             HighwayEdges,
@@ -973,7 +973,8 @@ namespace parallax::sa::map_prototype
                 {.layer = Layer::Decks, .detail = detail, .lit = true},
                 {.layer = Layer::Ground, .detail = detail, .lit = true,
                  .area = stencil ? Area::Land : Area::Everywhere},
-                {.layer = Layer::Cliffs, .detail = detail, .lit = true, .area = stencil ? Area::Land : Area::Everywhere},
+                // The light lies over the map from above, so it would be smeared down a steep face.
+                {.layer = Layer::Cliffs, .detail = detail, .area = stencil ? Area::Land : Area::Everywhere},
                 {.layer = Layer::Water, .detail = detail, .lit = true},
                 {.layer = Layer::Sea, .detail = Detail::Simple, .lit = true},
                 {.layer = Layer::Roads, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
