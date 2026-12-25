@@ -24,6 +24,7 @@
 #include <format>
 #include <fstream>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "core/Input.h"
@@ -126,6 +127,10 @@ namespace parallax::sa::map_prototype
         constexpr float kFullTilt = 56.0f * 3.14159265f / 180.0f;
         // Small details are left out farther than this from the camera.
         constexpr float kDetailDistance = 2000.0f;
+        // Farther than this the map shows wide roads without edges: thin ones would break up into dots.
+        constexpr float kWideRoadsFrom = 3600.0f;
+        // See SetShift.
+        constexpr float kFullShiftUntil = 1000.0f;
 
         struct View
         {
@@ -339,6 +344,7 @@ namespace parallax::sa::map_prototype
             Vector right;
             Vector up;
             Vector forward;
+            float distance = 0.0f;
             D3DMATRIX view;
             D3DMATRIX projection;
             std::array<float, 16> combined; // view * projection, for vectors written as rows
@@ -357,6 +363,7 @@ namespace parallax::sa::map_prototype
             camera.right = right;
             camera.up = up;
             camera.forward = forward;
+            camera.distance = view.distance;
             camera.eye = {view.x - forward.x * view.distance, view.y - forward.y * view.distance,
                           ground - forward.z * view.distance};
 
@@ -428,7 +435,19 @@ namespace parallax::sa::map_prototype
         {
             Layer layer;
             IDirect3DTexture9* picture = nullptr;
+            float shift = 0.0f; // how much nearer the layer counts as, as a part of its distance
         };
+
+        // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
+        // with a shift is drawn in its place but compared as if it were nearer.
+        void SetShift(IDirect3DDevice9* device, const Camera& camera, float shift)
+        {
+            // From high above the same part of the distance would be tens of meters and show roads through bridges.
+            const float limited = shift * std::min(1.0f, kFullShiftUntil / camera.distance);
+            D3DMATRIX projection = camera.projection;
+            projection.m[3][2] *= 1.0f + limited;
+            device->SetTransform(D3DTS_PROJECTION, &projection);
+        }
 
         // Lays a picture over the map from above: places it by the world position instead of coordinates in the
         // vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
@@ -467,6 +486,7 @@ namespace parallax::sa::map_prototype
         void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass)
         {
             SetPicture(device, camera, pass.picture);
+            SetShift(device, camera, pass.shift);
             for (const Chunk& chunk : gScene->layers[static_cast<std::size_t>(pass.layer)])
             {
                 const ChunkHeader& header = chunk.header;
@@ -554,18 +574,35 @@ namespace parallax::sa::map_prototype
                 device->SetSamplerState(0, state, value);
             }
 
-            const Pass passes[] = {
+            const Pass land[] = {
                 {Layer::Sea, gScene->sea.Get()},
                 {Layer::Ground, gScene->land.Get()},
                 {Layer::Water},
                 {Layer::Buildings},
                 {Layer::Details},
             };
+            // Edges first: where roads meet, the road of one covers the edge of the other.
+            constexpr Pass kRoads[] = {
+                {Layer::RoadEdges, nullptr, 0.0040f},
+                {Layer::Roads, nullptr, 0.0055f},
+                {Layer::HighwayEdges, nullptr, 0.0060f},
+                {Layer::Highways, nullptr, 0.0070f},
+            };
+            constexpr Pass kWideRoads[] = {
+                {Layer::RoadEdges},
+                {Layer::FarRoads, nullptr, 0.0055f},
+                {Layer::FarHighways, nullptr, 0.0070f},
+            };
             gTrianglesDrawn = 0;
-            for (const Pass& pass : passes)
+            const auto draw = [&](std::span<const Pass> passes)
             {
-                DrawLayer(device, camera, pass);
-            }
+                for (const Pass& pass : passes)
+                {
+                    DrawLayer(device, camera, pass);
+                }
+            };
+            draw(land);
+            draw(camera.distance > kWideRoadsFrom ? std::span<const Pass>(kWideRoads) : std::span<const Pass>(kRoads));
 
             saved->Apply();
         }
