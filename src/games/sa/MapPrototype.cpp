@@ -797,11 +797,15 @@ namespace parallax::sa::map_prototype
         int gMostSamples = 8;
         constexpr float kSlowGpuMilliseconds = 5.0f;
 
+        // Every state of the device as the game left it.
+        ComPtr<IDirect3DStateBlock9> gGameStates;
+
         // These live in video memory: Direct3D can't restart while they exist.
         void ReleaseVideoMemory()
         {
             gSmooth.reset();
             gGpu = {};
+            gGameStates.Reset();
         }
 
         bool PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
@@ -960,9 +964,9 @@ namespace parallax::sa::map_prototype
 
         void DrawScene(IDirect3DDevice9* device, const Camera& camera)
         {
-            // Remembers every state of the device and puts it back, so RenderWare's own record stays true.
-            ComPtr<IDirect3DStateBlock9> saved;
-            if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &saved)))
+            // Remembers every state of the device and puts it back, so RenderWare's own record stays true. Making the
+            // record takes long, filling it again does not, so one is enough for all frames.
+            if (FAILED(gGameStates ? gGameStates->Capture() : device->CreateStateBlock(D3DSBT_ALL, &gGameStates)))
             {
                 return;
             }
@@ -1028,7 +1032,7 @@ namespace parallax::sa::map_prototype
                 }
             }
 
-            saved->Apply();
+            gGameStates->Apply();
         }
 
         void DrawOverlay(const Camera& camera)
