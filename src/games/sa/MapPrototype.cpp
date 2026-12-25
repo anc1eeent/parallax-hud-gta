@@ -512,6 +512,90 @@ namespace parallax::sa::map_prototype
             }
         }
 
+        // --- Smooth edges -----------------------------------------------------------------------
+
+        // Straight lines of roads and roofs need several samples per pixel, whatever the player chose for the
+        // game. The map is drawn into its own surface and copied to the screen, which merges the samples.
+        struct SmoothTarget
+        {
+            ComPtr<IDirect3DSurface9> color;
+            ComPtr<IDirect3DSurface9> depth;
+            UINT width = 0;
+            UINT height = 0;
+        };
+        std::optional<SmoothTarget> gSmooth;
+        bool gSmoothFailed = false;
+
+        // The surfaces live in video memory: Direct3D can't restart while they exist.
+        void ReleaseSmoothTarget()
+        {
+            gSmooth.reset();
+        }
+
+        bool PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
+        {
+            if (gSmooth && gSmooth->width == screen.Width && gSmooth->height == screen.Height)
+            {
+                return true;
+            }
+            // With the game's own anti-aliasing on, the screen is smooth already.
+            if (gSmoothFailed || screen.MultiSampleType != D3DMULTISAMPLE_NONE)
+            {
+                return false;
+            }
+            for (const D3DMULTISAMPLE_TYPE samples : {D3DMULTISAMPLE_8_SAMPLES, D3DMULTISAMPLE_4_SAMPLES,
+                                                      D3DMULTISAMPLE_2_SAMPLES})
+            {
+                SmoothTarget target;
+                target.width = screen.Width;
+                target.height = screen.Height;
+                if (SUCCEEDED(device->CreateRenderTarget(screen.Width, screen.Height, screen.Format, samples, 0, FALSE,
+                                                         &target.color, nullptr)) &&
+                    SUCCEEDED(device->CreateDepthStencilSurface(screen.Width, screen.Height, D3DFMT_D24S8, samples, 0,
+                                                                TRUE, &target.depth, nullptr)))
+                {
+                    log::Info("Map prototype: smooth edges with {} samples", static_cast<int>(samples));
+                    gSmooth = std::move(target);
+                    return true;
+                }
+            }
+            log::Warning("Map prototype: no smooth edges on this video card");
+            gSmoothFailed = true;
+            return false;
+        }
+
+        void DrawScene(IDirect3DDevice9* device, const Camera& camera);
+
+        void DrawSmoothScene(IDirect3DDevice9* device, const Camera& camera)
+        {
+            ComPtr<IDirect3DSurface9> screen;
+            ComPtr<IDirect3DSurface9> screenDepth;
+            D3DSURFACE_DESC description{};
+            D3DVIEWPORT9 viewport{};
+            if (FAILED(device->GetRenderTarget(0, &screen)) || FAILED(screen->GetDesc(&description)) ||
+                FAILED(device->GetViewport(&viewport)) || !PrepareSmoothTarget(device, description))
+            {
+                DrawScene(device, camera);
+                return;
+            }
+            device->GetDepthStencilSurface(&screenDepth);
+
+            // Setting a target also resets the viewport to the whole surface.
+            device->SetRenderTarget(0, gSmooth->color.Get());
+            device->SetDepthStencilSurface(gSmooth->depth.Get());
+            DrawScene(device, camera);
+            device->SetRenderTarget(0, screen.Get());
+            device->SetDepthStencilSurface(screenDepth.Get());
+            device->SetViewport(&viewport);
+            if (FAILED(device->StretchRect(gSmooth->color.Get(), nullptr, screen.Get(), nullptr, D3DTEXF_NONE)))
+            {
+                log::Warning("Map prototype: the smooth picture couldn't be copied to the screen");
+                gSmoothFailed = true;
+                ReleaseSmoothTarget();
+                DrawScene(device, camera);
+            }
+        }
+
         void DrawScene(IDirect3DDevice9* device, const Camera& camera)
         {
             // Remembers every state of the device and puts it back, so RenderWare's own record stays true.
@@ -548,6 +632,7 @@ namespace parallax::sa::map_prototype
                 {D3DRS_SRGBWRITEENABLE, FALSE},   {D3DRS_DEPTHBIAS, 0},
                 {D3DRS_SLOPESCALEDEPTHBIAS, 0},   {D3DRS_VERTEXBLEND, D3DVBF_DISABLE},
                 {D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE}, {D3DRS_WRAP0, 0},
+                {D3DRS_MULTISAMPLEANTIALIAS, TRUE},      {D3DRS_MULTISAMPLEMASK, 0xFFFFFFFF},
             };
             for (const auto& [state, value] : kStates)
             {
@@ -685,7 +770,7 @@ namespace parallax::sa::map_prototype
             gGround = std::lerp(gGround, GroundAt(gCurrent.x, gCurrent.y), follow);
 
             const Camera camera = MakeCamera(gCurrent, gGround, SCREEN_WIDTH / SCREEN_HEIGHT);
-            DrawScene(device, camera);
+            DrawSmoothScene(device, camera);
             DrawOverlay(camera);
             LogSpeed(seconds);
         }
@@ -729,6 +814,7 @@ namespace parallax::sa::map_prototype
         void Close()
         {
             gVisible = false;
+            ReleaseSmoothTarget();
             log::Info("Map prototype closed: {:.0f} FPS, {} triangles at {:.0f} m", 1.0f / gFrameSeconds,
                       gTrianglesDrawn, gCurrent.distance);
             if (!panorama::IsActive())
@@ -832,6 +918,11 @@ namespace parallax::sa::map_prototype
             HandleInput();
             LiftFrameLimiter(gVisible && !FrontEndMenuManager.m_bMenuActive && !settings_screen::IsOpen());
         };
-        plugin::Events::shutdownRwEvent += [] { gScene.reset(); };
+        plugin::Events::d3dLostEvent += [] { ReleaseSmoothTarget(); };
+        plugin::Events::shutdownRwEvent += []
+        {
+            ReleaseSmoothTarget();
+            gScene.reset();
+        };
     }
 }
