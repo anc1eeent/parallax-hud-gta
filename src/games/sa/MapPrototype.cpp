@@ -43,18 +43,27 @@ namespace parallax::sa::map_prototype
         using Microsoft::WRL::ComPtr;
 
         // --- The scene file ---------------------------------------------------------------------
-        // Written by the research script. A header, a coarse grid of ground heights, then the tiles.
+        // Written by the research script. A header, a coarse grid of ground heights, two pictures (the land
+        // and the sea from above), then the chunks: square pieces of one layer each, sorted by layer.
 
         constexpr int kGridSize = 64;
         constexpr float kGridCell = 100.0f;
         constexpr float kWorldEdge = 3200.0f;
+        // Both pictures cover a square with this side, centered on the middle of the map.
+        constexpr float kPictureSide = 6144.0f;
 
         struct FileHeader
         {
             char magic[4];
             std::uint32_t version;
-            std::uint32_t tileCount;
+            std::uint32_t chunkCount;
             std::uint32_t waterColor;
+        };
+
+        struct PictureHeader
+        {
+            std::uint32_t size;
+            std::uint32_t levels;
         };
 
         struct Vertex
@@ -64,18 +73,35 @@ namespace parallax::sa::map_prototype
         };
         constexpr DWORD kVertexFormat = D3DFVF_XYZ | D3DFVF_DIFFUSE;
 
-        // The triangles of a tile, in the order they are stored: ground and roads, buildings, small details.
-        struct TileHeader
+        enum class Layer : std::uint32_t
         {
+            Ground,
+            Water, // lakes and pools above the sea
+            Buildings,
+            Details, // small parts of buildings
+            RoadEdges, // also dirt tracks and railways
+            Roads,
+            HighwayEdges,
+            Highways,
+            FarRoads, // wider roads for the view of the whole state
+            FarHighways,
+            Sea,
+            Count,
+        };
+        constexpr std::size_t kLayerCount = static_cast<std::size_t>(Layer::Count);
+
+        struct ChunkHeader
+        {
+            Layer layer;
             float low[3];
             float high[3];
             std::uint32_t vertexCount;
-            std::uint32_t indexCounts[3];
+            std::uint32_t indexCount;
         };
 
-        struct Tile
+        struct Chunk
         {
-            TileHeader header{};
+            ChunkHeader header{};
             ComPtr<IDirect3DVertexBuffer9> vertices;
             ComPtr<IDirect3DIndexBuffer9> indices;
         };
@@ -84,7 +110,9 @@ namespace parallax::sa::map_prototype
         {
             std::uint32_t waterColor = 0;
             std::array<float, kGridSize * kGridSize> heights{};
-            std::vector<Tile> tiles;
+            ComPtr<IDirect3DTexture9> land;
+            ComPtr<IDirect3DTexture9> sea;
+            std::array<std::vector<Chunk>, kLayerCount> layers;
         };
 
         // --- The camera -------------------------------------------------------------------------
@@ -144,6 +172,89 @@ namespace parallax::sa::map_prototype
             return static_cast<IDirect3DDevice9*>(RwD3D9GetCurrentD3DDevice());
         }
 
+        // Reads a picture compressed as DXT1, with all of its smaller levels.
+        ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file)
+        {
+            PictureHeader header{};
+            D3DCAPS9 caps{};
+            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || FAILED(device->GetDeviceCaps(&caps)))
+            {
+                return nullptr;
+            }
+            // Old video cards can't hold the largest level; the next one is then the sharpest.
+            std::uint32_t skipped = 0;
+            while (skipped + 1 < header.levels && (header.size >> skipped) > caps.MaxTextureWidth)
+            {
+                ++skipped;
+            }
+
+            ComPtr<IDirect3DTexture9> texture;
+            const UINT size = header.size >> skipped;
+            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, D3DFMT_DXT1, D3DPOOL_MANAGED,
+                                             &texture, nullptr)))
+            {
+                log::Error("Map prototype: no memory for a picture of {}x{}", size, size);
+                return nullptr;
+            }
+            for (std::uint32_t level = 0; level < header.levels; ++level)
+            {
+                // Blocks of 4x4 pixels, 8 bytes each.
+                const std::uint32_t blocks = std::max(1u, (header.size >> level) / 4);
+                const std::streamsize rowBytes = static_cast<std::streamsize>(blocks) * 8;
+                if (level < skipped)
+                {
+                    file.seekg(rowBytes * blocks, std::ios::cur);
+                    continue;
+                }
+                D3DLOCKED_RECT locked{};
+                if (FAILED(texture->LockRect(level - skipped, &locked, nullptr, 0)))
+                {
+                    return nullptr;
+                }
+                for (std::uint32_t row = 0; row < blocks; ++row)
+                {
+                    file.read(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(row) * locked.Pitch, rowBytes);
+                }
+                texture->UnlockRect(level - skipped);
+            }
+            return texture;
+        }
+
+        bool LoadChunk(IDirect3DDevice9* device, std::ifstream& file, Scene& scene)
+        {
+            Chunk chunk;
+            ChunkHeader& header = chunk.header;
+            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.layer >= Layer::Count)
+            {
+                log::Error("Map prototype: the scene file is damaged");
+                return false;
+            }
+            const UINT vertexBytes = header.vertexCount * sizeof(Vertex);
+            const UINT indexBytes = header.indexCount * sizeof(std::uint16_t);
+            // Managed buffers survive Alt+Tab and a change of resolution without extra work.
+            void* memory = nullptr;
+            if (FAILED(device->CreateVertexBuffer(vertexBytes, D3DUSAGE_WRITEONLY, kVertexFormat, D3DPOOL_MANAGED,
+                                                  &chunk.vertices, nullptr)) ||
+                FAILED(chunk.vertices->Lock(0, 0, &memory, 0)))
+            {
+                log::Error("Map prototype: no memory for vertices");
+                return false;
+            }
+            file.read(static_cast<char*>(memory), vertexBytes);
+            chunk.vertices->Unlock();
+            if (FAILED(device->CreateIndexBuffer(indexBytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED,
+                                                 &chunk.indices, nullptr)) ||
+                FAILED(chunk.indices->Lock(0, 0, &memory, 0)))
+            {
+                log::Error("Map prototype: no memory for triangles");
+                return false;
+            }
+            file.read(static_cast<char*>(memory), indexBytes);
+            chunk.indices->Unlock();
+            scene.layers[static_cast<std::size_t>(header.layer)].push_back(std::move(chunk));
+            return true;
+        }
+
         bool LoadScene()
         {
             const Clock::time_point start = Clock::now();
@@ -152,63 +263,49 @@ namespace parallax::sa::map_prototype
             std::ifstream file(path, std::ios::binary);
             FileHeader header{};
             if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) ||
-                std::memcmp(header.magic, "PMAP", 4) != 0 || header.version != 1)
+                std::memcmp(header.magic, "PMAP", 4) != 0)
             {
                 log::Error("Map prototype: can't read {}", path.string());
+                return false;
+            }
+            constexpr std::uint32_t kVersion = 2;
+            if (header.version != kVersion)
+            {
+                log::Error("Map prototype: the scene file has version {}, version {} is needed", header.version, kVersion);
+                return false;
+            }
+            IDirect3DDevice9* device = Device();
+            if (!device)
+            {
                 return false;
             }
 
             Scene scene;
             scene.waterColor = header.waterColor;
             file.read(reinterpret_cast<char*>(scene.heights.data()), sizeof(scene.heights));
-
-            IDirect3DDevice9* device = Device();
-            std::size_t bytes = 0;
-            scene.tiles.reserve(header.tileCount);
-            for (std::uint32_t i = 0; device && i < header.tileCount; ++i)
+            scene.land = LoadPicture(device, file);
+            scene.sea = LoadPicture(device, file);
+            if (!scene.land || !scene.sea)
             {
-                Tile tile;
-                if (!file.read(reinterpret_cast<char*>(&tile.header), sizeof(tile.header)))
-                {
-                    log::Error("Map prototype: the scene file ends early");
-                    return false;
-                }
-                const UINT vertexBytes = tile.header.vertexCount * sizeof(Vertex);
-                const UINT indexBytes = (tile.header.indexCounts[0] + tile.header.indexCounts[1] +
-                                         tile.header.indexCounts[2]) *
-                                        sizeof(std::uint16_t);
-                // Managed buffers survive Alt+Tab and a change of resolution without extra work.
-                void* memory = nullptr;
-                if (FAILED(device->CreateVertexBuffer(vertexBytes, D3DUSAGE_WRITEONLY, kVertexFormat, D3DPOOL_MANAGED,
-                                                      &tile.vertices, nullptr)) ||
-                    FAILED(tile.vertices->Lock(0, 0, &memory, 0)))
-                {
-                    log::Error("Map prototype: no memory for the vertices of tile {}", i);
-                    return false;
-                }
-                file.read(static_cast<char*>(memory), vertexBytes);
-                tile.vertices->Unlock();
-                if (FAILED(device->CreateIndexBuffer(indexBytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED,
-                                                     &tile.indices, nullptr)) ||
-                    FAILED(tile.indices->Lock(0, 0, &memory, 0)))
-                {
-                    log::Error("Map prototype: no memory for the triangles of tile {}", i);
-                    return false;
-                }
-                file.read(static_cast<char*>(memory), indexBytes);
-                tile.indices->Unlock();
-                bytes += vertexBytes + indexBytes;
-                scene.tiles.push_back(std::move(tile));
+                log::Error("Map prototype: the pictures of the ground couldn't be loaded");
+                return false;
             }
-            if (!device || !file)
+            for (std::uint32_t i = 0; i < header.chunkCount; ++i)
             {
-                log::Error("Map prototype: the scene couldn't be loaded");
+                if (!LoadChunk(device, file, scene))
+                {
+                    return false;
+                }
+            }
+            if (!file)
+            {
+                log::Error("Map prototype: the scene file ends early");
                 return false;
             }
 
+            const double megabytes = static_cast<double>(file.tellg()) / (1024.0 * 1024.0);
             gScene = std::move(scene);
-            log::Info("Map prototype: {} tiles, {:.1f} MB, loaded in {} ms", gScene->tiles.size(),
-                      static_cast<double>(bytes) / (1024.0 * 1024.0),
+            log::Info("Map prototype: {} chunks, {:.1f} MB, loaded in {} ms", header.chunkCount, megabytes,
                       std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
             return true;
         }
@@ -239,6 +336,9 @@ namespace parallax::sa::map_prototype
         struct Camera
         {
             Vector eye;
+            Vector right;
+            Vector up;
+            Vector forward;
             D3DMATRIX view;
             D3DMATRIX projection;
             std::array<float, 16> combined; // view * projection, for vectors written as rows
@@ -254,6 +354,9 @@ namespace parallax::sa::map_prototype
             const Vector right{cy, -sy, 0.0f};
             const Vector up = Cross(right, forward);
             Camera camera{};
+            camera.right = right;
+            camera.up = up;
+            camera.forward = forward;
             camera.eye = {view.x - forward.x * view.distance, view.y - forward.y * view.distance,
                           ground - forward.z * view.distance};
 
@@ -301,15 +404,15 @@ namespace parallax::sa::map_prototype
             return result;
         }
 
-        // A tile is out of view when all corners of its box are beyond the same edge of the screen.
-        bool InView(const Camera& camera, const TileHeader& tile)
+        // A chunk is out of view when all corners of its box are beyond the same edge of the screen.
+        bool InView(const Camera& camera, const ChunkHeader& chunk)
         {
             std::array<int, 6> outside{};
             for (int corner = 0; corner < 8; ++corner)
             {
                 const auto [x, y, z, w] =
-                    Project(camera, corner & 1 ? tile.high[0] : tile.low[0], corner & 2 ? tile.high[1] : tile.low[1],
-                            corner & 4 ? tile.high[2] : tile.low[2]);
+                    Project(camera, corner & 1 ? chunk.high[0] : chunk.low[0], corner & 2 ? chunk.high[1] : chunk.low[1],
+                            corner & 4 ? chunk.high[2] : chunk.low[2]);
                 outside[0] += x < -w;
                 outside[1] += x > w;
                 outside[2] += y < -w;
@@ -318,6 +421,75 @@ namespace parallax::sa::map_prototype
                 outside[5] += z > w;
             }
             return std::none_of(outside.begin(), outside.end(), [](int count) { return count == 8; });
+        }
+
+        // How a layer is drawn. Without a picture its vertices carry the whole color, one per triangle.
+        struct Pass
+        {
+            Layer layer;
+            IDirect3DTexture9* picture = nullptr;
+        };
+
+        // Lays a picture over the map from above: places it by the world position instead of coordinates in the
+        // vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
+        void SetPicture(IDirect3DDevice9* device, const Camera& camera, IDirect3DTexture9* picture)
+        {
+            device->SetTexture(0, picture);
+            if (!picture)
+            {
+                device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+                device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+                device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_PASSTHRU);
+                device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+                device->SetRenderState(D3DRS_SHADEMODE, D3DSHADE_FLAT);
+                return;
+            }
+            constexpr float kScale = 1.0f / kPictureSide;
+            const Vector& r = camera.right;
+            const Vector& u = camera.up;
+            const Vector& f = camera.forward;
+            const D3DMATRIX place{{{
+                r.x * kScale, r.y * kScale, 0.0f, 0.0f,
+                u.x * kScale, u.y * kScale, 0.0f, 0.0f,
+                f.x * kScale, f.y * kScale, 0.0f, 0.0f,
+                camera.eye.x * kScale + 0.5f, camera.eye.y * kScale + 0.5f, 0.0f, 1.0f,
+            }}};
+            device->SetTransform(D3DTS_TEXTURE0, &place);
+            device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
+            device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+            // The vertices carry the light of the relief: a half is the picture as it is, more is brighter.
+            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+            device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+            device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+            device->SetRenderState(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
+        }
+
+        void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass)
+        {
+            SetPicture(device, camera, pass.picture);
+            for (const Chunk& chunk : gScene->layers[static_cast<std::size_t>(pass.layer)])
+            {
+                const ChunkHeader& header = chunk.header;
+                if (!InView(camera, header))
+                {
+                    continue;
+                }
+                if (pass.layer == Layer::Details)
+                {
+                    const float dx = (header.low[0] + header.high[0]) * 0.5f - camera.eye.x;
+                    const float dy = (header.low[1] + header.high[1]) * 0.5f - camera.eye.y;
+                    const float dz = header.high[2] - camera.eye.z;
+                    if (dx * dx + dy * dy + dz * dz > kDetailDistance * kDetailDistance)
+                    {
+                        continue;
+                    }
+                }
+                const UINT triangles = header.indexCount / 3;
+                device->SetStreamSource(0, chunk.vertices.Get(), 0, sizeof(Vertex));
+                device->SetIndices(chunk.indices.Get());
+                device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, header.vertexCount, 0, triangles);
+                gTrianglesDrawn += triangles;
+            }
         }
 
         void DrawScene(IDirect3DDevice9* device, const Camera& camera)
@@ -338,63 +510,61 @@ namespace parallax::sa::map_prototype
             device->SetVertexShader(nullptr);
             device->SetPixelShader(nullptr);
             device->SetFVF(kVertexFormat);
-            device->SetTexture(0, nullptr);
-            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-            device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
             device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
             device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+            device->SetTextureStageState(0, D3DTSS_RESULTARG, D3DTA_CURRENT);
             device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
             device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
             constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
                 {D3DRS_LIGHTING, FALSE},          {D3DRS_ZENABLE, D3DZB_TRUE},
                 {D3DRS_ZWRITEENABLE, TRUE},       {D3DRS_ZFUNC, D3DCMP_LESSEQUAL},
-                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_SHADEMODE, D3DSHADE_FLAT},
-                {D3DRS_ALPHABLENDENABLE, FALSE},  {D3DRS_ALPHATESTENABLE, FALSE},
+                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_ALPHABLENDENABLE, FALSE},
+                {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_FOGENABLE, FALSE},         {D3DRS_SPECULARENABLE, FALSE},
                 {D3DRS_STENCILENABLE, FALSE},     {D3DRS_SCISSORTESTENABLE, FALSE},
                 {D3DRS_CLIPPING, TRUE},           {D3DRS_CLIPPLANEENABLE, 0},
                 {D3DRS_FILLMODE, D3DFILL_SOLID},  {D3DRS_COLORWRITEENABLE, 0x0F},
                 {D3DRS_SRGBWRITEENABLE, FALSE},   {D3DRS_DEPTHBIAS, 0},
                 {D3DRS_SLOPESCALEDEPTHBIAS, 0},   {D3DRS_VERTEXBLEND, D3DVBF_DISABLE},
-                {D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE},
+                {D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE}, {D3DRS_WRAP0, 0},
             };
             for (const auto& [state, value] : kStates)
             {
                 device->SetRenderState(state, value);
             }
 
-            // The sea at height 0 covers the sea bed.
-            constexpr float kSea = 20000.0f;
-            const std::uint32_t water = gScene->waterColor;
-            const Vertex sea[4] = {
-                {-kSea, -kSea, 0.0f, water}, {kSea, -kSea, 0.0f, water},
-                {-kSea, kSea, 0.0f, water},  {kSea, kSea, 0.0f, water},
+            // The pictures stay sharp in the tilted view.
+            D3DCAPS9 caps{};
+            device->GetDeviceCaps(&caps);
+            const bool anisotropic = (caps.TextureFilterCaps & D3DPTFILTERCAPS_MINFANISOTROPIC) != 0;
+            const std::pair<D3DSAMPLERSTATETYPE, DWORD> samplerStates[] = {
+                {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP},
+                {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP},
+                {D3DSAMP_MAGFILTER, D3DTEXF_LINEAR},
+                {D3DSAMP_MINFILTER, anisotropic ? D3DTEXF_ANISOTROPIC : D3DTEXF_LINEAR},
+                {D3DSAMP_MIPFILTER, D3DTEXF_LINEAR},
+                {D3DSAMP_MAXANISOTROPY, std::clamp<DWORD>(caps.MaxAnisotropy, 1, 8)},
+                {D3DSAMP_MIPMAPLODBIAS, 0},
+                {D3DSAMP_MAXMIPLEVEL, 0},
+                {D3DSAMP_SRGBTEXTURE, FALSE},
             };
-            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, sea, sizeof(Vertex));
-
-            gTrianglesDrawn = 0;
-            for (const Tile& tile : gScene->tiles)
+            for (const auto& [state, value] : samplerStates)
             {
-                const TileHeader& header = tile.header;
-                if (!InView(camera, header))
-                {
-                    continue;
-                }
-                const float dx = (header.low[0] + header.high[0]) * 0.5f - camera.eye.x;
-                const float dy = (header.low[1] + header.high[1]) * 0.5f - camera.eye.y;
-                const float dz = header.high[2] - camera.eye.z;
-                const bool details = dx * dx + dy * dy + dz * dz < kDetailDistance * kDetailDistance;
-                const UINT triangles =
-                    (header.indexCounts[0] + header.indexCounts[1] + (details ? header.indexCounts[2] : 0)) / 3;
-                if (triangles == 0)
-                {
-                    continue;
-                }
-                device->SetStreamSource(0, tile.vertices.Get(), 0, sizeof(Vertex));
-                device->SetIndices(tile.indices.Get());
-                device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, header.vertexCount, 0, triangles);
-                gTrianglesDrawn += triangles;
+                device->SetSamplerState(0, state, value);
+            }
+
+            const Pass passes[] = {
+                {Layer::Sea, gScene->sea.Get()},
+                {Layer::Ground, gScene->land.Get()},
+                {Layer::Water},
+                {Layer::Buildings},
+                {Layer::Details},
+            };
+            gTrianglesDrawn = 0;
+            for (const Pass& pass : passes)
+            {
+                DrawLayer(device, camera, pass);
             }
 
             saved->Apply();
