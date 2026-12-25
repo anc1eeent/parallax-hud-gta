@@ -227,6 +227,7 @@ namespace parallax::sa::map_prototype
         int gLoggedFrames = 0;
         float gLoggedSeconds = 0.0f;
         float gLoggedDrawing = 0.0f;
+        int gMarks = 0;
 
         IDirect3DDevice9* Device()
         {
@@ -1002,18 +1003,18 @@ namespace parallax::sa::map_prototype
                 }
             }
 
-            const render::Rect bar = canvas.Place(render::Anchor::BottomLeft, {32.0f, -32.0f}, {1180.0f, 84.0f});
+            const render::Rect bar = canvas.Place(render::Anchor::BottomLeft, {32.0f, -32.0f}, {1320.0f, 84.0f});
             painter.FillRoundedRect(bar, 8.0f, kDark.WithAlpha(215));
             const float fps = gFrameSeconds > 0.0f ? 1.0f / gFrameSeconds : 0.0f;
             painter.DrawString({bar.left + 20.0f, bar.top + 18.0f},
                                std::format("Map prototype   {:.0f} FPS   video card {:.1f} ms   {} thousand triangles   "
-                                           "place {:.0f}, {:.0f}   distance {:.0f} m",
+                                           "place {:.0f}, {:.0f}   distance {:.0f} m   marks {}",
                                            fps, gGpu.milliseconds, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y,
-                                           gCurrent.distance),
+                                           gCurrent.distance, gMarks),
                                {fonts::TextMedium(), 22.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 52.0f},
                                "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     "
-                               "F11  close",
+                               "M  mark a flaw     F11  close",
                                {fonts::Text(), 20.0f, kWhite.WithAlpha(210), 0.0f});
         }
 
@@ -1212,6 +1213,14 @@ namespace parallax::sa::map_prototype
             gTarget.turn -= input::IsDown('Q') ? 1.4f * seconds : 0.0f;
         }
 
+        // Writes the exact view to the log, so a flaw found in a test can be drawn again from the same side.
+        void MarkFlaw()
+        {
+            ++gMarks;
+            log::Info("Map prototype mark {}: place {:.1f} {:.1f}, distance {:.1f}, turn {:.4f}, tilt {:.1f}", gMarks,
+                      gCurrent.x, gCurrent.y, gCurrent.distance, gCurrent.turn, gCurrent.tilt * 180.0f / 3.14159265f);
+        }
+
         // The limiter hides the real speed of the map, so it is off while the map is on the screen. The
         // player's setting comes back before any menu can save it.
         void LiftFrameLimiter(bool lift)
@@ -1256,6 +1265,10 @@ namespace parallax::sa::map_prototype
             if (input::Pressed(VK_HOME))
             {
                 ResetView();
+            }
+            if (input::Pressed('M'))
+            {
+                MarkFlaw();
             }
             Move();
             // The screens under the map must not act on the same keys.
