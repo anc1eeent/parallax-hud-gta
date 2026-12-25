@@ -108,6 +108,9 @@
   <ItemGroup>
     <ClCompile Include="..\..\core\Input.cpp" />
     <ClCompile Include="..\..\core\Log.cpp" />
+    <ClCompile Include="..\..\core\map\Camera.cpp" />
+    <ClCompile Include="..\..\core\map\Renderer.cpp" />
+    <ClCompile Include="..\..\core\map\Scene.cpp" />
     <ClCompile Include="..\..\core\Module.cpp" />
     <ClCompile Include="..\..\core\render\Canvas.cpp" />
     <ClCompile Include="..\..\core\render\Font.cpp" />
@@ -151,6 +154,10 @@
   <ItemGroup>
     <ClInclude Include="..\..\core\Input.h" />
     <ClInclude Include="..\..\core\Log.h" />
+    <ClInclude Include="..\..\core\map\Camera.h" />
+    <ClInclude Include="..\..\core\map\HeightGrid.h" />
+    <ClInclude Include="..\..\core\map\Renderer.h" />
+    <ClInclude Include="..\..\core\map\Scene.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />
