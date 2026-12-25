@@ -3,8 +3,21 @@
 #include <plugin.h>
 #include <CMenuManager.h>
 
+#include <array>
+
 namespace parallax::sa::localization
 {
+    namespace
+    {
+        // The game's fonts number accented letters in their own way, from 0x80. The same letters in UTF-8.
+        constexpr std::array kGameLetters{
+            "À", "Á", "Â", "Ä", "Æ", "Ç", "È", "É", "Ê", "Ë", "Ì", "Í", "Î", "Ï", "Ò", "Ó",
+            "Ô", "Ö", "Ù", "Ú", "Û", "Ü", "ß", "à", "á", "â", "ä", "æ", "ç", "è", "é", "ê",
+            "ë", "ì", "í", "î", "ï", "ò", "ó", "ô", "ö", "ù", "ú", "û", "ü", "Ñ", "ñ", "¿",
+        };
+        constexpr unsigned char kFirstGameLetter = 0x80;
+    }
+
     Language Current()
     {
         const int language = FrontEndMenuManager.m_nPrefsLanguage;
@@ -36,6 +49,29 @@ namespace parallax::sa::localization
             break;
         }
         return translated.empty() ? text.english : translated;
+    }
+
+    std::string FromGame(std::string_view text)
+    {
+        std::string result;
+        result.reserve(text.size());
+        for (const char letter : text)
+        {
+            const auto code = static_cast<unsigned char>(letter);
+            if (code >= ' ' && code < 0x7F)
+            {
+                result += letter;
+            }
+            else if (code >= kFirstGameLetter && code < kFirstGameLetter + kGameLetters.size())
+            {
+                result += kGameLetters[code - kFirstGameLetter];
+            }
+            else
+            {
+                result += '?';
+            }
+        }
+        return result;
     }
 
     std::string Upper(std::string_view text)

@@ -8,7 +8,6 @@
 #include <CMenuManager.h>
 #include <CPad.h>
 #include <RenderWare.h>
-#include <common.h>
 #include <extensions/Screen.h>
 
 #include <algorithm>
@@ -17,6 +16,7 @@
 #include <filesystem>
 #include <optional>
 #include <system_error>
+#include <vector>
 
 #include "core/Input.h"
 #include "core/Log.h"
@@ -27,13 +27,19 @@
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
 #include "core/render/Painter.h"
+#include "games/sa/Localization.h"
+#include "games/sa/Widgets.h"
+#include "games/sa/map/GameInfo.h"
 #include "games/sa/map/MapTools.h"
+#include "games/sa/map/MapView.h"
 
 namespace parallax::sa::map_screen
 {
     namespace
     {
         using Clock = std::chrono::steady_clock;
+        using localization::Text;
+        using widgets::Prompt;
 
         // How far the camera is from the player when the map opens.
         constexpr float kOpeningDistance = 1500.0f;
@@ -177,6 +183,57 @@ namespace parallax::sa::map_screen
             state.motion.Zoom(Direction(mouse.wheelDown != 0, mouse.wheelUp != 0) * kZoomPerNotch);
         }
 
+        // --- What the screen shows ------------------------------------------------------------------
+
+        std::vector<Prompt> Prompts(const State& state)
+        {
+            static constexpr Text kFlatView{"2D VIEW", "VUE 2D", "2D-ANSICHT", "VISTA 2D", "VISTA 2D"};
+            static constexpr Text kSpaceView{"3D VIEW", "VUE 3D", "3D-ANSICHT", "VISTA 3D", "VISTA 3D"};
+            static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
+
+            const bool flat = state.motion.IsFlat();
+            std::vector<Prompt> prompts;
+            prompts.push_back({flat ? kSpaceView : kFlatView, "T"});
+            prompts.push_back({kTurn, "Q / E"});
+            prompts.push_back({kBack, "BACKSPACE"});
+            return prompts;
+        }
+
+        // Where a point of the world is on the canvas; nothing if it is out of view.
+        std::optional<render::Vec2> ToCanvas(const map::Camera& camera, const render::Canvas& canvas, float x, float y, float z)
+        {
+            const auto [sx, sy, sz, w] = map::Project(camera, x, y, z);
+            if (w <= 0.0f || std::abs(sx) > w || std::abs(sy) > w)
+            {
+                return std::nullopt;
+            }
+            return render::Vec2{(sx / w * 0.5f + 0.5f) * canvas.Width(), (0.5f - sy / w * 0.5f) * canvas.Height()};
+        }
+
+        std::optional<PlayerMark> MarkPlayer(const map::Camera& camera, const render::Canvas& canvas)
+        {
+            if (game_info::MarksHidden())
+            {
+                return std::nullopt;
+            }
+            const game_info::Player player = game_info::FindPlayer();
+            const std::optional<render::Vec2> position = ToCanvas(camera, canvas, player.x, player.y, player.z);
+            // The arrow lies on the ground, so its direction on the screen follows from a second point ahead.
+            constexpr float kAhead = 20.0f;
+            const auto [ax, ay, az, aw] = map::Project(camera, player.x - std::sin(player.heading) * kAhead,
+                                                       player.y + std::cos(player.heading) * kAhead, player.z);
+            if (!position || aw <= 0.0f)
+            {
+                return std::nullopt;
+            }
+            const float dx = (ax / aw * 0.5f + 0.5f) * canvas.Width() - position->x;
+            const float dy = (0.5f - ay / aw * 0.5f) * canvas.Height() - position->y;
+            return PlayerMark{*position, std::atan2(dx, -dy)};
+        }
+
+        // --- The frame limiter ----------------------------------------------------------------------
+
         // With the limiter on, the game stops at 25 or 30 frames per second in its menus too, which is too few for
         // a moving map. The world stands still meanwhile, so more frames can't break anything. The player's
         // setting has to come back before the menu closes, because the game saves its settings then.
@@ -215,8 +272,16 @@ namespace parallax::sa::map_screen
         {
             return false;
         }
-        const CVector player = FindPlayerCoors();
-        state.motion.JumpTo(player.x, player.y, kOpeningDistance, state.scene->heights);
+        if (game_info::MarksHidden())
+        {
+            // The stock map opens in the middle then, because the player's place would tell nothing.
+            state.motion.JumpTo(0.0f, 0.0f, map::kFarthest, state.scene->heights);
+        }
+        else
+        {
+            const game_info::Player player = game_info::FindPlayer();
+            state.motion.JumpTo(player.x, player.y, kOpeningDistance, state.scene->heights);
+        }
         state.open = true;
         state.openedAt = state.drawnAt = Clock::now();
         state.frameSeconds = 0.0f;
@@ -281,16 +346,17 @@ namespace parallax::sa::map_screen
         const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
         render::Painter painter(canvas);
 
-        // Where the player is.
-        const CVector player = FindPlayerCoors();
-        const auto [x, y, z, w] = map::Project(camera, player.x, player.y, player.z);
-        if (w > 0.0f && std::abs(x) < w && std::abs(y) < w)
-        {
-            const float px = (x / w * 0.5f + 0.5f) * canvas.Width();
-            const float py = (0.5f - y / w * 0.5f) * canvas.Height();
-            painter.FillRoundedRect({px - 13.0f, py - 13.0f, px + 13.0f, py + 13.0f}, 13.0f, kShade);
-            painter.FillRoundedRect({px - 9.0f, py - 9.0f, px + 9.0f, py + 9.0f}, 9.0f, render::colors::kWhite);
-        }
+        const map::View& place = state.motion.Current();
+        const std::vector<Prompt> prompts = Prompts(state);
+        const View view{
+            .time = game_info::Time(),
+            .money = game_info::Money(),
+            .place = game_info::PlaceName(place.x, place.y, state.motion.Ground()),
+            .player = MarkPlayer(camera, canvas),
+            .cursor = canvas.AnchorPoint(render::Anchor::Center),
+            .prompts = prompts,
+        };
+        map_screen::Draw(painter, view);
 
         const float covered = 1.0f - SecondsBetween(state.openedAt, now) / kFadeInSeconds;
         painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, kShade.Faded(covered));
