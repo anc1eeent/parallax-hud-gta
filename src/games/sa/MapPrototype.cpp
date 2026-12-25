@@ -44,25 +44,33 @@ namespace parallax::sa::map_prototype
         using Microsoft::WRL::ComPtr;
 
         // --- The scene file ---------------------------------------------------------------------
-        // Written by the research script. A header, a coarse grid of ground heights, two pictures (the land
-        // and the sea from above), then the chunks: square pieces of one layer each, sorted by layer.
+        // Written by the research script: a header, two grids of heights, three pictures (the land from above,
+        // the light on it, the sea), then square tiles. A tile keeps all layers of its place in one pair of
+        // buffers, so the whole map is a few hundred tiles instead of thousands of pieces.
 
-        constexpr int kGridSize = 64;
-        constexpr float kGridCell = 100.0f;
-        constexpr float kWorldEdge = 3200.0f;
-        // Both pictures cover a square with this side, centered on the middle of the map.
+        constexpr std::uint32_t kVersion = 3;
+        // The pictures cover a square with this side, centered on the middle of the map.
         constexpr float kPictureSide = 6144.0f;
 
         struct FileHeader
         {
             char magic[4];
             std::uint32_t version;
-            std::uint32_t chunkCount;
+            std::uint32_t tileCount;
             std::uint32_t waterColor;
+            std::uint32_t gridSide; // cells along one side of a grid
+            float gridCell;         // meters
+        };
+
+        enum class PictureFormat : std::uint32_t
+        {
+            Dxt1,
+            Gray,
         };
 
         struct PictureHeader
         {
+            PictureFormat format;
             std::uint32_t size;
             std::uint32_t levels;
         };
@@ -77,43 +85,91 @@ namespace parallax::sa::map_prototype
         enum class Layer : std::uint32_t
         {
             Ground,
+            Decks, // bridges and upper streets
             Water, // lakes and pools above the sea
             Buildings,
-            Details, // small parts of buildings
+            Sea,
             RoadEdges, // also dirt tracks and railways
             Roads,
             HighwayEdges,
             Highways,
+            Lines, // between lanes, and the sleepers of railways
             FarRoads, // wider roads for the view of the whole state
             FarHighways,
-            Sea,
+            Tunnels,
+            Lattice, // bars and cables, drawn as half transparent sheets
             Count,
         };
         constexpr std::size_t kLayerCount = static_cast<std::size_t>(Layer::Count);
 
-        struct ChunkHeader
+        // Every place exists twice: with all of its details, and simplified for the view from above.
+        enum class Detail : std::uint32_t
         {
-            Layer layer;
+            Full,
+            Simple,
+            Count,
+        };
+
+        struct TileHeader
+        {
+            Detail detail;
             float low[3];
             float high[3];
             std::uint32_t vertexCount;
             std::uint32_t indexCount;
+            std::uint32_t partCount;
         };
 
-        struct Chunk
+        // The piece of the buffers that belongs to one layer. A layer with too many corners for 16-bit
+        // indices has several parts. The parts of a tile are sorted by layer.
+        struct Part
         {
-            ChunkHeader header{};
+            Layer layer;
+            std::uint32_t firstVertex;
+            std::uint32_t vertexCount;
+            std::uint32_t firstIndex;
+            std::uint32_t indexCount;
+        };
+
+        struct Tile
+        {
+            TileHeader header{};
+            std::vector<Part> parts;
+            // The parts of layer n are those from firstPart[n] up to firstPart[n + 1].
+            std::array<std::uint32_t, kLayerCount + 1> firstPart{};
             ComPtr<IDirect3DVertexBuffer9> vertices;
             ComPtr<IDirect3DIndexBuffer9> indices;
+        };
+
+        // Heights on a square grid, blended between the middles of the cells.
+        struct HeightGrid
+        {
+            int side = 0;
+            float cell = 0.0f;
+            std::vector<float> values;
+
+            float At(float x, float y) const
+            {
+                const float limit = static_cast<float>(side) - 1.001f;
+                const float gx = std::clamp(x / cell + (side - 1) * 0.5f, 0.0f, limit);
+                const float gy = std::clamp(y / cell + (side - 1) * 0.5f, 0.0f, limit);
+                const int ix = static_cast<int>(gx);
+                const int iy = static_cast<int>(gy);
+                const float* row = values.data() + static_cast<std::ptrdiff_t>(iy) * side + ix;
+                const float fx = gx - ix;
+                return std::lerp(std::lerp(row[0], row[1], fx), std::lerp(row[side], row[side + 1], fx), gy - iy);
+            }
         };
 
         struct Scene
         {
             std::uint32_t waterColor = 0;
-            std::array<float, kGridSize * kGridSize> heights{};
+            HeightGrid ground;
+            HeightGrid obstacles; // the tallest things, with slopes around them
             ComPtr<IDirect3DTexture9> land;
+            ComPtr<IDirect3DTexture9> light;
             ComPtr<IDirect3DTexture9> sea;
-            std::array<std::vector<Chunk>, kLayerCount> layers;
+            std::vector<Tile> tiles;
         };
 
         // --- The camera -------------------------------------------------------------------------
@@ -125,14 +181,8 @@ namespace parallax::sa::map_prototype
         constexpr float kFlatFrom = 3200.0f;
         constexpr float kTiltedFrom = 550.0f;
         constexpr float kFullTilt = 56.0f * 3.14159265f / 180.0f;
-        // Small details are left out farther than this from the camera.
-        constexpr float kDetailDistance = 2000.0f;
         // The camera stays at least this high above the ground under it.
         constexpr float kClearance = 90.0f;
-        // Farther than this the map shows wide roads without edges: thin ones would break up into dots.
-        constexpr float kWideRoadsFrom = 3600.0f;
-        // See SetShift.
-        constexpr float kFullShiftUntil = 1000.0f;
 
         struct View
         {
@@ -167,19 +217,24 @@ namespace parallax::sa::map_prototype
         float gGround = 0.0f;
         Clock::time_point gLastFrame;
         float gFrameSeconds = 0.0f;
+        // What the last frame drew.
         std::uint32_t gTrianglesDrawn = 0;
+        std::uint32_t gDrawCalls = 0;
         // The player's own Frame Limiter setting while the map keeps the limiter off.
         std::optional<bool> gSavedLimiter;
-        // Frames and time since the last speed line in the log.
+        // Sums since the last speed line in the log.
         int gLoggedFrames = 0;
         float gLoggedSeconds = 0.0f;
+        float gLoggedDrawing = 0.0f;
 
         IDirect3DDevice9* Device()
         {
             return static_cast<IDirect3DDevice9*>(RwD3D9GetCurrentD3DDevice());
         }
 
-        // Reads a picture compressed as DXT1, with all of its smaller levels.
+        // --- Loading ----------------------------------------------------------------------------
+
+        // Reads a picture with all of its smaller levels.
         ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file)
         {
             PictureHeader header{};
@@ -195,22 +250,24 @@ namespace parallax::sa::map_prototype
                 ++skipped;
             }
 
+            const bool compressed = header.format == PictureFormat::Dxt1;
             ComPtr<IDirect3DTexture9> texture;
             const UINT size = header.size >> skipped;
-            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, D3DFMT_DXT1, D3DPOOL_MANAGED,
-                                             &texture, nullptr)))
+            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, compressed ? D3DFMT_DXT1 : D3DFMT_L8,
+                                             D3DPOOL_MANAGED, &texture, nullptr)))
             {
                 log::Error("Map prototype: no memory for a picture of {}x{}", size, size);
                 return nullptr;
             }
             for (std::uint32_t level = 0; level < header.levels; ++level)
             {
-                // Blocks of 4x4 pixels, 8 bytes each.
-                const std::uint32_t blocks = std::max(1u, (header.size >> level) / 4);
-                const std::streamsize rowBytes = static_cast<std::streamsize>(blocks) * 8;
+                // Compressed pictures come in blocks of 4x4 pixels, 8 bytes each.
+                const std::uint32_t pixels = std::max(1u, header.size >> level);
+                const std::uint32_t rows = compressed ? std::max(1u, pixels / 4) : pixels;
+                const std::streamsize rowBytes = compressed ? static_cast<std::streamsize>(rows) * 8 : pixels;
                 if (level < skipped)
                 {
-                    file.seekg(rowBytes * blocks, std::ios::cur);
+                    file.seekg(rowBytes * rows, std::ios::cur);
                     continue;
                 }
                 D3DLOCKED_RECT locked{};
@@ -218,7 +275,7 @@ namespace parallax::sa::map_prototype
                 {
                     return nullptr;
                 }
-                for (std::uint32_t row = 0; row < blocks; ++row)
+                for (std::uint32_t row = 0; row < rows; ++row)
                 {
                     file.read(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(row) * locked.Pitch, rowBytes);
                 }
@@ -227,39 +284,59 @@ namespace parallax::sa::map_prototype
             return texture;
         }
 
-        bool LoadChunk(IDirect3DDevice9* device, std::ifstream& file, Scene& scene)
+        HeightGrid LoadGrid(std::ifstream& file, const FileHeader& header)
         {
-            Chunk chunk;
-            ChunkHeader& header = chunk.header;
-            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.layer >= Layer::Count)
+            HeightGrid grid{static_cast<int>(header.gridSide), header.gridCell, {}};
+            grid.values.resize(static_cast<std::size_t>(header.gridSide) * header.gridSide);
+            file.read(reinterpret_cast<char*>(grid.values.data()),
+                      static_cast<std::streamsize>(grid.values.size() * sizeof(float)));
+            return grid;
+        }
+
+        std::optional<Tile> LoadTile(IDirect3DDevice9* device, std::ifstream& file)
+        {
+            Tile tile;
+            TileHeader& header = tile.header;
+            constexpr std::uint32_t kMostParts = 1000;
+            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.detail >= Detail::Count ||
+                header.partCount > kMostParts)
             {
                 log::Error("Map prototype: the scene file is damaged");
-                return false;
+                return std::nullopt;
             }
+            tile.parts.resize(header.partCount);
+            file.read(reinterpret_cast<char*>(tile.parts.data()),
+                      static_cast<std::streamsize>(tile.parts.size() * sizeof(Part)));
+            for (std::size_t layer = 0; layer <= kLayerCount; ++layer)
+            {
+                tile.firstPart[layer] = static_cast<std::uint32_t>(
+                    std::count_if(tile.parts.begin(), tile.parts.end(),
+                                  [layer](const Part& part) { return static_cast<std::size_t>(part.layer) < layer; }));
+            }
+
             const UINT vertexBytes = header.vertexCount * sizeof(Vertex);
             const UINT indexBytes = header.indexCount * sizeof(std::uint16_t);
             // Managed buffers survive Alt+Tab and a change of resolution without extra work.
             void* memory = nullptr;
             if (FAILED(device->CreateVertexBuffer(vertexBytes, D3DUSAGE_WRITEONLY, kVertexFormat, D3DPOOL_MANAGED,
-                                                  &chunk.vertices, nullptr)) ||
-                FAILED(chunk.vertices->Lock(0, 0, &memory, 0)))
+                                                  &tile.vertices, nullptr)) ||
+                FAILED(tile.vertices->Lock(0, 0, &memory, 0)))
             {
                 log::Error("Map prototype: no memory for vertices");
-                return false;
+                return std::nullopt;
             }
             file.read(static_cast<char*>(memory), vertexBytes);
-            chunk.vertices->Unlock();
+            tile.vertices->Unlock();
             if (FAILED(device->CreateIndexBuffer(indexBytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED,
-                                                 &chunk.indices, nullptr)) ||
-                FAILED(chunk.indices->Lock(0, 0, &memory, 0)))
+                                                 &tile.indices, nullptr)) ||
+                FAILED(tile.indices->Lock(0, 0, &memory, 0)))
             {
                 log::Error("Map prototype: no memory for triangles");
-                return false;
+                return std::nullopt;
             }
             file.read(static_cast<char*>(memory), indexBytes);
-            chunk.indices->Unlock();
-            scene.layers[static_cast<std::size_t>(header.layer)].push_back(std::move(chunk));
-            return true;
+            tile.indices->Unlock();
+            return tile;
         }
 
         bool LoadScene()
@@ -275,7 +352,6 @@ namespace parallax::sa::map_prototype
                 log::Error("Map prototype: can't read {}", path.string());
                 return false;
             }
-            constexpr std::uint32_t kVersion = 2;
             if (header.version != kVersion)
             {
                 log::Error("Map prototype: the scene file has version {}, version {} is needed", header.version, kVersion);
@@ -289,20 +365,25 @@ namespace parallax::sa::map_prototype
 
             Scene scene;
             scene.waterColor = header.waterColor;
-            file.read(reinterpret_cast<char*>(scene.heights.data()), sizeof(scene.heights));
+            scene.ground = LoadGrid(file, header);
+            scene.obstacles = LoadGrid(file, header);
             scene.land = LoadPicture(device, file);
+            scene.light = LoadPicture(device, file);
             scene.sea = LoadPicture(device, file);
-            if (!scene.land || !scene.sea)
+            if (!scene.land || !scene.light || !scene.sea)
             {
-                log::Error("Map prototype: the pictures of the ground couldn't be loaded");
+                log::Error("Map prototype: the pictures of the map couldn't be loaded");
                 return false;
             }
-            for (std::uint32_t i = 0; i < header.chunkCount; ++i)
+            scene.tiles.reserve(header.tileCount);
+            for (std::uint32_t i = 0; i < header.tileCount; ++i)
             {
-                if (!LoadChunk(device, file, scene))
+                std::optional<Tile> tile = LoadTile(device, file);
+                if (!tile)
                 {
                     return false;
                 }
+                scene.tiles.push_back(std::move(*tile));
             }
             if (!file)
             {
@@ -312,23 +393,9 @@ namespace parallax::sa::map_prototype
 
             const double megabytes = static_cast<double>(file.tellg()) / (1024.0 * 1024.0);
             gScene = std::move(scene);
-            log::Info("Map prototype: {} chunks, {:.1f} MB, loaded in {} ms", header.chunkCount, megabytes,
+            log::Info("Map prototype: {} tiles, {:.1f} MB, loaded in {} ms", header.tileCount, megabytes,
                       std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
             return true;
-        }
-
-        // The height of the ground at a point, blended between the cells of the grid.
-        float GroundAt(float x, float y)
-        {
-            const float gx = std::clamp((x + kWorldEdge) / kGridCell - 0.5f, 0.0f, kGridSize - 1.001f);
-            const float gy = std::clamp((y + kWorldEdge) / kGridCell - 0.5f, 0.0f, kGridSize - 1.001f);
-            const int ix = static_cast<int>(gx);
-            const int iy = static_cast<int>(gy);
-            const float fx = gx - ix;
-            const float fy = gy - iy;
-            const auto cell = [](int cx, int cy) { return gScene->heights[cy * kGridSize + cx]; };
-            return std::lerp(std::lerp(cell(ix, iy), cell(ix + 1, iy), fx),
-                             std::lerp(cell(ix, iy + 1), cell(ix + 1, iy + 1), fx), fy);
         }
 
         // The closer the camera, the more it tilts. Even steps of zoom are even steps of the logarithm.
@@ -340,6 +407,12 @@ namespace parallax::sa::map_prototype
 
         // --- Drawing ----------------------------------------------------------------------------
 
+        // A side of the space that the camera sees: a point is on the inner side when x*X + y*Y + z*Z + w >= 0.
+        struct Plane
+        {
+            float x, y, z, w;
+        };
+
         struct Camera
         {
             Vector eye;
@@ -350,7 +423,21 @@ namespace parallax::sa::map_prototype
             D3DMATRIX view;
             D3DMATRIX projection;
             std::array<float, 16> combined; // view * projection, for vectors written as rows
+            std::array<Plane, 6> sides;
         };
+
+        // The sides of the view follow from the matrix: a point is on the screen while -w <= x <= w,
+        // -w <= y <= w and 0 <= z <= w after the projection.
+        std::array<Plane, 6> SidesOf(const std::array<float, 16>& m)
+        {
+            const auto side = [&m](int column, float sign, float whole)
+            {
+                const auto part = [&](int row) { return m[row * 4 + column] * sign + m[row * 4 + 3] * whole; };
+                return Plane{part(0), part(1), part(2), part(3)};
+            };
+            return {side(0, 1.0f, 1.0f),  side(0, -1.0f, 1.0f), side(1, 1.0f, 1.0f),
+                    side(1, -1.0f, 1.0f), side(2, 1.0f, 0.0f),  side(2, -1.0f, 1.0f)};
+        }
 
         Camera MakeCamera(const View& view, float ground, float aspect)
         {
@@ -370,7 +457,7 @@ namespace parallax::sa::map_prototype
                           ground - forward.z * view.distance};
 
             // In the tilted view a hill behind the target could swallow the camera.
-            camera.eye.z = std::max(camera.eye.z, GroundAt(camera.eye.x, camera.eye.y) + kClearance);
+            camera.eye.z = std::max(camera.eye.z, gScene->ground.At(camera.eye.x, camera.eye.y) + kClearance);
 
             const float viewRows[16] = {
                 right.x, up.x, forward.x, 0.0f,
@@ -402,6 +489,7 @@ namespace parallax::sa::map_prototype
                     camera.combined[row * 4 + column] = sum;
                 }
             }
+            camera.sides = SidesOf(camera.combined);
             return camera;
         }
 
@@ -416,41 +504,40 @@ namespace parallax::sa::map_prototype
             return result;
         }
 
-        // A chunk is out of view when all corners of its box are beyond the same edge of the screen.
-        bool InView(const Camera& camera, const ChunkHeader& chunk)
+        // A tile is out of view when it lies behind one of the sides. One corner is enough to know: the one
+        // that lies farthest to the inside.
+        bool InView(const Camera& camera, const TileHeader& tile)
         {
-            std::array<int, 6> outside{};
-            for (int corner = 0; corner < 8; ++corner)
+            for (const Plane& side : camera.sides)
             {
-                const auto [x, y, z, w] =
-                    Project(camera, corner & 1 ? chunk.high[0] : chunk.low[0], corner & 2 ? chunk.high[1] : chunk.low[1],
-                            corner & 4 ? chunk.high[2] : chunk.low[2]);
-                outside[0] += x < -w;
-                outside[1] += x > w;
-                outside[2] += y < -w;
-                outside[3] += y > w;
-                outside[4] += z < 0.0f;
-                outside[5] += z > w;
+                const float x = side.x > 0.0f ? tile.high[0] : tile.low[0];
+                const float y = side.y > 0.0f ? tile.high[1] : tile.low[1];
+                const float z = side.z > 0.0f ? tile.high[2] : tile.low[2];
+                if (side.x * x + side.y * y + side.z * z + side.w < 0.0f)
+                {
+                    return false;
+                }
             }
-            return std::none_of(outside.begin(), outside.end(), [](int count) { return count == 8; });
+            return true;
         }
 
-        // How a layer is drawn. Without a picture its vertices carry the whole color, one per triangle.
         struct Pass
         {
             Layer layer;
-            IDirect3DTexture9* picture = nullptr;
-            float shift = 0.0f; // how much nearer the layer counts as, as a part of its distance
+            Detail detail = Detail::Full;
+            IDirect3DTexture9* picture = nullptr; // without one the vertices give the color
+            float shift = 0.0f; // how much nearer the layer counts as, in meters
         };
 
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
-        // with a shift is drawn in its place but compared as if it were nearer.
+        // with a shift is drawn in its place but compared as if it were nearer. The shift stays below the height
+        // of a bridge, or the road under it would show through.
         void SetShift(IDirect3DDevice9* device, const Camera& camera, float shift)
         {
-            // From high above the same part of the distance would be tens of meters and show roads through bridges.
-            const float limited = shift * std::min(1.0f, kFullShiftUntil / camera.distance);
+            // The simplified ground of the far view follows the real one less exactly.
+            const float meters = shift * std::min(1.0f + camera.distance / 1500.0f, 2.4f);
             D3DMATRIX projection = camera.projection;
-            projection.m[3][2] *= 1.0f + limited;
+            projection.m[3][2] *= 1.0f + meters / camera.distance;
             device->SetTransform(D3DTS_PROJECTION, &projection);
         }
 
@@ -459,13 +546,12 @@ namespace parallax::sa::map_prototype
         void SetPicture(IDirect3DDevice9* device, const Camera& camera, IDirect3DTexture9* picture)
         {
             device->SetTexture(0, picture);
+            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+            device->SetTextureStageState(0, D3DTSS_COLORARG1, picture ? D3DTA_TEXTURE : D3DTA_DIFFUSE);
             if (!picture)
             {
-                device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-                device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
                 device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_PASSTHRU);
                 device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-                device->SetRenderState(D3DRS_SHADEMODE, D3DSHADE_FLAT);
                 return;
             }
             constexpr float kScale = 1.0f / kPictureSide;
@@ -481,39 +567,33 @@ namespace parallax::sa::map_prototype
             device->SetTransform(D3DTS_TEXTURE0, &place);
             device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
             device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-            // The vertices carry the light of the relief: a half is the picture as it is, more is brighter.
-            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
-            device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-            device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-            device->SetRenderState(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
         }
 
-        void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass)
+        void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass,
+                       std::span<const Tile* const> tiles)
         {
             SetPicture(device, camera, pass.picture);
             SetShift(device, camera, pass.shift);
-            for (const Chunk& chunk : gScene->layers[static_cast<std::size_t>(pass.layer)])
+            const std::size_t layer = static_cast<std::size_t>(pass.layer);
+            for (const Tile* tile : tiles)
             {
-                const ChunkHeader& header = chunk.header;
-                if (!InView(camera, header))
+                const std::uint32_t first = tile->firstPart[layer];
+                const std::uint32_t end = tile->firstPart[layer + 1];
+                if (first == end)
                 {
                     continue;
                 }
-                if (pass.layer == Layer::Details)
+                device->SetStreamSource(0, tile->vertices.Get(), 0, sizeof(Vertex));
+                device->SetIndices(tile->indices.Get());
+                for (std::uint32_t i = first; i < end; ++i)
                 {
-                    const float dx = (header.low[0] + header.high[0]) * 0.5f - camera.eye.x;
-                    const float dy = (header.low[1] + header.high[1]) * 0.5f - camera.eye.y;
-                    const float dz = header.high[2] - camera.eye.z;
-                    if (dx * dx + dy * dy + dz * dz > kDetailDistance * kDetailDistance)
-                    {
-                        continue;
-                    }
+                    const Part& part = tile->parts[i];
+                    const UINT triangles = part.indexCount / 3;
+                    device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, static_cast<INT>(part.firstVertex), 0,
+                                                 part.vertexCount, part.firstIndex, triangles);
+                    gTrianglesDrawn += triangles;
+                    ++gDrawCalls;
                 }
-                const UINT triangles = header.indexCount / 3;
-                device->SetStreamSource(0, chunk.vertices.Get(), 0, sizeof(Vertex));
-                device->SetIndices(chunk.indices.Get());
-                device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, header.vertexCount, 0, triangles);
-                gTrianglesDrawn += triangles;
             }
         }
 
@@ -601,35 +681,21 @@ namespace parallax::sa::map_prototype
             }
         }
 
-        void DrawScene(IDirect3DDevice9* device, const Camera& camera)
+        // The states that all layers share.
+        void SetStates(IDirect3DDevice9* device, const Camera& camera)
         {
-            // Remembers every state of the device and puts it back, so RenderWare's own record stays true.
-            ComPtr<IDirect3DStateBlock9> saved;
-            if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &saved)))
-            {
-                return;
-            }
-
-            device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, gScene->waterColor, 1.0f, 0);
-
             constexpr D3DMATRIX kIdentity{{{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}}};
             device->SetTransform(D3DTS_WORLD, &kIdentity);
             device->SetTransform(D3DTS_VIEW, &camera.view);
-            device->SetTransform(D3DTS_PROJECTION, &camera.projection);
             device->SetVertexShader(nullptr);
             device->SetPixelShader(nullptr);
             device->SetFVF(kVertexFormat);
-            device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-            device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
-            device->SetTextureStageState(0, D3DTSS_RESULTARG, D3DTA_CURRENT);
-            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
             constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
                 {D3DRS_LIGHTING, FALSE},          {D3DRS_ZENABLE, D3DZB_TRUE},
                 {D3DRS_ZWRITEENABLE, TRUE},       {D3DRS_ZFUNC, D3DCMP_LESSEQUAL},
-                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_ALPHABLENDENABLE, FALSE},
-                {D3DRS_ALPHATESTENABLE, FALSE},
+                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_SHADEMODE, D3DSHADE_GOURAUD},
+                {D3DRS_ALPHABLENDENABLE, FALSE},  {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_FOGENABLE, FALSE},         {D3DRS_SPECULARENABLE, FALSE},
                 {D3DRS_STENCILENABLE, FALSE},     {D3DRS_SCISSORTESTENABLE, FALSE},
                 {D3DRS_CLIPPING, TRUE},           {D3DRS_CLIPPLANEENABLE, 0},
@@ -663,32 +729,64 @@ namespace parallax::sa::map_prototype
             {
                 device->SetSamplerState(0, state, value);
             }
+            device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+            device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+            device->SetTextureStageState(0, D3DTSS_RESULTARG, D3DTA_CURRENT);
+            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        }
 
+        void DrawScene(IDirect3DDevice9* device, const Camera& camera)
+        {
+            // Remembers every state of the device and puts it back, so RenderWare's own record stays true.
+            ComPtr<IDirect3DStateBlock9> saved;
+            if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &saved)))
+            {
+                return;
+            }
+            device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, gScene->waterColor, 1.0f, 0);
+            SetStates(device, camera);
+
+            std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> visible;
+            for (const Tile& tile : gScene->tiles)
+            {
+                if (InView(camera, tile.header))
+                {
+                    visible[static_cast<std::size_t>(tile.header.detail)].push_back(&tile);
+                }
+            }
+
+            // From high above wide roads without edges take over: thin ones would break up into dots.
+            constexpr float kWideRoadsFrom = 3600.0f;
+            constexpr float kSimpleFrom = 1500.0f;
+            const Detail detail = camera.distance > kSimpleFrom ? Detail::Simple : Detail::Full;
+
+            // Tall things first: what they hide is then skipped by the video card.
             const Pass land[] = {
-                {Layer::Sea, gScene->sea.Get()},
-                {Layer::Ground, gScene->land.Get()},
-                {Layer::Water},
-                {Layer::Buildings},
-                {Layer::Details},
+                {.layer = Layer::Buildings, .detail = detail},
+                {.layer = Layer::Decks, .detail = detail},
+                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get()},
+                {.layer = Layer::Water, .detail = detail},
+                {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get()},
             };
             // Edges first: where roads meet, the road of one covers the edge of the other.
             constexpr Pass kRoads[] = {
-                {Layer::RoadEdges, nullptr, 0.0040f},
-                {Layer::Roads, nullptr, 0.0055f},
-                {Layer::HighwayEdges, nullptr, 0.0060f},
-                {Layer::Highways, nullptr, 0.0070f},
+                {.layer = Layer::RoadEdges, .shift = 0.7f},
+                {.layer = Layer::HighwayEdges, .shift = 0.8f},
+                {.layer = Layer::Roads, .shift = 1.1f},
+                {.layer = Layer::Highways, .shift = 1.4f},
             };
             constexpr Pass kWideRoads[] = {
-                {Layer::RoadEdges},
-                {Layer::FarRoads, nullptr, 0.0055f},
-                {Layer::FarHighways, nullptr, 0.0070f},
+                {.layer = Layer::FarRoads, .shift = 1.2f},
+                {.layer = Layer::FarHighways, .shift = 1.5f},
             };
             gTrianglesDrawn = 0;
+            gDrawCalls = 0;
             const auto draw = [&](std::span<const Pass> passes)
             {
                 for (const Pass& pass : passes)
                 {
-                    DrawLayer(device, camera, pass);
+                    DrawLayer(device, camera, pass, visible[static_cast<std::size_t>(pass.detail)]);
                 }
             };
             draw(land);
@@ -722,38 +820,54 @@ namespace parallax::sa::map_prototype
             painter.FillRoundedRect(bar, 8.0f, kDark.WithAlpha(215));
             const float fps = gFrameSeconds > 0.0f ? 1.0f / gFrameSeconds : 0.0f;
             painter.DrawString({bar.left + 20.0f, bar.top + 18.0f},
-                               std::format("Map prototype   {:.0f} FPS   {} thousand triangles   distance {:.0f} m   tilt {:.0f}",
-                                           fps, gTrianglesDrawn / 1000, gCurrent.distance,
-                                           gCurrent.tilt * 180.0f / 3.14159265f),
+                               std::format("Map prototype   {:.0f} FPS   {} thousand triangles   "
+                                           "place {:.0f}, {:.0f}   distance {:.0f} m",
+                                           fps, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y, gCurrent.distance),
                                {fonts::TextMedium(), 22.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 52.0f},
-                               "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     F11  close",
+                               "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     "
+                               "F11  close",
                                {fonts::Text(), 20.0f, kWhite.WithAlpha(210), 0.0f});
         }
 
-        // Writes the average speed every two seconds, to compare zoom levels after a test.
-        void LogSpeed(float seconds)
+        // Writes the average speed every two seconds, to compare zoom levels after a test. The two times
+        // tell how much of a frame goes into the commands of the map.
+        void LogSpeed(float seconds, float drawing)
         {
             ++gLoggedFrames;
             gLoggedSeconds += seconds;
+            gLoggedDrawing += drawing;
             if (gLoggedSeconds < 2.0f)
             {
                 return;
             }
-            log::Info("Map prototype speed: {:.0f} FPS, {} triangles at {:.0f} m, tilt {:.0f}",
-                      static_cast<float>(gLoggedFrames) / gLoggedSeconds, gTrianglesDrawn, gCurrent.distance,
-                      gCurrent.tilt * 180.0f / 3.14159265f);
+            const float frames = static_cast<float>(gLoggedFrames);
+            log::Info("Map prototype speed: {:.0f} FPS, processor {:.2f} ms, {} triangles in {} draws at "
+                      "{:.0f} m, tilt {:.0f}",
+                      frames / gLoggedSeconds, gLoggedDrawing / frames * 1000.0f, gTrianglesDrawn, gDrawCalls,
+                      gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
             gLoggedFrames = 0;
             gLoggedSeconds = 0.0f;
+            gLoggedDrawing = 0.0f;
+        }
+
+        // Follows the target smoothly, at the same pace at any frame rate.
+        void MoveCamera(float seconds)
+        {
+            const float follow = 1.0f - std::exp(-seconds * 9.0f);
+            gTarget.tilt = gFlat ? 0.0f : TiltFor(gTarget.distance);
+            gCurrent.x = std::lerp(gCurrent.x, gTarget.x, follow);
+            gCurrent.y = std::lerp(gCurrent.y, gTarget.y, follow);
+            gCurrent.distance = std::exp(std::lerp(std::log(gCurrent.distance), std::log(gTarget.distance), follow));
+            gCurrent.turn = std::lerp(gCurrent.turn, gTarget.turn, follow);
+            gCurrent.tilt = std::lerp(gCurrent.tilt, gTarget.tilt, follow);
+            gGround = std::lerp(gGround, gScene->ground.At(gCurrent.x, gCurrent.y), follow);
         }
 
         void Draw()
         {
-            if (!gVisible || !gScene || FrontEndMenuManager.m_bMenuActive)
-            {
-                return;
-            }
-            IDirect3DDevice9* device = Device();
+            const bool shown = gVisible && gScene && !FrontEndMenuManager.m_bMenuActive;
+            IDirect3DDevice9* device = shown ? Device() : nullptr;
             if (!device)
             {
                 return;
@@ -763,21 +877,13 @@ namespace parallax::sa::map_prototype
             const float seconds = std::clamp(std::chrono::duration<float>(now - gLastFrame).count(), 0.0001f, 0.1f);
             gLastFrame = now;
             gFrameSeconds = std::lerp(gFrameSeconds, seconds, 0.05f);
-
-            // The camera follows the target smoothly, at the same pace at any frame rate.
-            const float follow = 1.0f - std::exp(-seconds * 9.0f);
-            gTarget.tilt = gFlat ? 0.0f : TiltFor(gTarget.distance);
-            gCurrent.x = std::lerp(gCurrent.x, gTarget.x, follow);
-            gCurrent.y = std::lerp(gCurrent.y, gTarget.y, follow);
-            gCurrent.distance = std::exp(std::lerp(std::log(gCurrent.distance), std::log(gTarget.distance), follow));
-            gCurrent.turn = std::lerp(gCurrent.turn, gTarget.turn, follow);
-            gCurrent.tilt = std::lerp(gCurrent.tilt, gTarget.tilt, follow);
-            gGround = std::lerp(gGround, GroundAt(gCurrent.x, gCurrent.y), follow);
+            MoveCamera(seconds);
 
             const Camera camera = MakeCamera(gCurrent, gGround, SCREEN_WIDTH / SCREEN_HEIGHT);
             DrawSmoothScene(device, camera);
+            const float drawing = std::chrono::duration<float>(Clock::now() - now).count();
             DrawOverlay(camera);
-            LogSpeed(seconds);
+            LogSpeed(seconds, drawing);
         }
 
         // --- Keys -------------------------------------------------------------------------------
@@ -802,6 +908,7 @@ namespace parallax::sa::map_prototype
             gLastFrame = Clock::now();
             gLoggedFrames = 0;
             gLoggedSeconds = 0.0f;
+            gLoggedDrawing = 0.0f;
             ResetView();
             if (!panorama::IsActive())
             {
@@ -813,15 +920,14 @@ namespace parallax::sa::map_prototype
             }
             gCurrent = gTarget;
             gCurrent.tilt = TiltFor(gCurrent.distance);
-            gGround = GroundAt(gCurrent.x, gCurrent.y);
+            gGround = gScene->ground.At(gCurrent.x, gCurrent.y);
         }
 
         void Close()
         {
             gVisible = false;
             ReleaseSmoothTarget();
-            log::Info("Map prototype closed: {:.0f} FPS, {} triangles at {:.0f} m", 1.0f / gFrameSeconds,
-                      gTrianglesDrawn, gCurrent.distance);
+            log::Info("Map prototype closed: {:.0f} FPS at {:.0f} m", 1.0f / gFrameSeconds, gCurrent.distance);
             if (!panorama::IsActive())
             {
                 CPad::GetPad(0)->DisablePlayerControls = 0;
