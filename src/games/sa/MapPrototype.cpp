@@ -46,13 +46,14 @@ namespace parallax::sa::map_prototype
         using Microsoft::WRL::ComPtr;
 
         // --- The scene file ---------------------------------------------------------------------
-        // Written by the research script: a header, two grids of heights, three pictures (the land from above,
-        // the light on it, the sea), then square tiles. A tile keeps all layers of its place in one pair of
-        // buffers, so the whole map is a few hundred tiles instead of thousands of pieces.
+        // Written by the research script: a header, two grids of heights, a picture of the light on the land, then
+        // square tiles. A tile keeps all layers of its place in one pair of buffers, so the whole map is a few
+        // hundred tiles instead of thousands of pieces. The colors belong to the corners of the triangles: like the
+        // map of GTA 6, this one is drawn from shapes, so its borders stay sharp however near the camera is.
 
-        constexpr std::uint32_t kVersion = 3;
-        // The pictures cover a square with this side, centered on the middle of the map.
-        constexpr float kPictureSide = 6144.0f;
+        constexpr std::uint32_t kVersion = 4;
+        // The light covers a square with this side, centered on the middle of the map.
+        constexpr float kLightSide = 6144.0f;
 
         struct FileHeader
         {
@@ -64,15 +65,9 @@ namespace parallax::sa::map_prototype
             float gridCell;         // meters
         };
 
-        enum class PictureFormat : std::uint32_t
-        {
-            Dxt1,
-            Gray,
-        };
-
         struct PictureHeader
         {
-            PictureFormat format;
+            std::uint32_t format; // always 1: one byte per pixel, a shade of gray
             std::uint32_t size;
             std::uint32_t levels;
         };
@@ -91,24 +86,27 @@ namespace parallax::sa::map_prototype
             Water, // lakes and pools above the sea
             Buildings,
             Sea,
-            RoadEdges, // also dirt tracks and railways
+            Cliffs, // steep land
+            Tracks, // dirt roads and railways
             Roads,
             HighwayEdges,
             Highways,
-            Lines, // between lanes, and the sleepers of railways
+            Stripes,  // along the lanes of highways
+            Lines,    // between the lanes of streets, and the sleepers of railways
             FarRoads, // wider roads for the view of the whole state
             FarHighways,
-            Tunnels,
-            Lattice, // bars and cables, drawn as half transparent sheets
+            Tunnels, // dashes on the land above them
             Count,
         };
         constexpr std::size_t kLayerCount = static_cast<std::size_t>(Layer::Count);
 
-        // Every place exists twice: with all of its details, and simplified for the view from above.
+        // Every place exists three times: with all of its details, simplified for the view from above, and as large
+        // shapes for the view of the whole state.
         enum class Detail : std::uint32_t
         {
             Full,
             Simple,
+            Far,
             Count,
         };
 
@@ -168,9 +166,7 @@ namespace parallax::sa::map_prototype
             std::uint32_t waterColor = 0;
             HeightGrid ground;
             HeightGrid obstacles; // the tallest things, with slopes around them: see MakeCamera
-            ComPtr<IDirect3DTexture9> land;
             ComPtr<IDirect3DTexture9> light;
-            ComPtr<IDirect3DTexture9> sea;
             std::vector<Tile> tiles;
         };
 
@@ -279,7 +275,7 @@ namespace parallax::sa::map_prototype
 
         // --- Loading ----------------------------------------------------------------------------
 
-        // Reads a picture with all of its smaller levels.
+        // Reads the picture of the light with all of its smaller levels.
         ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file)
         {
             PictureHeader header{};
@@ -295,24 +291,20 @@ namespace parallax::sa::map_prototype
                 ++skipped;
             }
 
-            const bool compressed = header.format == PictureFormat::Dxt1;
             ComPtr<IDirect3DTexture9> texture;
             const UINT size = header.size >> skipped;
-            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, compressed ? D3DFMT_DXT1 : D3DFMT_L8,
-                                             D3DPOOL_MANAGED, &texture, nullptr)))
+            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, D3DFMT_L8, D3DPOOL_MANAGED, &texture,
+                                             nullptr)))
             {
                 log::Error("Map prototype: no memory for a picture of {}x{}", size, size);
                 return nullptr;
             }
             for (std::uint32_t level = 0; level < header.levels; ++level)
             {
-                // Compressed pictures come in blocks of 4x4 pixels, 8 bytes each.
                 const std::uint32_t pixels = std::max(1u, header.size >> level);
-                const std::uint32_t rows = compressed ? std::max(1u, pixels / 4) : pixels;
-                const std::streamsize rowBytes = compressed ? static_cast<std::streamsize>(rows) * 8 : pixels;
                 if (level < skipped)
                 {
-                    file.seekg(rowBytes * rows, std::ios::cur);
+                    file.seekg(static_cast<std::streamoff>(pixels) * pixels, std::ios::cur);
                     continue;
                 }
                 D3DLOCKED_RECT locked{};
@@ -320,9 +312,9 @@ namespace parallax::sa::map_prototype
                 {
                     return nullptr;
                 }
-                for (std::uint32_t row = 0; row < rows; ++row)
+                for (std::uint32_t row = 0; row < pixels; ++row)
                 {
-                    file.read(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(row) * locked.Pitch, rowBytes);
+                    file.read(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(row) * locked.Pitch, pixels);
                 }
                 texture->UnlockRect(level - skipped);
             }
@@ -426,12 +418,10 @@ namespace parallax::sa::map_prototype
             scene.waterColor = header.waterColor;
             scene.ground = LoadGrid(file, header);
             scene.obstacles = LoadGrid(file, header);
-            scene.land = LoadPicture(device, file);
             scene.light = LoadPicture(device, file);
-            scene.sea = LoadPicture(device, file);
-            if (!scene.land || !scene.light || !scene.sea)
+            if (!scene.light)
             {
-                log::Error("Map prototype: the pictures of the map couldn't be loaded");
+                log::Error("Map prototype: the light of the map couldn't be loaded");
                 return false;
             }
             scene.tiles.reserve(header.tileCount);
@@ -606,7 +596,6 @@ namespace parallax::sa::map_prototype
         {
             Layer layer;
             Detail detail = Detail::Full;
-            IDirect3DTexture9* picture = nullptr; // without one the vertices give the color
             bool lit = false;    // by the light map, which belongs to flat things: walls carry their own shade
             float shift = 0.0f;  // how much nearer the layer counts as, in meters
             float opacity = 1.0f;
@@ -626,11 +615,11 @@ namespace parallax::sa::map_prototype
             device->SetTransform(D3DTS_PROJECTION, &projection);
         }
 
-        // Pictures lie over the map from above: placed by the world position instead of coordinates in the
+        // The light lies over the map from above: placed by the world position instead of coordinates in the
         // vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
-        void PlacePictures(IDirect3DDevice9* device, const Camera& camera)
+        void PlaceLight(IDirect3DDevice9* device, const Camera& camera)
         {
-            constexpr float kScale = 1.0f / kPictureSide;
+            constexpr float kScale = 1.0f / kLightSide;
             const Vector& r = camera.right;
             const Vector& u = camera.up;
             const Vector& f = camera.forward;
@@ -640,44 +629,19 @@ namespace parallax::sa::map_prototype
                 f.x * kScale, f.y * kScale, 0.0f, 0.0f,
                 camera.eye.x * kScale + 0.5f, camera.eye.y * kScale + 0.5f, 0.0f, 1.0f,
             }}};
-            for (const DWORD stage : {0u, 1u})
-            {
-                device->SetTransform(static_cast<D3DTRANSFORMSTATETYPE>(D3DTS_TEXTURE0 + stage), &place);
-                device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION | stage);
-                device->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-            }
+            device->SetTransform(D3DTS_TEXTURE0, &place);
+            device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
+            device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         }
 
-        // Mixes the color of a layer: a picture or the vertices, then the light.
+        // The color of a layer comes from its corners. On flat things the light changes it.
         void SetSurface(IDirect3DDevice9* device, const Pass& pass)
         {
-            DWORD stage = 0;
-            const auto add = [&](IDirect3DTexture9* texture, DWORD operation, DWORD first, DWORD second)
-            {
-                device->SetTexture(stage, texture);
-                device->SetTextureStageState(stage, D3DTSS_COLOROP, operation);
-                device->SetTextureStageState(stage, D3DTSS_COLORARG1, first);
-                device->SetTextureStageState(stage, D3DTSS_COLORARG2, second);
-                ++stage;
-            };
-            if (pass.picture)
-            {
-                add(pass.picture, D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_DIFFUSE);
-            }
-            if (pass.lit)
-            {
-                // A half in the light map leaves the color as it is, more is brighter.
-                add(gScene->light.Get(), D3DTOP_MODULATE2X, D3DTA_TEXTURE, stage == 0 ? D3DTA_DIFFUSE : D3DTA_CURRENT);
-            }
-            if (stage == 0)
-            {
-                add(nullptr, D3DTOP_SELECTARG1, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
-            }
-            device->SetTexture(stage, nullptr);
-            device->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTexture(0, pass.lit ? gScene->light.Get() : nullptr);
+            // A half in the light map leaves the color as it is, more is brighter.
+            device->SetTextureStageState(0, D3DTSS_COLOROP, pass.lit ? D3DTOP_MODULATE2X : D3DTOP_SELECTARG1);
 
-            const bool transparent =
-                pass.opacity < 1.0f || pass.layer == Layer::Lattice || pass.layer == Layer::Tunnels;
+            const bool transparent = pass.opacity < 1.0f || pass.layer == Layer::Tunnels;
             device->SetRenderState(D3DRS_ALPHABLENDENABLE, transparent);
             device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(static_cast<int>(pass.opacity * 255.0f), 0, 0, 0));
             device->SetRenderState(D3DRS_ZFUNC, pass.depth == Depth::None ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
@@ -900,11 +864,11 @@ namespace parallax::sa::map_prototype
             device->SetFVF(kVertexFormat);
 
             constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
-                {D3DRS_LIGHTING, FALSE},          {D3DRS_ZENABLE, D3DZB_TRUE},
-                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_SHADEMODE, D3DSHADE_GOURAUD},
+                {D3DRS_LIGHTING, FALSE},          {D3DRS_SHADEMODE, D3DSHADE_GOURAUD},
+                {D3DRS_ZENABLE, D3DZB_TRUE},      {D3DRS_ZFUNC, D3DCMP_LESSEQUAL},
+                {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_SRCBLEND, D3DBLEND_SRCALPHA}, {D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA},
                 {D3DRS_BLENDOP, D3DBLENDOP_ADD},  {D3DRS_SEPARATEALPHABLENDENABLE, FALSE},
-                {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_FOGENABLE, FALSE},         {D3DRS_SPECULARENABLE, FALSE},
                 {D3DRS_STENCILENABLE, FALSE},     {D3DRS_SCISSORTESTENABLE, FALSE},
                 {D3DRS_STENCILREF, 1},            {D3DRS_STENCILMASK, 0xFF},
@@ -922,7 +886,7 @@ namespace parallax::sa::map_prototype
                 device->SetRenderState(state, value);
             }
 
-            // The pictures stay sharp in the tilted view.
+            // The light stays sharp in the tilted view.
             D3DCAPS9 caps{};
             device->GetDeviceCaps(&caps);
             const bool anisotropic = (caps.TextureFilterCaps & D3DPTFILTERCAPS_MINFANISOTROPIC) != 0;
@@ -937,21 +901,24 @@ namespace parallax::sa::map_prototype
                 {D3DSAMP_MAXMIPLEVEL, 0},
                 {D3DSAMP_SRGBTEXTURE, FALSE},
             };
-            for (const DWORD stage : {0u, 1u})
+            for (const auto& [state, value] : samplerStates)
             {
-                for (const auto& [state, value] : samplerStates)
-                {
-                    device->SetSamplerState(stage, state, value);
-                }
-                // Opacity: that of the vertices times that of the layer.
-                device->SetTextureStageState(stage, D3DTSS_ALPHAOP, stage == 0 ? D3DTOP_MODULATE : D3DTOP_SELECTARG1);
-                device->SetTextureStageState(stage, D3DTSS_ALPHAARG1, stage == 0 ? D3DTA_DIFFUSE : D3DTA_CURRENT);
-                device->SetTextureStageState(stage, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
-                device->SetTextureStageState(stage, D3DTSS_RESULTARG, D3DTA_CURRENT);
+                device->SetSamplerState(0, state, value);
             }
-            device->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
-            device->SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-            PlacePictures(device, camera);
+            constexpr std::pair<D3DTEXTURESTAGESTATETYPE, DWORD> kStageStates[] = {
+                {D3DTSS_COLORARG1, D3DTA_DIFFUSE}, {D3DTSS_COLORARG2, D3DTA_TEXTURE},
+                // Opacity: that of the vertices times that of the layer.
+                {D3DTSS_ALPHAOP, D3DTOP_MODULATE}, {D3DTSS_ALPHAARG1, D3DTA_DIFFUSE},
+                {D3DTSS_ALPHAARG2, D3DTA_TFACTOR}, {D3DTSS_RESULTARG, D3DTA_CURRENT},
+            };
+            for (const auto& [state, value] : kStageStates)
+            {
+                device->SetTextureStageState(0, state, value);
+            }
+            device->SetTexture(1, nullptr);
+            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+            PlaceLight(device, camera);
         }
 
         bool HasStencil(IDirect3DDevice9* device)
@@ -988,7 +955,7 @@ namespace parallax::sa::map_prototype
             // fades out before that. From high above wide roads without edges take over.
             const auto fadeOut = [&camera](float from, float to)
             { return std::clamp((to - camera.distance) / (to - from), 0.0f, 1.0f); };
-            const float edges = fadeOut(800.0f, 1800.0f);
+            const float thin = fadeOut(800.0f, 1800.0f);
             const float lines = fadeOut(500.0f, 800.0f);
             const float wide = 1.0f - fadeOut(3200.0f, 4000.0f);
             const float narrow = wide < 1.0f ? 1.0f : 0.0f;
@@ -1000,27 +967,27 @@ namespace parallax::sa::map_prototype
             const Detail detail = camera.distance > kSimpleFrom ? Detail::Simple : Detail::Full;
 
             // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
-            // meet, the road of one covers the edge of the other. Transparent things last.
+            // meet, the road of one covers the edge of the other.
             const Pass passes[] = {
                 {.layer = Layer::Buildings, .detail = detail},
                 {.layer = Layer::Decks, .detail = detail, .lit = true},
-                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get(), .lit = true,
+                {.layer = Layer::Ground, .detail = detail, .lit = true,
                  .area = stencil ? Area::Land : Area::Everywhere},
+                {.layer = Layer::Cliffs, .detail = detail, .lit = true, .area = stencil ? Area::Land : Area::Everywhere},
                 {.layer = Layer::Water, .detail = detail, .lit = true},
-                {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get(), .lit = true},
+                {.layer = Layer::Sea, .detail = Detail::Simple, .lit = true},
                 {.layer = Layer::Roads, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
                  .area = Area::OnLand},
                 {.layer = Layer::Highways, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
                  .area = Area::OnLand},
-                {.layer = Layer::RoadEdges, .lit = true, .shift = 0.7f, .opacity = edges},
-                {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f, .opacity = edges},
+                {.layer = Layer::Tracks, .lit = true, .shift = 0.7f, .opacity = thin},
+                {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f, .opacity = thin},
                 {.layer = Layer::Roads, .lit = true, .shift = 1.1f, .opacity = narrow},
                 {.layer = Layer::Highways, .lit = true, .shift = 1.4f, .opacity = narrow},
                 {.layer = Layer::Lines, .lit = true, .shift = 3.0f, .opacity = lines, .depth = Depth::Test},
-                {.layer = Layer::FarRoads, .lit = true, .shift = 1.2f, .opacity = wide},
-                {.layer = Layer::FarHighways, .lit = true, .shift = 1.5f, .opacity = wide},
-                {.layer = Layer::Tunnels, .opacity = edges, .depth = Depth::None},
-                {.layer = Layer::Lattice, .detail = detail, .depth = Depth::Test},
+                {.layer = Layer::FarRoads, .detail = Detail::Far, .lit = true, .shift = 1.2f, .opacity = wide},
+                {.layer = Layer::FarHighways, .detail = Detail::Far, .lit = true, .shift = 1.5f, .opacity = wide},
+                {.layer = Layer::Tunnels, .opacity = thin, .depth = Depth::None},
             };
             gTrianglesDrawn = 0;
             gDrawCalls = 0;
