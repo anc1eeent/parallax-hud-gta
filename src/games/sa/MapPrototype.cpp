@@ -1082,6 +1082,7 @@ namespace parallax::sa::map_prototype
             { return std::clamp((to - camera.distance) / (to - from), 0.0f, 1.0f); };
             const float thin = fadeOut(800.0f, 1800.0f);
             const float lines = fadeOut(500.0f, 800.0f);
+            const float stripes = fadeOut(1600.0f, 2800.0f);
             const float wide = 1.0f - fadeOut(3200.0f, 4000.0f);
             const float narrow = wide < 1.0f ? 1.0f : 0.0f;
             // A road behind the edge of a hill or in a cutting shines through the land, as long as no more than
@@ -1113,6 +1114,7 @@ namespace parallax::sa::map_prototype
                 {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f, .opacity = thin},
                 {.layer = Layer::Roads, .lit = true, .shift = 1.1f, .opacity = narrow},
                 {.layer = Layer::Highways, .lit = true, .shift = 1.4f, .opacity = narrow},
+                {.layer = Layer::Stripes, .lit = true, .shift = 2.8f, .opacity = stripes, .depth = Depth::Test},
                 {.layer = Layer::Lines, .lit = true, .shift = 3.0f, .opacity = lines, .depth = Depth::Test},
                 {.layer = Layer::FarRoads, .detail = Detail::Far, .lit = true, .shift = 1.2f, .opacity = wide},
                 {.layer = Layer::FarHighways, .detail = Detail::Far, .lit = true, .shift = 1.5f, .opacity = wide},
