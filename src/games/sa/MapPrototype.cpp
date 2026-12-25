@@ -1087,7 +1087,7 @@ namespace parallax::sa::map_prototype
             const float narrow = wide < 1.0f ? 1.0f : 0.0f;
             // A road behind the edge of a hill or in a cutting shines through the land, as long as no more than
             // this many meters of it are in the way. Its line stays whole from every side.
-            constexpr float kHillShift = 40.0f;
+            constexpr float kHillShift = 16.0f;
             const float hidden = stencil ? 0.4f * narrow : 0.0f;
             constexpr float kSimpleFrom = 1500.0f;
             constexpr float kFarFrom = 3600.0f;
