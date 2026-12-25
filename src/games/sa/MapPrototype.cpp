@@ -526,7 +526,8 @@ namespace parallax::sa::map_prototype
             Layer layer;
             Detail detail = Detail::Full;
             IDirect3DTexture9* picture = nullptr; // without one the vertices give the color
-            float shift = 0.0f; // how much nearer the layer counts as, in meters
+            bool lit = false;    // by the light map, which belongs to flat things: walls carry their own shade
+            float shift = 0.0f;  // how much nearer the layer counts as, in meters
         };
 
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
@@ -541,19 +542,10 @@ namespace parallax::sa::map_prototype
             device->SetTransform(D3DTS_PROJECTION, &projection);
         }
 
-        // Lays a picture over the map from above: places it by the world position instead of coordinates in the
+        // Pictures lie over the map from above: placed by the world position instead of coordinates in the
         // vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
-        void SetPicture(IDirect3DDevice9* device, const Camera& camera, IDirect3DTexture9* picture)
+        void PlacePictures(IDirect3DDevice9* device, const Camera& camera)
         {
-            device->SetTexture(0, picture);
-            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-            device->SetTextureStageState(0, D3DTSS_COLORARG1, picture ? D3DTA_TEXTURE : D3DTA_DIFFUSE);
-            if (!picture)
-            {
-                device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_PASSTHRU);
-                device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-                return;
-            }
             constexpr float kScale = 1.0f / kPictureSide;
             const Vector& r = camera.right;
             const Vector& u = camera.up;
@@ -564,15 +556,47 @@ namespace parallax::sa::map_prototype
                 f.x * kScale, f.y * kScale, 0.0f, 0.0f,
                 camera.eye.x * kScale + 0.5f, camera.eye.y * kScale + 0.5f, 0.0f, 1.0f,
             }}};
-            device->SetTransform(D3DTS_TEXTURE0, &place);
-            device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
-            device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+            for (const DWORD stage : {0u, 1u})
+            {
+                device->SetTransform(static_cast<D3DTRANSFORMSTATETYPE>(D3DTS_TEXTURE0 + stage), &place);
+                device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION | stage);
+                device->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+            }
+        }
+
+        // Mixes the color of a layer: a picture or the vertices, then the light.
+        void SetSurface(IDirect3DDevice9* device, const Pass& pass)
+        {
+            DWORD stage = 0;
+            const auto add = [&](IDirect3DTexture9* texture, DWORD operation, DWORD first, DWORD second)
+            {
+                device->SetTexture(stage, texture);
+                device->SetTextureStageState(stage, D3DTSS_COLOROP, operation);
+                device->SetTextureStageState(stage, D3DTSS_COLORARG1, first);
+                device->SetTextureStageState(stage, D3DTSS_COLORARG2, second);
+                ++stage;
+            };
+            if (pass.picture)
+            {
+                add(pass.picture, D3DTOP_SELECTARG1, D3DTA_TEXTURE, D3DTA_DIFFUSE);
+            }
+            if (pass.lit)
+            {
+                // A half in the light map leaves the color as it is, more is brighter.
+                add(gScene->light.Get(), D3DTOP_MODULATE2X, D3DTA_TEXTURE, stage == 0 ? D3DTA_DIFFUSE : D3DTA_CURRENT);
+            }
+            if (stage == 0)
+            {
+                add(nullptr, D3DTOP_SELECTARG1, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+            }
+            device->SetTexture(stage, nullptr);
+            device->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
         }
 
         void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass,
                        std::span<const Tile* const> tiles)
         {
-            SetPicture(device, camera, pass.picture);
+            SetSurface(device, pass);
             SetShift(device, camera, pass.shift);
             const std::size_t layer = static_cast<std::size_t>(pass.layer);
             for (const Tile* tile : tiles)
@@ -702,7 +726,7 @@ namespace parallax::sa::map_prototype
                 {D3DRS_FILLMODE, D3DFILL_SOLID},  {D3DRS_COLORWRITEENABLE, 0x0F},
                 {D3DRS_SRGBWRITEENABLE, FALSE},   {D3DRS_DEPTHBIAS, 0},
                 {D3DRS_SLOPESCALEDEPTHBIAS, 0},   {D3DRS_VERTEXBLEND, D3DVBF_DISABLE},
-                {D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE}, {D3DRS_WRAP0, 0},
+                {D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE}, {D3DRS_WRAP0, 0}, {D3DRS_WRAP1, 0},
                 {D3DRS_MULTISAMPLEANTIALIAS, TRUE},      {D3DRS_MULTISAMPLEMASK, 0xFFFFFFFF},
             };
             for (const auto& [state, value] : kStates)
@@ -725,15 +749,19 @@ namespace parallax::sa::map_prototype
                 {D3DSAMP_MAXMIPLEVEL, 0},
                 {D3DSAMP_SRGBTEXTURE, FALSE},
             };
-            for (const auto& [state, value] : samplerStates)
+            for (const DWORD stage : {0u, 1u})
             {
-                device->SetSamplerState(0, state, value);
+                for (const auto& [state, value] : samplerStates)
+                {
+                    device->SetSamplerState(stage, state, value);
+                }
+                device->SetTextureStageState(stage, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                device->SetTextureStageState(stage, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+                device->SetTextureStageState(stage, D3DTSS_RESULTARG, D3DTA_CURRENT);
             }
-            device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-            device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
-            device->SetTextureStageState(0, D3DTSS_RESULTARG, D3DTA_CURRENT);
-            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+            device->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+            PlacePictures(device, camera);
         }
 
         void DrawScene(IDirect3DDevice9* device, const Camera& camera)
@@ -764,21 +792,21 @@ namespace parallax::sa::map_prototype
             // Tall things first: what they hide is then skipped by the video card.
             const Pass land[] = {
                 {.layer = Layer::Buildings, .detail = detail},
-                {.layer = Layer::Decks, .detail = detail},
-                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get()},
-                {.layer = Layer::Water, .detail = detail},
-                {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get()},
+                {.layer = Layer::Decks, .detail = detail, .lit = true},
+                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get(), .lit = true},
+                {.layer = Layer::Water, .detail = detail, .lit = true},
+                {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get(), .lit = true},
             };
             // Edges first: where roads meet, the road of one covers the edge of the other.
             constexpr Pass kRoads[] = {
-                {.layer = Layer::RoadEdges, .shift = 0.7f},
-                {.layer = Layer::HighwayEdges, .shift = 0.8f},
-                {.layer = Layer::Roads, .shift = 1.1f},
-                {.layer = Layer::Highways, .shift = 1.4f},
+                {.layer = Layer::RoadEdges, .lit = true, .shift = 0.7f},
+                {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f},
+                {.layer = Layer::Roads, .lit = true, .shift = 1.1f},
+                {.layer = Layer::Highways, .lit = true, .shift = 1.4f},
             };
             constexpr Pass kWideRoads[] = {
-                {.layer = Layer::FarRoads, .shift = 1.2f},
-                {.layer = Layer::FarHighways, .shift = 1.5f},
+                {.layer = Layer::FarRoads, .lit = true, .shift = 1.2f},
+                {.layer = Layer::FarHighways, .lit = true, .shift = 1.5f},
             };
             gTrianglesDrawn = 0;
             gDrawCalls = 0;
