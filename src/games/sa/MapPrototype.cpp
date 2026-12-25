@@ -141,6 +141,42 @@ namespace parallax::sa::map_prototype
             ComPtr<IDirect3DIndexBuffer9> indices;
         };
 
+        // Bridges, pylons and cranes are made of thin bars. The game draws them as flat sheets with holes in the
+        // picture, and so does the map: a corner of a sheet knows its place in the pattern of the bars.
+        struct BarVertex
+        {
+            float x, y, z;
+            std::uint32_t color;
+            float u, v;
+        };
+        constexpr DWORD kBarFormat = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+
+        struct BarHeader
+        {
+            float low[3];
+            float high[3];
+            std::uint32_t vertexCount;
+            std::uint32_t indexCount;
+            std::uint32_t partCount;
+        };
+
+        struct BarPart
+        {
+            std::uint32_t pattern;
+            std::uint32_t firstVertex;
+            std::uint32_t vertexCount;
+            std::uint32_t firstIndex;
+            std::uint32_t indexCount;
+        };
+
+        struct BarTile
+        {
+            BarHeader header{};
+            std::vector<BarPart> parts;
+            ComPtr<IDirect3DVertexBuffer9> vertices;
+            ComPtr<IDirect3DIndexBuffer9> indices;
+        };
+
         // Heights on a square grid, blended between the middles of the cells.
         struct HeightGrid
         {
@@ -168,6 +204,8 @@ namespace parallax::sa::map_prototype
             HeightGrid obstacles; // the tallest things, with slopes around them: see MakeCamera
             ComPtr<IDirect3DTexture9> light;
             std::vector<Tile> tiles;
+            std::vector<ComPtr<IDirect3DTexture9>> patterns; // how solid the bars are at each point
+            std::vector<BarTile> bars;
         };
 
         // --- The camera -------------------------------------------------------------------------
@@ -275,8 +313,8 @@ namespace parallax::sa::map_prototype
 
         // --- Loading ----------------------------------------------------------------------------
 
-        // Reads the picture of the light with all of its smaller levels.
-        ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file)
+        // Reads a picture with one byte per pixel and all of its smaller levels.
+        ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file, D3DFORMAT format)
         {
             PictureHeader header{};
             D3DCAPS9 caps{};
@@ -293,7 +331,7 @@ namespace parallax::sa::map_prototype
 
             ComPtr<IDirect3DTexture9> texture;
             const UINT size = header.size >> skipped;
-            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, D3DFMT_L8, D3DPOOL_MANAGED, &texture,
+            if (FAILED(device->CreateTexture(size, size, header.levels - skipped, 0, format, D3DPOOL_MANAGED, &texture,
                                              nullptr)))
             {
                 log::Error("Map prototype: no memory for a picture of {}x{}", size, size);
@@ -330,11 +368,39 @@ namespace parallax::sa::map_prototype
             return grid;
         }
 
+        // Managed buffers survive Alt+Tab and a change of resolution without extra work.
+        bool LoadBuffers(IDirect3DDevice9* device, std::ifstream& file, UINT vertexBytes, DWORD vertexFormat,
+                         ComPtr<IDirect3DVertexBuffer9>& vertices, UINT indexCount, ComPtr<IDirect3DIndexBuffer9>& indices)
+        {
+            void* memory = nullptr;
+            if (FAILED(device->CreateVertexBuffer(vertexBytes, D3DUSAGE_WRITEONLY, vertexFormat, D3DPOOL_MANAGED,
+                                                  &vertices, nullptr)) ||
+                FAILED(vertices->Lock(0, 0, &memory, 0)))
+            {
+                log::Error("Map prototype: no memory for vertices");
+                return false;
+            }
+            file.read(static_cast<char*>(memory), vertexBytes);
+            vertices->Unlock();
+            const UINT indexBytes = indexCount * sizeof(std::uint16_t);
+            if (FAILED(device->CreateIndexBuffer(indexBytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED,
+                                                 &indices, nullptr)) ||
+                FAILED(indices->Lock(0, 0, &memory, 0)))
+            {
+                log::Error("Map prototype: no memory for triangles");
+                return false;
+            }
+            file.read(static_cast<char*>(memory), indexBytes);
+            indices->Unlock();
+            return true;
+        }
+
+        constexpr std::uint32_t kMostParts = 1000;
+
         std::optional<Tile> LoadTile(IDirect3DDevice9* device, std::ifstream& file)
         {
             Tile tile;
             TileHeader& header = tile.header;
-            constexpr std::uint32_t kMostParts = 1000;
             if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.detail >= Detail::Count ||
                 header.partCount > kMostParts)
             {
@@ -351,29 +417,48 @@ namespace parallax::sa::map_prototype
                                   [layer](const Part& part) { return static_cast<std::size_t>(part.layer) < layer; }));
             }
 
-            const UINT vertexBytes = header.vertexCount * sizeof(Vertex);
-            const UINT indexBytes = header.indexCount * sizeof(std::uint16_t);
-            // Managed buffers survive Alt+Tab and a change of resolution without extra work.
-            void* memory = nullptr;
-            if (FAILED(device->CreateVertexBuffer(vertexBytes, D3DUSAGE_WRITEONLY, kVertexFormat, D3DPOOL_MANAGED,
-                                                  &tile.vertices, nullptr)) ||
-                FAILED(tile.vertices->Lock(0, 0, &memory, 0)))
+            if (!LoadBuffers(device, file, header.vertexCount * sizeof(Vertex), kVertexFormat, tile.vertices,
+                             header.indexCount, tile.indices))
             {
-                log::Error("Map prototype: no memory for vertices");
                 return std::nullopt;
             }
-            file.read(static_cast<char*>(memory), vertexBytes);
-            tile.vertices->Unlock();
-            if (FAILED(device->CreateIndexBuffer(indexBytes, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED,
-                                                 &tile.indices, nullptr)) ||
-                FAILED(tile.indices->Lock(0, 0, &memory, 0)))
-            {
-                log::Error("Map prototype: no memory for triangles");
-                return std::nullopt;
-            }
-            file.read(static_cast<char*>(memory), indexBytes);
-            tile.indices->Unlock();
             return tile;
+        }
+
+        bool LoadBars(IDirect3DDevice9* device, std::ifstream& file, Scene& scene)
+        {
+            std::uint32_t patterns = 0;
+            file.read(reinterpret_cast<char*>(&patterns), sizeof(patterns));
+            for (std::uint32_t i = 0; i < patterns && file; ++i)
+            {
+                scene.patterns.push_back(LoadPicture(device, file, D3DFMT_A8));
+                if (!scene.patterns.back())
+                {
+                    return false;
+                }
+            }
+            std::uint32_t tiles = 0;
+            file.read(reinterpret_cast<char*>(&tiles), sizeof(tiles));
+            for (std::uint32_t i = 0; i < tiles; ++i)
+            {
+                BarTile& tile = scene.bars.emplace_back();
+                BarHeader& header = tile.header;
+                if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.partCount > kMostParts)
+                {
+                    log::Error("Map prototype: the scene file is damaged");
+                    return false;
+                }
+                tile.parts.resize(header.partCount);
+                file.read(reinterpret_cast<char*>(tile.parts.data()),
+                          static_cast<std::streamsize>(tile.parts.size() * sizeof(BarPart)));
+                if (std::ranges::any_of(tile.parts, [&](const BarPart& part) { return part.pattern >= patterns; }) ||
+                    !LoadBuffers(device, file, header.vertexCount * sizeof(BarVertex), kBarFormat, tile.vertices,
+                                 header.indexCount, tile.indices))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         // For comparing test results: the speed means nothing without the video card and the resolution.
@@ -418,7 +503,7 @@ namespace parallax::sa::map_prototype
             scene.waterColor = header.waterColor;
             scene.ground = LoadGrid(file, header);
             scene.obstacles = LoadGrid(file, header);
-            scene.light = LoadPicture(device, file);
+            scene.light = LoadPicture(device, file, D3DFMT_L8);
             if (!scene.light)
             {
                 log::Error("Map prototype: the light of the map couldn't be loaded");
@@ -433,6 +518,12 @@ namespace parallax::sa::map_prototype
                     return false;
                 }
                 scene.tiles.push_back(std::move(*tile));
+            }
+            // The map is complete without them, so a video card that can't show them is no reason to give up.
+            if (!LoadBars(device, file, scene))
+            {
+                log::Warning("Map prototype: bridges and masts stay without their bars");
+                scene.bars.clear();
             }
             if (!file)
             {
@@ -561,13 +652,13 @@ namespace parallax::sa::map_prototype
 
         // A tile is out of view when it lies behind one of the sides. One corner is enough to know: the one
         // that lies farthest to the inside.
-        bool InView(const Camera& camera, const TileHeader& tile)
+        bool InView(const Camera& camera, const float (&low)[3], const float (&high)[3])
         {
             for (const Plane& side : camera.sides)
             {
-                const float x = side.x > 0.0f ? tile.high[0] : tile.low[0];
-                const float y = side.y > 0.0f ? tile.high[1] : tile.low[1];
-                const float z = side.z > 0.0f ? tile.high[2] : tile.low[2];
+                const float x = side.x > 0.0f ? high[0] : low[0];
+                const float y = side.y > 0.0f ? high[1] : low[1];
+                const float z = side.z > 0.0f ? high[2] : low[2];
                 if (side.x * x + side.y * y + side.z * z + side.w < 0.0f)
                 {
                     return false;
@@ -671,6 +762,42 @@ namespace parallax::sa::map_prototype
                 {
                     const Part& part = tile->parts[i];
                     const UINT triangles = part.indexCount / 3;
+                    device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, static_cast<INT>(part.firstVertex), 0,
+                                                 part.vertexCount, part.firstIndex, triangles);
+                    gTrianglesDrawn += triangles;
+                    ++gDrawCalls;
+                }
+            }
+        }
+
+        // The sheets of bars take their holes from a picture. Far away the bars of its smaller levels melt into an
+        // even haze, so they never flicker.
+        void DrawBars(IDirect3DDevice9* device, const Camera& camera)
+        {
+            device->SetFVF(kBarFormat);
+            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+            device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+            device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+            device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+            device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+            device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+            device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
+            device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+            device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+            device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+            SetShift(device, camera, 0.4f);
+            for (const BarTile& tile : gScene->bars)
+            {
+                if (!InView(camera, tile.header.low, tile.header.high))
+                {
+                    continue;
+                }
+                device->SetStreamSource(0, tile.vertices.Get(), 0, sizeof(BarVertex));
+                device->SetIndices(tile.indices.Get());
+                for (const BarPart& part : tile.parts)
+                {
+                    const UINT triangles = part.indexCount / 3;
+                    device->SetTexture(0, gScene->patterns[part.pattern].Get());
                     device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, static_cast<INT>(part.firstVertex), 0,
                                                  part.vertexCount, part.firstIndex, triangles);
                     gTrianglesDrawn += triangles;
@@ -943,7 +1070,7 @@ namespace parallax::sa::map_prototype
             std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> visible;
             for (const Tile& tile : gScene->tiles)
             {
-                if (InView(camera, tile.header))
+                if (InView(camera, tile.header.low, tile.header.high))
                 {
                     visible[static_cast<std::size_t>(tile.header.detail)].push_back(&tile);
                 }
@@ -968,7 +1095,7 @@ namespace parallax::sa::map_prototype
                                                                   : Detail::Full;
 
             // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
-            // meet, the road of one covers the edge of the other.
+            // meet, the road of one covers the edge of the other. Things with holes last.
             const Pass passes[] = {
                 {.layer = Layer::Buildings, .detail = detail},
                 {.layer = Layer::Decks, .detail = detail, .lit = true},
@@ -1000,6 +1127,7 @@ namespace parallax::sa::map_prototype
                     DrawLayer(device, camera, pass, visible[static_cast<std::size_t>(pass.detail)]);
                 }
             }
+            DrawBars(device, camera);
 
             gGameStates->Apply();
         }
