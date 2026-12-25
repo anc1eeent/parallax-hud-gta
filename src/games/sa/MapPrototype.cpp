@@ -529,6 +529,14 @@ namespace parallax::sa::map_prototype
             None, // seen through everything
         };
 
+        // Which pixels a layer may fill.
+        enum class Area
+        {
+            Everywhere,
+            Land,   // everywhere, and remembers where the land is seen
+            OnLand, // only where the land is seen, and every pixel once
+        };
+
         struct Pass
         {
             Layer layer;
@@ -538,6 +546,7 @@ namespace parallax::sa::map_prototype
             float shift = 0.0f;  // how much nearer the layer counts as, in meters
             float opacity = 1.0f;
             Depth depth = Depth::Write;
+            Area area = Area::Everywhere;
         };
 
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
@@ -608,6 +617,11 @@ namespace parallax::sa::map_prototype
             device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(static_cast<int>(pass.opacity * 255.0f), 0, 0, 0));
             device->SetRenderState(D3DRS_ZFUNC, pass.depth == Depth::None ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
             device->SetRenderState(D3DRS_ZWRITEENABLE, pass.depth == Depth::Write);
+
+            device->SetRenderState(D3DRS_STENCILENABLE, pass.area != Area::Everywhere);
+            const bool marks = pass.area == Area::Land;
+            device->SetRenderState(D3DRS_STENCILFUNC, marks ? D3DCMP_ALWAYS : D3DCMP_EQUAL);
+            device->SetRenderState(D3DRS_STENCILPASS, marks ? D3DSTENCILOP_REPLACE : D3DSTENCILOP_INCRSAT);
         }
 
         void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass,
@@ -740,6 +754,9 @@ namespace parallax::sa::map_prototype
                 {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_FOGENABLE, FALSE},         {D3DRS_SPECULARENABLE, FALSE},
                 {D3DRS_STENCILENABLE, FALSE},     {D3DRS_SCISSORTESTENABLE, FALSE},
+                {D3DRS_STENCILREF, 1},            {D3DRS_STENCILMASK, 0xFF},
+                {D3DRS_STENCILWRITEMASK, 0xFF},   {D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP},
+                {D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP}, {D3DRS_TWOSIDEDSTENCILMODE, FALSE},
                 {D3DRS_CLIPPING, TRUE},           {D3DRS_CLIPPLANEENABLE, 0},
                 {D3DRS_FILLMODE, D3DFILL_SOLID},  {D3DRS_COLORWRITEENABLE, 0x0F},
                 {D3DRS_SRGBWRITEENABLE, FALSE},   {D3DRS_DEPTHBIAS, 0},
@@ -784,6 +801,14 @@ namespace parallax::sa::map_prototype
             PlacePictures(device, camera);
         }
 
+        bool HasStencil(IDirect3DDevice9* device)
+        {
+            ComPtr<IDirect3DSurface9> depth;
+            D3DSURFACE_DESC description{};
+            return SUCCEEDED(device->GetDepthStencilSurface(&depth)) && SUCCEEDED(depth->GetDesc(&description)) &&
+                   description.Format == D3DFMT_D24S8;
+        }
+
         void DrawScene(IDirect3DDevice9* device, const Camera& camera)
         {
             // Remembers every state of the device and puts it back, so RenderWare's own record stays true.
@@ -792,7 +817,9 @@ namespace parallax::sa::map_prototype
             {
                 return;
             }
-            device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, gScene->waterColor, 1.0f, 0);
+            const bool stencil = HasStencil(device);
+            device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | (stencil ? D3DCLEAR_STENCIL : 0),
+                          gScene->waterColor, 1.0f, 0);
             SetStates(device, camera);
 
             std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> visible;
@@ -812,6 +839,10 @@ namespace parallax::sa::map_prototype
             const float lines = fadeOut(500.0f, 800.0f);
             const float wide = 1.0f - fadeOut(3200.0f, 4000.0f);
             const float narrow = wide < 1.0f ? 1.0f : 0.0f;
+            // A road behind the edge of a hill or in a cutting shines through the land, as long as no more than
+            // this many meters of it are in the way. Its line stays whole from every side.
+            constexpr float kHillShift = 40.0f;
+            const float hidden = stencil ? 0.4f * narrow : 0.0f;
             constexpr float kSimpleFrom = 1500.0f;
             const Detail detail = camera.distance > kSimpleFrom ? Detail::Simple : Detail::Full;
 
@@ -820,9 +851,14 @@ namespace parallax::sa::map_prototype
             const Pass passes[] = {
                 {.layer = Layer::Buildings, .detail = detail},
                 {.layer = Layer::Decks, .detail = detail, .lit = true},
-                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get(), .lit = true},
+                {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get(), .lit = true,
+                 .area = stencil ? Area::Land : Area::Everywhere},
                 {.layer = Layer::Water, .detail = detail, .lit = true},
                 {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get(), .lit = true},
+                {.layer = Layer::Roads, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
+                 .area = Area::OnLand},
+                {.layer = Layer::Highways, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
+                 .area = Area::OnLand},
                 {.layer = Layer::RoadEdges, .lit = true, .shift = 0.7f, .opacity = edges},
                 {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f, .opacity = edges},
                 {.layer = Layer::Roads, .lit = true, .shift = 1.1f, .opacity = narrow},
