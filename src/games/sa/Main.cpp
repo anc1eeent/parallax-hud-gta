@@ -12,6 +12,7 @@
 #include "games/sa/KeyBindings.h"
 #include "games/sa/KeyboardPicture.h"
 #include "games/sa/LoadScreen.h"
+#include "games/sa/MapPrototype.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/PauseMenu.h"
 #include "games/sa/RadioPreview.h"
@@ -66,6 +67,7 @@ namespace
 #if defined(DEBUG)
             parallax::sa::render_test::Install();
             parallax::sa::scene_tools::Install();
+            parallax::sa::map_prototype::Install();
 #endif
 
             parallax::log::Info("Started");
