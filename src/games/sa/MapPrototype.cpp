@@ -581,7 +581,6 @@ namespace parallax::sa::map_prototype
         {
             Write,
             Test, // hidden by what is nearer, hides nothing itself
-            None, // seen through everything
         };
 
         // Which pixels a layer may fill.
@@ -644,7 +643,6 @@ namespace parallax::sa::map_prototype
             const bool transparent = pass.opacity < 1.0f || pass.layer == Layer::Tunnels;
             device->SetRenderState(D3DRS_ALPHABLENDENABLE, transparent);
             device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(static_cast<int>(pass.opacity * 255.0f), 0, 0, 0));
-            device->SetRenderState(D3DRS_ZFUNC, pass.depth == Depth::None ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
             device->SetRenderState(D3DRS_ZWRITEENABLE, pass.depth == Depth::Write);
 
             device->SetRenderState(D3DRS_STENCILENABLE, pass.area != Area::Everywhere);
@@ -991,7 +989,7 @@ namespace parallax::sa::map_prototype
                 {.layer = Layer::Lines, .lit = true, .shift = 3.0f, .opacity = lines, .depth = Depth::Test},
                 {.layer = Layer::FarRoads, .detail = Detail::Far, .lit = true, .shift = 1.2f, .opacity = wide},
                 {.layer = Layer::FarHighways, .detail = Detail::Far, .lit = true, .shift = 1.5f, .opacity = wide},
-                {.layer = Layer::Tunnels, .opacity = thin, .depth = Depth::None},
+                {.layer = Layer::Tunnels, .lit = true, .shift = 1.5f, .opacity = thin, .depth = Depth::Test},
             };
             gTrianglesDrawn = 0;
             gDrawCalls = 0;
