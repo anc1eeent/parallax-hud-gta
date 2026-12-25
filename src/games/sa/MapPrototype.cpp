@@ -127,6 +127,8 @@ namespace parallax::sa::map_prototype
         constexpr float kFullTilt = 56.0f * 3.14159265f / 180.0f;
         // Small details are left out farther than this from the camera.
         constexpr float kDetailDistance = 2000.0f;
+        // The camera stays at least this high above the ground under it.
+        constexpr float kClearance = 90.0f;
         // Farther than this the map shows wide roads without edges: thin ones would break up into dots.
         constexpr float kWideRoadsFrom = 3600.0f;
         // See SetShift.
@@ -366,6 +368,9 @@ namespace parallax::sa::map_prototype
             camera.distance = view.distance;
             camera.eye = {view.x - forward.x * view.distance, view.y - forward.y * view.distance,
                           ground - forward.z * view.distance};
+
+            // In the tilted view a hill behind the target could swallow the camera.
+            camera.eye.z = std::max(camera.eye.z, GroundAt(camera.eye.x, camera.eye.y) + kClearance);
 
             const float viewRows[16] = {
                 right.x, up.x, forward.x, 0.0f,
