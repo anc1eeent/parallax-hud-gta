@@ -788,6 +788,8 @@ namespace parallax::sa::map_prototype
             UINT width = 0;
             UINT height = 0;
             int samples = 0;
+            // The view that the surface shows. While the camera stands still, one drawing serves many frames.
+            std::optional<std::array<float, 16>> shown;
         };
         std::optional<SmoothTarget> gSmooth;
         bool gSmoothFailed = false;
@@ -863,13 +865,17 @@ namespace parallax::sa::map_prototype
             }
             device->GetDepthStencilSurface(&screenDepth);
 
-            // Setting a target also resets the viewport to the whole surface.
-            device->SetRenderTarget(0, gSmooth->color.Get());
-            device->SetDepthStencilSurface(gSmooth->depth.Get());
-            DrawScene(device, camera);
-            device->SetRenderTarget(0, screen.Get());
-            device->SetDepthStencilSurface(screenDepth.Get());
-            device->SetViewport(&viewport);
+            if (gSmooth->shown != camera.combined)
+            {
+                // Setting a target also resets the viewport to the whole surface.
+                device->SetRenderTarget(0, gSmooth->color.Get());
+                device->SetDepthStencilSurface(gSmooth->depth.Get());
+                DrawScene(device, camera);
+                device->SetRenderTarget(0, screen.Get());
+                device->SetDepthStencilSurface(screenDepth.Get());
+                device->SetViewport(&viewport);
+                gSmooth->shown = camera.combined;
+            }
             if (FAILED(device->StretchRect(gSmooth->color.Get(), nullptr, screen.Get(), nullptr, D3DTEXF_NONE)))
             {
                 log::Warning("Map prototype: the smooth picture couldn't be copied to the screen");
@@ -1097,7 +1103,20 @@ namespace parallax::sa::map_prototype
             gCurrent.distance = std::exp(std::lerp(std::log(gCurrent.distance), std::log(gTarget.distance), follow));
             gCurrent.turn = std::lerp(gCurrent.turn, gTarget.turn, follow);
             gCurrent.tilt = std::lerp(gCurrent.tilt, gTarget.tilt, follow);
-            gGround = std::lerp(gGround, gScene->ground.At(gCurrent.x, gCurrent.y), follow);
+            const float ground = gScene->ground.At(gCurrent.x, gCurrent.y);
+            gGround = std::lerp(gGround, ground, follow);
+
+            // The last bit of the way takes forever and moves nothing on the screen: the camera lands early, and the
+            // picture can stay as it is. A pixel is about half a thousandth of the distance.
+            constexpr float kLanding = 5e-5f;
+            const float left = std::max({std::abs(gTarget.x - gCurrent.x), std::abs(gTarget.y - gCurrent.y),
+                                         std::abs(gTarget.distance - gCurrent.distance), std::abs(ground - gGround)}) /
+                               gCurrent.distance;
+            if (std::max({left, std::abs(gTarget.turn - gCurrent.turn), std::abs(gTarget.tilt - gCurrent.tilt)}) < kLanding)
+            {
+                gCurrent = gTarget;
+                gGround = gScene->ground.At(gCurrent.x, gCurrent.y);
+            }
         }
 
         bool CoversScreen()
