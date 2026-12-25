@@ -521,6 +521,14 @@ namespace parallax::sa::map_prototype
             return true;
         }
 
+        // How a layer uses the depth buffer.
+        enum class Depth
+        {
+            Write,
+            Test, // hidden by what is nearer, hides nothing itself
+            None, // seen through everything
+        };
+
         struct Pass
         {
             Layer layer;
@@ -528,6 +536,8 @@ namespace parallax::sa::map_prototype
             IDirect3DTexture9* picture = nullptr; // without one the vertices give the color
             bool lit = false;    // by the light map, which belongs to flat things: walls carry their own shade
             float shift = 0.0f;  // how much nearer the layer counts as, in meters
+            float opacity = 1.0f;
+            Depth depth = Depth::Write;
         };
 
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
@@ -591,6 +601,13 @@ namespace parallax::sa::map_prototype
             }
             device->SetTexture(stage, nullptr);
             device->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
+
+            const bool transparent =
+                pass.opacity < 1.0f || pass.layer == Layer::Lattice || pass.layer == Layer::Tunnels;
+            device->SetRenderState(D3DRS_ALPHABLENDENABLE, transparent);
+            device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(static_cast<int>(pass.opacity * 255.0f), 0, 0, 0));
+            device->SetRenderState(D3DRS_ZFUNC, pass.depth == Depth::None ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
+            device->SetRenderState(D3DRS_ZWRITEENABLE, pass.depth == Depth::Write);
         }
 
         void DrawLayer(IDirect3DDevice9* device, const Camera& camera, const Pass& pass,
@@ -717,9 +734,10 @@ namespace parallax::sa::map_prototype
 
             constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
                 {D3DRS_LIGHTING, FALSE},          {D3DRS_ZENABLE, D3DZB_TRUE},
-                {D3DRS_ZWRITEENABLE, TRUE},       {D3DRS_ZFUNC, D3DCMP_LESSEQUAL},
                 {D3DRS_CULLMODE, D3DCULL_NONE},   {D3DRS_SHADEMODE, D3DSHADE_GOURAUD},
-                {D3DRS_ALPHABLENDENABLE, FALSE},  {D3DRS_ALPHATESTENABLE, FALSE},
+                {D3DRS_SRCBLEND, D3DBLEND_SRCALPHA}, {D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA},
+                {D3DRS_BLENDOP, D3DBLENDOP_ADD},  {D3DRS_SEPARATEALPHABLENDENABLE, FALSE},
+                {D3DRS_ALPHATESTENABLE, FALSE},
                 {D3DRS_FOGENABLE, FALSE},         {D3DRS_SPECULARENABLE, FALSE},
                 {D3DRS_STENCILENABLE, FALSE},     {D3DRS_SCISSORTESTENABLE, FALSE},
                 {D3DRS_CLIPPING, TRUE},           {D3DRS_CLIPPLANEENABLE, 0},
@@ -755,8 +773,10 @@ namespace parallax::sa::map_prototype
                 {
                     device->SetSamplerState(stage, state, value);
                 }
-                device->SetTextureStageState(stage, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-                device->SetTextureStageState(stage, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+                // Opacity: that of the vertices times that of the layer.
+                device->SetTextureStageState(stage, D3DTSS_ALPHAOP, stage == 0 ? D3DTOP_MODULATE : D3DTOP_SELECTARG1);
+                device->SetTextureStageState(stage, D3DTSS_ALPHAARG1, stage == 0 ? D3DTA_DIFFUSE : D3DTA_CURRENT);
+                device->SetTextureStageState(stage, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
                 device->SetTextureStageState(stage, D3DTSS_RESULTARG, D3DTA_CURRENT);
             }
             device->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
@@ -784,41 +804,44 @@ namespace parallax::sa::map_prototype
                 }
             }
 
-            // From high above wide roads without edges take over: thin ones would break up into dots.
-            constexpr float kWideRoadsFrom = 3600.0f;
+            // Thin things break up into flickering dots when they get narrower than a pixel, so each of them
+            // fades out before that. From high above wide roads without edges take over.
+            const auto fadeOut = [&camera](float from, float to)
+            { return std::clamp((to - camera.distance) / (to - from), 0.0f, 1.0f); };
+            const float edges = fadeOut(800.0f, 1800.0f);
+            const float lines = fadeOut(500.0f, 800.0f);
+            const float wide = 1.0f - fadeOut(3200.0f, 4000.0f);
+            const float narrow = wide < 1.0f ? 1.0f : 0.0f;
             constexpr float kSimpleFrom = 1500.0f;
             const Detail detail = camera.distance > kSimpleFrom ? Detail::Simple : Detail::Full;
 
-            // Tall things first: what they hide is then skipped by the video card.
-            const Pass land[] = {
+            // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
+            // meet, the road of one covers the edge of the other. Transparent things last.
+            const Pass passes[] = {
                 {.layer = Layer::Buildings, .detail = detail},
                 {.layer = Layer::Decks, .detail = detail, .lit = true},
                 {.layer = Layer::Ground, .detail = detail, .picture = gScene->land.Get(), .lit = true},
                 {.layer = Layer::Water, .detail = detail, .lit = true},
                 {.layer = Layer::Sea, .detail = Detail::Simple, .picture = gScene->sea.Get(), .lit = true},
-            };
-            // Edges first: where roads meet, the road of one covers the edge of the other.
-            constexpr Pass kRoads[] = {
-                {.layer = Layer::RoadEdges, .lit = true, .shift = 0.7f},
-                {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f},
-                {.layer = Layer::Roads, .lit = true, .shift = 1.1f},
-                {.layer = Layer::Highways, .lit = true, .shift = 1.4f},
-            };
-            constexpr Pass kWideRoads[] = {
-                {.layer = Layer::FarRoads, .lit = true, .shift = 1.2f},
-                {.layer = Layer::FarHighways, .lit = true, .shift = 1.5f},
+                {.layer = Layer::RoadEdges, .lit = true, .shift = 0.7f, .opacity = edges},
+                {.layer = Layer::HighwayEdges, .lit = true, .shift = 0.8f, .opacity = edges},
+                {.layer = Layer::Roads, .lit = true, .shift = 1.1f, .opacity = narrow},
+                {.layer = Layer::Highways, .lit = true, .shift = 1.4f, .opacity = narrow},
+                {.layer = Layer::Lines, .lit = true, .shift = 3.0f, .opacity = lines, .depth = Depth::Test},
+                {.layer = Layer::FarRoads, .lit = true, .shift = 1.2f, .opacity = wide},
+                {.layer = Layer::FarHighways, .lit = true, .shift = 1.5f, .opacity = wide},
+                {.layer = Layer::Tunnels, .opacity = edges, .depth = Depth::None},
+                {.layer = Layer::Lattice, .detail = detail, .depth = Depth::Test},
             };
             gTrianglesDrawn = 0;
             gDrawCalls = 0;
-            const auto draw = [&](std::span<const Pass> passes)
+            for (const Pass& pass : passes)
             {
-                for (const Pass& pass : passes)
+                if (pass.opacity > 0.0f)
                 {
                     DrawLayer(device, camera, pass, visible[static_cast<std::size_t>(pass.detail)]);
                 }
-            };
-            draw(land);
-            draw(camera.distance > kWideRoadsFrom ? std::span<const Pass>(kWideRoads) : std::span<const Pass>(kRoads));
+            }
 
             saved->Apply();
         }
