@@ -6,24 +6,62 @@
 
 A GTA 6-style user interface for the classic 3D-era GTA games — starting with **GTA San Andreas**.
 
-> **Status:** early development. There is nothing to install yet.
+**[Download the latest version](https://github.com/anc1eeent/parallax-hud-gta/releases)** · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
-## What it is
+![The start screen: a live view of Grove Street with the title and three key prompts](docs/images/start-screen.jpg)
 
-ParallaxHUD replaces the game's interface with a single design system:
+| Pause menu | Controls | Settings |
+|---|---|---|
+| ![The pause menu: a green side panel over a blurred frame of the game](docs/images/pause-menu.jpg) | ![The Controls tab: a keyboard and a mouse with the keys in use marked by color](docs/images/settings-controls.jpg) | ![The Display tab: a list of options with a description on the right](docs/images/settings-display.jpg) |
 
-- **HUD** — health, armor, compass, wanted level, money and vehicle name, shown when they matter and hidden when they don't.
-- **Minimap** — redesigned in the same style.
+## What it does
+
+Version 0.1 replaces the menus of San Andreas:
+
+- **Start screen** — a live view of San Andreas instead of the old menu. With a save, it shows the town where you saved, at the time and in the weather of the save.
+- **Load Game** — the mission, progress, date, town and a picture for each save.
 - **Pause menu** — a side panel over a blurred frame of the game.
-- **Map** — a 3D scene that tilts from 2D to 2.5D and 3D as you zoom in, with fog of war, custom markers and route planning.
-- **Regional palettes** — the interface colors shift between Los Santos, San Fierro, Las Venturas and the countryside.
+- **Settings** — the game's options in one screen, with a description for each.
+- **Controls** — every key on a picture of a keyboard and a mouse, changed right there, with four ready schemes.
+- **Five languages** — English, French, German, Italian and Spanish, following the game.
 
-San Andreas comes first; Vice City and GTA III follow.
+Map, Brief, Stats and the page for saving the game still look as in the original. A 3D map, a new HUD and a minimap come in later versions: see the [roadmap](docs/ROADMAP.md). Vice City and GTA III follow San Andreas.
+
+## Installation
+
+You need GTA San Andreas **1.0 US**. With any other version the mod stays off, and the game runs as before.
+
+1. Download `ParallaxHUD-v….zip` from [Releases](https://github.com/anc1eeent/parallax-hud-gta/releases).
+2. Install it one of two ways:
+   - **With [Mod Loader](https://github.com/thelink2012/modloader):** unpack the archive into the game folder.
+   - **With an ASI loader only:** copy the contents of `modloader/ParallaxHUD` from the archive into the game's `scripts` folder.
+3. Start the game.
+
+**To update,** unpack the new version over the old one. Your own keys are kept.
+
+**To remove the mod,** delete `ParallaxHUD.SA.asi` and the `ParallaxHUD` folder next to it. Settings and keys you changed stay in the game: to go back to the original ones, choose **Restore All** in the settings first.
+
+**If something goes wrong,** [open an issue](https://github.com/anc1eeent/parallax-hud-gta/issues/new/choose) and attach `ParallaxHUD.log`, which is next to `ParallaxHUD.SA.asi`.
+
+## Controls in the menus
+
+The keys for each screen are shown at the bottom right.
+
+| Key | What it does |
+|---|---|
+| **↑ ↓** | Choose a line |
+| **← →** | Change an option |
+| **Enter** | Open or apply |
+| **Backspace**, **Esc** | Back |
+| **Q**, **E** | Previous and next settings tab |
+| **Del** | Restore the defaults of a tab, clear a key, or delete a save |
+
+The mouse and the gamepad work in the pause menu only.
 
 ## Principles
 
 - GTA 6 inspires the layout and behavior. Icons, fonts and colors are original — no GTA 6 assets are used.
-- No game files are redistributed. The 3D map is built on the player's PC from their own copy of the game.
+- No game files are redistributed. The future 3D map will be built on the player's PC from their own copy of the game.
 - Single-player only.
 
 ## Building
@@ -31,21 +69,29 @@ San Andreas comes first; Vice City and GTA III follow.
 ### Requirements
 
 - Windows with Visual Studio 2026 and the **Desktop development with C++** workload (MSVC v145)
-- [plugin-sdk](https://github.com/DK22Pac/plugin-sdk), with the San Andreas library built
 - GTA San Andreas 1.0 US for testing, with an ASI loader
+
+[plugin-sdk](https://github.com/DK22Pac/plugin-sdk) is a submodule, so there is nothing to install for it.
 
 ### Environment variables
 
 | Variable | Points to |
 |---|---|
-| `PLUGIN_SDK_DIR` | the plugin-sdk folder |
+| `PLUGIN_SDK_DIR` | `third_party\plugin-sdk` in the repository, as a full path |
 | `GTA_SA_DIR` | the game folder used for testing |
 
 ### Steps
 
-1. Set up plugin-sdk with its `installer-launcher.exe`, open `plugin.slnx` and build the `Plugin_SA` project in both the **zDebug** and **Release** configurations. This produces `Plugin_d.lib` and `Plugin.lib` in `output\lib`.
-2. Open `ParallaxHUD.slnx` and select the **Debug | x86** configuration.
-3. Build. The ASI is written to `bin\Debug` and copied to `%GTA_SA_DIR%\scripts`, together with the mod's files from `assets` (into `scripts\ParallaxHUD`); **F5** starts the game with the debugger attached.
+1. Clone the repository together with the submodule:
+   ```
+   git clone --recurse-submodules https://github.com/anc1eeent/parallax-hud-gta.git
+   ```
+2. In the repository folder, generate the plugin-sdk projects:
+   ```
+   third_party\plugin-sdk\tools\premake\premake5.exe vs2026 --file=third_party\plugin-sdk\tools\premake\premake5.lua
+   ```
+3. Open `third_party\plugin-sdk\plugin_sa\Plugin_SA.vcxproj` and build it for **Win32** in both the **zDebug** and **Release** configurations. This produces `Plugin_d.lib` and `Plugin.lib` in `output\lib`.
+4. Open `ParallaxHUD.slnx` in the same Visual Studio, select **Debug | x86** and build. The ASI is written to `bin\Debug` and copied to `%GTA_SA_DIR%\scripts`, together with the mod's files from `assets` (into `scripts\ParallaxHUD`); **F5** starts the game with the debugger attached.
 
 ## Roadmap
 

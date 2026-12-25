@@ -11,7 +11,7 @@ Thanks for your interest in the project. This document describes how changes get
 ## What can't be accepted
 
 - Game files or anything extracted from them (textures, models, maps). The 3D map is built on the player's PC from their own copy of the game.
-- Assets taken from GTA 6 or other Rockstar games: icons, fonts, logos, screenshots. The project takes concepts, not assets.
+- Assets taken from GTA 6 or other Rockstar games: icons, fonts, logos, artwork. The project takes concepts, not assets. Screenshots that show ParallaxHUD itself are fine in the documentation, but the mod never uses them.
 - Multiplayer features. ParallaxHUD is single-player only.
 
 ## Workflow
