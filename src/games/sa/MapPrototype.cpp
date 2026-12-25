@@ -340,6 +340,20 @@ namespace parallax::sa::map_prototype
             return tile;
         }
 
+        // For comparing test results: the speed means nothing without the video card and the resolution.
+        void LogVideoCard(IDirect3DDevice9* device)
+        {
+            ComPtr<IDirect3D9> direct3d;
+            D3DDEVICE_CREATION_PARAMETERS created{};
+            D3DADAPTER_IDENTIFIER9 card{};
+            if (SUCCEEDED(device->GetDirect3D(&direct3d)) && SUCCEEDED(device->GetCreationParameters(&created)) &&
+                SUCCEEDED(direct3d->GetAdapterIdentifier(created.AdapterOrdinal, 0, &card)))
+            {
+                log::Info("Map prototype: {} at {}x{}", card.Description, static_cast<int>(SCREEN_WIDTH),
+                          static_cast<int>(SCREEN_HEIGHT));
+            }
+        }
+
         bool LoadScene()
         {
             const Clock::time_point start = Clock::now();
@@ -396,6 +410,7 @@ namespace parallax::sa::map_prototype
             gScene = std::move(scene);
             log::Info("Map prototype: {} tiles, {:.1f} MB, loaded in {} ms", header.tileCount, megabytes,
                       std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+            LogVideoCard(device);
             return true;
         }
 
@@ -658,6 +673,66 @@ namespace parallax::sa::map_prototype
             }
         }
 
+        // How long the video card works on the map. Its answer comes a few frames later, so only one
+        // measurement is on its way at a time.
+        struct GpuClock
+        {
+            ComPtr<IDirect3DQuery9> disjoint;
+            ComPtr<IDirect3DQuery9> frequency;
+            ComPtr<IDirect3DQuery9> begin;
+            ComPtr<IDirect3DQuery9> end;
+            bool waiting = false;
+            bool running = false;
+            float milliseconds = 0.0f;
+
+            void Start(IDirect3DDevice9* device)
+            {
+                if (!disjoint && (FAILED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMPDISJOINT, &disjoint)) ||
+                                  FAILED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMPFREQ, &frequency)) ||
+                                  FAILED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMP, &begin)) ||
+                                  FAILED(device->CreateQuery(D3DQUERYTYPE_TIMESTAMP, &end))))
+                {
+                    disjoint.Reset();
+                    return;
+                }
+                if (waiting)
+                {
+                    BOOL interrupted = FALSE;
+                    UINT64 ticks = 0;
+                    UINT64 from = 0;
+                    UINT64 to = 0;
+                    if (disjoint->GetData(&interrupted, sizeof(interrupted), 0) != S_OK ||
+                        frequency->GetData(&ticks, sizeof(ticks), 0) != S_OK ||
+                        begin->GetData(&from, sizeof(from), 0) != S_OK || end->GetData(&to, sizeof(to), 0) != S_OK)
+                    {
+                        return;
+                    }
+                    waiting = false;
+                    if (!interrupted && ticks > 0)
+                    {
+                        const float measured = static_cast<float>(static_cast<double>(to - from) * 1000.0 / ticks);
+                        milliseconds = milliseconds > 0.0f ? std::lerp(milliseconds, measured, 0.1f) : measured;
+                    }
+                }
+                disjoint->Issue(D3DISSUE_BEGIN);
+                begin->Issue(D3DISSUE_END);
+                running = true;
+            }
+
+            void Stop()
+            {
+                if (running)
+                {
+                    end->Issue(D3DISSUE_END);
+                    frequency->Issue(D3DISSUE_END);
+                    disjoint->Issue(D3DISSUE_END);
+                    running = false;
+                    waiting = true;
+                }
+            }
+        };
+        GpuClock gGpu;
+
         // --- Smooth edges -----------------------------------------------------------------------
 
         // Straight lines of roads and roofs need several samples per pixel, whatever the player chose for the
@@ -668,14 +743,19 @@ namespace parallax::sa::map_prototype
             ComPtr<IDirect3DSurface9> depth;
             UINT width = 0;
             UINT height = 0;
+            int samples = 0;
         };
         std::optional<SmoothTarget> gSmooth;
         bool gSmoothFailed = false;
+        // The most samples to try, and the time on the video card at which half of them must do.
+        int gMostSamples = 8;
+        constexpr float kSlowGpuMilliseconds = 5.0f;
 
-        // The surfaces live in video memory: Direct3D can't restart while they exist.
-        void ReleaseSmoothTarget()
+        // These live in video memory: Direct3D can't restart while they exist.
+        void ReleaseVideoMemory()
         {
             gSmooth.reset();
+            gGpu = {};
         }
 
         bool PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
@@ -689,18 +769,19 @@ namespace parallax::sa::map_prototype
             {
                 return false;
             }
-            for (const D3DMULTISAMPLE_TYPE samples : {D3DMULTISAMPLE_8_SAMPLES, D3DMULTISAMPLE_4_SAMPLES,
-                                                      D3DMULTISAMPLE_2_SAMPLES})
+            for (int samples = gMostSamples; samples >= 2; samples /= 2)
             {
                 SmoothTarget target;
                 target.width = screen.Width;
                 target.height = screen.Height;
-                if (SUCCEEDED(device->CreateRenderTarget(screen.Width, screen.Height, screen.Format, samples, 0, FALSE,
+                target.samples = samples;
+                const auto type = static_cast<D3DMULTISAMPLE_TYPE>(samples);
+                if (SUCCEEDED(device->CreateRenderTarget(screen.Width, screen.Height, screen.Format, type, 0, FALSE,
                                                          &target.color, nullptr)) &&
-                    SUCCEEDED(device->CreateDepthStencilSurface(screen.Width, screen.Height, D3DFMT_D24S8, samples, 0,
+                    SUCCEEDED(device->CreateDepthStencilSurface(screen.Width, screen.Height, D3DFMT_D24S8, type, 0,
                                                                 TRUE, &target.depth, nullptr)))
                 {
-                    log::Info("Map prototype: smooth edges with {} samples", static_cast<int>(samples));
+                    log::Info("Map prototype: smooth edges with {} samples", samples);
                     gSmooth = std::move(target);
                     return true;
                 }
@@ -708,6 +789,18 @@ namespace parallax::sa::map_prototype
             log::Warning("Map prototype: no smooth edges on this video card");
             gSmoothFailed = true;
             return false;
+        }
+
+        // A slow video card gets fewer samples instead of fewer frames.
+        void AdaptSmoothness()
+        {
+            if (gSmooth && gSmooth->samples > 2 && gGpu.milliseconds > kSlowGpuMilliseconds)
+            {
+                log::Info("Map prototype: {:.1f} ms on the video card with {} samples, trying fewer",
+                          gGpu.milliseconds, gSmooth->samples);
+                gMostSamples = gSmooth->samples / 2;
+                ReleaseVideoMemory();
+            }
         }
 
         void DrawScene(IDirect3DDevice9* device, const Camera& camera);
@@ -737,7 +830,7 @@ namespace parallax::sa::map_prototype
             {
                 log::Warning("Map prototype: the smooth picture couldn't be copied to the screen");
                 gSmoothFailed = true;
-                ReleaseSmoothTarget();
+                ReleaseVideoMemory();
                 DrawScene(device, camera);
             }
         }
@@ -913,9 +1006,10 @@ namespace parallax::sa::map_prototype
             painter.FillRoundedRect(bar, 8.0f, kDark.WithAlpha(215));
             const float fps = gFrameSeconds > 0.0f ? 1.0f / gFrameSeconds : 0.0f;
             painter.DrawString({bar.left + 20.0f, bar.top + 18.0f},
-                               std::format("Map prototype   {:.0f} FPS   {} thousand triangles   "
+                               std::format("Map prototype   {:.0f} FPS   video card {:.1f} ms   {} thousand triangles   "
                                            "place {:.0f}, {:.0f}   distance {:.0f} m",
-                                           fps, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y, gCurrent.distance),
+                                           fps, gGpu.milliseconds, gTrianglesDrawn / 1000, gCurrent.x, gCurrent.y,
+                                           gCurrent.distance),
                                {fonts::TextMedium(), 22.0f, kWhite, 0.0f});
             painter.DrawString({bar.left + 20.0f, bar.top + 52.0f},
                                "Wheel or + -  zoom     WASD or drag  move     Q E  turn     T  2D view     Home  reset     "
@@ -923,8 +1017,8 @@ namespace parallax::sa::map_prototype
                                {fonts::Text(), 20.0f, kWhite.WithAlpha(210), 0.0f});
         }
 
-        // Writes the average speed every two seconds, to compare zoom levels after a test. The two times
-        // tell how much of a frame goes into the commands of the map.
+        // Writes the average speed every two seconds, to compare zoom levels after a test. The three numbers tell
+        // what to speed up: the whole frame, the commands of the map on the processor, its work on the video card.
         void LogSpeed(float seconds, float drawing)
         {
             ++gLoggedFrames;
@@ -935,13 +1029,14 @@ namespace parallax::sa::map_prototype
                 return;
             }
             const float frames = static_cast<float>(gLoggedFrames);
-            log::Info("Map prototype speed: {:.0f} FPS, processor {:.2f} ms, {} triangles in {} draws at "
-                      "{:.0f} m, tilt {:.0f}",
-                      frames / gLoggedSeconds, gLoggedDrawing / frames * 1000.0f, gTrianglesDrawn, gDrawCalls,
-                      gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
+            log::Info("Map prototype speed: {:.0f} FPS, processor {:.2f} ms, video card {:.2f} ms, {} triangles in {} "
+                      "draws at {:.0f} m, tilt {:.0f}",
+                      frames / gLoggedSeconds, gLoggedDrawing / frames * 1000.0f, gGpu.milliseconds, gTrianglesDrawn,
+                      gDrawCalls, gCurrent.distance, gCurrent.tilt * 180.0f / 3.14159265f);
             gLoggedFrames = 0;
             gLoggedSeconds = 0.0f;
             gLoggedDrawing = 0.0f;
+            AdaptSmoothness();
         }
 
         // Follows the target smoothly, at the same pace at any frame rate.
@@ -977,7 +1072,9 @@ namespace parallax::sa::map_prototype
             MoveCamera(seconds);
 
             const Camera camera = MakeCamera(gCurrent, gGround, SCREEN_WIDTH / SCREEN_HEIGHT);
+            gGpu.Start(device);
             DrawSmoothScene(device, camera);
+            gGpu.Stop();
             const float drawing = std::chrono::duration<float>(Clock::now() - now).count();
             DrawOverlay(camera);
             LogSpeed(seconds, drawing);
@@ -1071,7 +1168,7 @@ namespace parallax::sa::map_prototype
         void Close()
         {
             gVisible = false;
-            ReleaseSmoothTarget();
+            ReleaseVideoMemory();
             log::Info("Map prototype closed: {:.0f} FPS at {:.0f} m", 1.0f / gFrameSeconds, gCurrent.distance);
             if (!panorama::IsActive())
             {
@@ -1175,10 +1272,10 @@ namespace parallax::sa::map_prototype
             HandleInput();
             LiftFrameLimiter(gVisible && !FrontEndMenuManager.m_bMenuActive && !settings_screen::IsOpen());
         };
-        plugin::Events::d3dLostEvent += [] { ReleaseSmoothTarget(); };
+        plugin::Events::d3dLostEvent += [] { ReleaseVideoMemory(); };
         plugin::Events::shutdownRwEvent += []
         {
-            ReleaseSmoothTarget();
+            ReleaseVideoMemory();
             gScene.reset();
         };
     }
