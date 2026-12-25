@@ -964,7 +964,10 @@ namespace parallax::sa::map_prototype
             constexpr float kHillShift = 40.0f;
             const float hidden = stencil ? 0.4f * narrow : 0.0f;
             constexpr float kSimpleFrom = 1500.0f;
-            const Detail detail = camera.distance > kSimpleFrom ? Detail::Simple : Detail::Full;
+            constexpr float kFarFrom = 3600.0f;
+            const Detail detail = camera.distance > kFarFrom      ? Detail::Far
+                                  : camera.distance > kSimpleFrom ? Detail::Simple
+                                                                  : Detail::Full;
 
             // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
             // meet, the road of one covers the edge of the other.
