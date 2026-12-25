@@ -33,6 +33,7 @@
 #include "games/sa/PauseMenuView.h"
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/Widgets.h"
+#include "games/sa/map/MapScreen.h"
 
 namespace parallax::sa::pause_menu
 {
@@ -291,7 +292,11 @@ namespace parallax::sa::pause_menu
             switch (action)
             {
             case Action::OpenMap:
-                menu.SwitchToNewScreen(MENUPAGE_MAP);
+                // Without a scene to show there is still the stock map, so the player is never left without one.
+                if (!map_screen::Open())
+                {
+                    menu.SwitchToNewScreen(MENUPAGE_MAP);
+                }
                 break;
             case Action::OpenGame:
                 OpenGamePage(menu);
@@ -344,6 +349,26 @@ namespace parallax::sa::pause_menu
         bool JustOpened()
         {
             return Clock::now() - gState.openedAt < kIgnoreMouseTime;
+        }
+
+        bool Pressed(short now, short before)
+        {
+            return now != 0 && before == 0;
+        }
+
+        bool BackPressed()
+        {
+            const CPad* pad = CPad::GetPad(0);
+            return input::Pressed(VK_ESCAPE) || input::Pressed(VK_BACK) ||
+                   Pressed(pad->NewState.ButtonTriangle, pad->OldState.ButtonTriangle);
+        }
+
+        // Takes the mouse as it is. Another screen covered the menu, and what the mouse did there shouldn't
+        // change the selection here.
+        void RememberMouse(const CMenuManager& menu)
+        {
+            gState.mouseX = std::clamp(menu.m_nMouseTempPosX, 0, static_cast<int>(SCREEN_WIDTH));
+            gState.mouseY = std::clamp(menu.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
         }
 
         // Reads the mouse, moves the selection to the row it points at, and returns true if it was clicked.
@@ -407,14 +432,24 @@ namespace parallax::sa::pause_menu
             if (action->kind == load_screen::Action::Kind::Back)
             {
                 gState.loadScreenSince.reset();
-                // The mouse may have moved meanwhile; that shouldn't change the selection.
-                gState.mouseX = std::clamp(menu.m_nMouseTempPosX, 0, static_cast<int>(SCREEN_WIDTH));
-                gState.mouseY = std::clamp(menu.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
+                RememberMouse(menu);
             }
             else if (!game_start::LoadSave(action->slot))
             {
                 load_screen::MarkDamaged(action->slot); // the save is gone or damaged: say so and stay
             }
+        }
+
+        void HandleMap(const CMenuManager& menu)
+        {
+            if (!BackPressed())
+            {
+                map_screen::HandleInput();
+                return;
+            }
+            PlaySound(AE_FRONTEND_BACK);
+            map_screen::Close();
+            RememberMouse(menu);
         }
 
         void HandleInput(CMenuManager& menu)
@@ -432,18 +467,20 @@ namespace parallax::sa::pause_menu
                 }
                 return;
             }
+            if (map_screen::IsOpen())
+            {
+                HandleMap(menu);
+                return;
+            }
 
             const bool clicked = !gState.loadScreenSince && HandleMouse(menu);
             const CPad* pad = CPad::GetPad(0);
-            const auto pressed = [](short now, short before) { return now != 0 && before == 0; };
             // The game's own checks add the gamepad: the D-pad and the left stick.
             const bool up = input::PressedOrRepeated(VK_UP) || menu.CheckFrontEndUpInput();
             const bool down = input::PressedOrRepeated(VK_DOWN) || menu.CheckFrontEndDownInput();
             const bool accept =
-                input::Pressed(VK_RETURN) || pressed(pad->NewState.ButtonCross, pad->OldState.ButtonCross);
-            const bool esc = input::Pressed(VK_ESCAPE);
-            const bool back = esc || input::Pressed(VK_BACK) ||
-                              pressed(pad->NewState.ButtonTriangle, pad->OldState.ButtonTriangle);
+                input::Pressed(VK_RETURN) || Pressed(pad->NewState.ButtonCross, pad->OldState.ButtonCross);
+            const bool back = BackPressed();
             if (up || down || accept || back)
             {
                 menu.m_bShowMouse = false;
@@ -452,7 +489,7 @@ namespace parallax::sa::pause_menu
             if (gState.loadScreenSince)
             {
                 const bool remove =
-                    input::Pressed(VK_DELETE) || pressed(pad->NewState.ButtonSquare, pad->OldState.ButtonSquare);
+                    input::Pressed(VK_DELETE) || Pressed(pad->NewState.ButtonSquare, pad->OldState.ButtonSquare);
                 HandleLoadScreen(menu, {.up = up, .down = down, .accept = accept, .remove = remove, .back = back});
                 return;
             }
@@ -555,6 +592,12 @@ namespace parallax::sa::pause_menu
                     pause_backdrop::Draw(painter, 1.0f);
                 }
                 settings_screen::Draw();
+                return;
+            }
+
+            if (map_screen::IsOpen())
+            {
+                map_screen::Draw();
                 return;
             }
 
@@ -699,6 +742,7 @@ namespace parallax::sa::pause_menu
                 }
             }
 
+            map_screen::Close(); // closing the menu saves the settings, and the map has changed one of them
             MenuClosingHook().thiscall<void>(menu);
             if (wasActive && !menu->m_bMenuActive)
             {

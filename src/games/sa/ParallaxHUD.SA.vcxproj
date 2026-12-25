@@ -130,10 +130,9 @@
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Icons.cpp" />
     <ClCompile Include="LoadScreen.cpp" />
-    <ClCompile Include="MapPrototype.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)'=='Release'">true</ExcludedFromBuild>
-    </ClCompile>
     <ClCompile Include="Main.cpp" />
+    <ClCompile Include="map\MapScreen.cpp" />
+    <ClCompile Include="map\MapTools.cpp" />
     <ClCompile Include="Panorama.cpp" />
     <ClCompile Include="PauseBackdrop.cpp" />
     <ClCompile Include="PauseMenu.cpp" />
@@ -179,7 +178,8 @@
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Icons.h" />
     <ClInclude Include="LoadScreen.h" />
-    <ClInclude Include="MapPrototype.h" />
+    <ClInclude Include="map\MapScreen.h" />
+    <ClInclude Include="map\MapTools.h" />
     <ClInclude Include="Panorama.h" />
     <ClInclude Include="PauseBackdrop.h" />
     <ClInclude Include="PauseMenu.h" />
