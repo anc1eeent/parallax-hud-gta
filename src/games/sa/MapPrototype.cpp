@@ -165,7 +165,7 @@ namespace parallax::sa::map_prototype
         {
             std::uint32_t waterColor = 0;
             HeightGrid ground;
-            HeightGrid obstacles; // the tallest things, with slopes around them
+            HeightGrid obstacles; // the tallest things, with slopes around them: see MakeCamera
             ComPtr<IDirect3DTexture9> land;
             ComPtr<IDirect3DTexture9> light;
             ComPtr<IDirect3DTexture9> sea;
@@ -175,14 +175,14 @@ namespace parallax::sa::map_prototype
         // --- The camera -------------------------------------------------------------------------
 
         constexpr float kFieldOfView = 35.0f * 3.14159265f / 180.0f;
-        constexpr float kNearest = 320.0f;
+        constexpr float kNearest = 280.0f;
         constexpr float kFarthest = 9600.0f;
         // The map is flat above the first distance and fully tilted below the second one.
         constexpr float kFlatFrom = 3200.0f;
         constexpr float kTiltedFrom = 550.0f;
         constexpr float kFullTilt = 56.0f * 3.14159265f / 180.0f;
-        // The camera stays at least this high above the ground under it.
-        constexpr float kClearance = 90.0f;
+        // The camera stays at least this high above everything near it.
+        constexpr float kClearance = 16.0f;
 
         struct View
         {
@@ -445,19 +445,24 @@ namespace parallax::sa::map_prototype
             const float ct = std::cos(view.tilt);
             const float sy = std::sin(view.turn);
             const float cy = std::cos(view.turn);
-            const Vector forward{sy * st, cy * st, -ct};
+            const Vector target{view.x, view.y, ground};
+            Camera camera{};
+            camera.eye = {view.x - sy * st * view.distance, view.y - cy * st * view.distance, ground + ct * view.distance};
+
+            // The camera never passes through a tower or a hill: it climbs over them and keeps looking at the
+            // same place. The grid of obstacles has wide slopes around everything tall, so the climb starts early
+            // and goes smoothly.
+            camera.eye.z = std::max(camera.eye.z, gScene->obstacles.At(camera.eye.x, camera.eye.y) + kClearance);
+
+            const Vector look{target.x - camera.eye.x, target.y - camera.eye.y, target.z - camera.eye.z};
+            const float length = std::sqrt(Dot(look, look));
+            const Vector forward{look.x / length, look.y / length, look.z / length};
             const Vector right{cy, -sy, 0.0f};
             const Vector up = Cross(right, forward);
-            Camera camera{};
             camera.right = right;
             camera.up = up;
             camera.forward = forward;
-            camera.distance = view.distance;
-            camera.eye = {view.x - forward.x * view.distance, view.y - forward.y * view.distance,
-                          ground - forward.z * view.distance};
-
-            // In the tilted view a hill behind the target could swallow the camera.
-            camera.eye.z = std::max(camera.eye.z, gScene->ground.At(camera.eye.x, camera.eye.y) + kClearance);
+            camera.distance = length;
 
             const float viewRows[16] = {
                 right.x, up.x, forward.x, 0.0f,
@@ -465,8 +470,8 @@ namespace parallax::sa::map_prototype
                 right.z, up.z, forward.z, 0.0f,
                 -Dot(right, camera.eye), -Dot(up, camera.eye), -Dot(forward, camera.eye), 1.0f,
             };
-            const float nearPlane = view.distance * 0.08f;
-            const float farPlane = view.distance * 4.0f + 6000.0f;
+            const float nearPlane = length * 0.04f;
+            const float farPlane = length * 4.0f + 6000.0f;
             const float scaleY = 1.0f / std::tan(kFieldOfView * 0.5f);
             const float depth = farPlane / (farPlane - nearPlane);
             const float projectionRows[16] = {
