@@ -1,5 +1,5 @@
 // What lies on the ground of the map: the route to the waypoint, the border of the district that the player points
-// at, and the territories of the gangs.
+// at, the territories of the gangs, and the fog.
 
 #pragma once
 
@@ -9,6 +9,7 @@
 #include "core/map/HeightGrid.h"
 #include "core/map/Overlay.h"
 #include "games/sa/map/Districts.h"
+#include "games/sa/map/Fog.h"
 #include "games/sa/map/Territories.h"
 
 namespace parallax::sa
@@ -17,7 +18,7 @@ namespace parallax::sa
     {
     public:
         // Call when the map opens. The districts and the ground have to stay where they are until the next call.
-        void Read(const Districts& districts, const map::HeightGrid& ground);
+        void Read(const Districts& districts, const map::HeightGrid& ground, const Fog& fog);
 
         // Null for none. Costs nothing as long as it is the same one.
         void ShowBorder(const District* district);
@@ -36,9 +37,9 @@ namespace parallax::sa
     private:
         using Clock = std::chrono::steady_clock;
 
-        // Lines around a part of the territories.
-        std::vector<map::Line> Outline(const std::vector<Territory>& territories, bool attacked) const;
-        void MakeCover(const std::vector<Territory>& territories);
+        // Lines around a part of the territories, as far as they are known.
+        std::vector<map::Line> Outline(const std::vector<Territory>& territories, bool attacked, const Fog& fog) const;
+        void MakeCover(const std::vector<Territory>& territories, const Fog& fog);
         void CollectLines();
 
         const Districts* districts_ = nullptr;

@@ -217,8 +217,13 @@ namespace parallax::sa::map_screen
         }
 
         // The district that the player points at; from afar, where only the names of counties are shown, the county.
+        // Nobody knows what is in the fog.
         const District* DistrictAt(const State& state, const map::Vector& place)
         {
+            if (state.fog.Hides(place.x, place.y))
+            {
+                return nullptr;
+            }
             const bool counties = state.motion.Current().distance > kCountiesFrom;
             return counties ? state.districts.CountyAt(place.x, place.y) : state.districts.At(place.x, place.y);
         }
@@ -233,6 +238,12 @@ namespace parallax::sa::map_screen
             return place && !mouseOnMap && std::hypot(target.x - place->x, target.y - place->y) < 1.0f ? place : nullptr;
         }
 
+        // The name of the district around a place; empty in the fog.
+        std::string DistrictName(const State& state, float x, float y)
+        {
+            return state.fog.Hides(x, y) ? std::string() : state.districts.NameAt(x, y);
+        }
+
         // What the ring points at.
         std::optional<Card> DescribeTarget(const State& state)
         {
@@ -242,16 +253,16 @@ namespace parallax::sa::map_screen
             if (!target)
             {
                 return state.onWaypoint ? std::optional(Card{game_info::WaypointName(),
-                                                             state.districts.NameAt(state.goal->x, state.goal->y), wayLength})
+                                                             DistrictName(state, state.goal->x, state.goal->y), wayLength})
                                         : std::nullopt;
             }
             const blips::Blip& blip = *target->blip;
             if (state.onWaypoint)
             {
-                return Card{blip.name, state.districts.NameAt(blip.x, blip.y), wayLength};
+                return Card{blip.name, DistrictName(state, blip.x, blip.y), wayLength};
             }
             const game_info::Player player = game_info::FindPlayer();
-            return Card{blip.name, state.districts.NameAt(blip.x, blip.y),
+            return Card{blip.name, DistrictName(state, blip.x, blip.y),
                         game_info::Distance(std::hypot(blip.x - player.x, blip.y - player.y))};
         }
 
@@ -316,8 +327,9 @@ namespace parallax::sa::map_screen
         state.way = {};
         const map::HeightGrid& ground = state.scene->heights.surface;
         state.districts.Read(ground);
-        state.overlay.Read(state.districts, ground);
-        state.names.Read(state.districts.All(), ground);
+        state.fog.Read(game_info::MarksHidden() ? std::nullopt : std::optional(map::GroundPoint{player.x, player.y}));
+        state.overlay.Read(state.districts, ground, state.fog);
+        state.names.Read(state.districts.All(), ground, state.fog);
         state.marks.Read(ground);
         state.index.Fill(state.marks.All(), state.districts, player.x, player.y);
         state.openedAt = state.drawnAt = Clock::now();

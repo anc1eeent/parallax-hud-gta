@@ -65,17 +65,17 @@ namespace parallax::map
 
         // The light and the cover lie over the map from above: placed by the world position instead of coordinates in
         // the vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
-        void PlaceFromAbove(IDirect3DDevice9* device, const Camera& camera, DWORD stage)
+        void PlaceFromAbove(IDirect3DDevice9* device, const Camera& camera, DWORD stage, float side)
         {
-            constexpr float kScale = 1.0f / kLightSide;
+            const float scale = 1.0f / side;
             const Vector& r = camera.right;
             const Vector& u = camera.up;
             const Vector& f = camera.forward;
             const D3DMATRIX place{{{
-                r.x * kScale, r.y * kScale, 0.0f, 0.0f,
-                u.x * kScale, u.y * kScale, 0.0f, 0.0f,
-                f.x * kScale, f.y * kScale, 0.0f, 0.0f,
-                camera.eye.x * kScale + 0.5f, camera.eye.y * kScale + 0.5f, 0.0f, 1.0f,
+                r.x * scale, r.y * scale, 0.0f, 0.0f,
+                u.x * scale, u.y * scale, 0.0f, 0.0f,
+                f.x * scale, f.y * scale, 0.0f, 0.0f,
+                camera.eye.x * scale + 0.5f, camera.eye.y * scale + 0.5f, 0.0f, 1.0f,
             }}};
             device->SetTransform(static_cast<D3DTRANSFORMSTATETYPE>(D3DTS_TEXTURE0 + stage), &place);
             device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
@@ -92,7 +92,7 @@ namespace parallax::map
             {
                 return;
             }
-            PlaceFromAbove(device, camera, 1);
+            PlaceFromAbove(device, camera, 1, kCoverSide);
             constexpr std::pair<D3DTEXTURESTAGESTATETYPE, DWORD> kStageStates[] = {
                 {D3DTSS_COLORARG1, D3DTA_TEXTURE}, {D3DTSS_COLORARG2, D3DTA_CURRENT},
                 {D3DTSS_ALPHAARG2, D3DTA_CURRENT}, {D3DTSS_RESULTARG, D3DTA_CURRENT},
@@ -156,6 +156,26 @@ namespace parallax::map
                     ++stats.drawCalls;
                 }
             }
+        }
+
+        // The screen has the color of water before anything is drawn, so nobody sees a gap at the shore. Under a cover
+        // that color would shine out, and this sheet below everything gives the cover to it as well.
+        void DrawBackground(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, Renderer::Stats& stats)
+        {
+            constexpr float kFar = 30000.0f;
+            constexpr float kDepth = -200.0f;
+            const std::uint32_t color = scene.waterColor;
+            const Vertex corners[] = {{-kFar, -kFar, kDepth, color}, {kFar, -kFar, kDepth, color},
+                                      {-kFar, kFar, kDepth, color}, {kFar, kFar, kDepth, color}};
+            device->SetTexture(0, nullptr);
+            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+            device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+            device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+            device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+            SetShift(device, camera, 0.0f);
+            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, corners, sizeof(Vertex));
+            stats.triangles += 2;
+            ++stats.drawCalls;
         }
 
         // The sheets of bars take their holes from a picture. Far away the bars of its smaller levels melt into an
@@ -259,7 +279,7 @@ namespace parallax::map
             {
                 device->SetTextureStageState(0, state, value);
             }
-            PlaceFromAbove(device, camera, 0);
+            PlaceFromAbove(device, camera, 0, kLightSide);
         }
 
         // The band of a line: how far each of its edges is from the middle, in pixels, and how opaque it is there.
@@ -568,10 +588,10 @@ namespace parallax::map
 
         // A tile is hidden if the cover is dense everywhere above it.
         constexpr std::uint32_t kDense = 0xE0;
-        const float pixelsPerMeter = static_cast<float>(side) / kLightSide;
+        const float pixelsPerMeter = static_cast<float>(side) / kCoverSide;
         const auto pixel = [&](float meters)
         {
-            const float at = (meters + kLightSide * 0.5f) * pixelsPerMeter;
+            const float at = (meters + kCoverSide * 0.5f) * pixelsPerMeter;
             return static_cast<UINT>(std::clamp(at, 0.0f, static_cast<float>(side - 1)));
         };
         const auto isBuried = [&](const float (&low)[3], const float (&high)[3])
@@ -717,6 +737,10 @@ namespace parallax::map
                 const auto& tiles = land ? visible : clear;
                 DrawLayer(device, scene, camera, pass, tiles[static_cast<std::size_t>(pass.detail)], stats_);
             }
+        }
+        if (cover_)
+        {
+            DrawBackground(device, scene, camera, stats_);
         }
         DrawBars(device, scene, buriedBars_, camera, stats_);
         SetCover(device, camera, nullptr);

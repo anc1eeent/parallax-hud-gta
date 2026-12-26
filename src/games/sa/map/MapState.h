@@ -10,6 +10,7 @@
 #include "core/map/Renderer.h"
 #include "core/map/Scene.h"
 #include "games/sa/map/Districts.h"
+#include "games/sa/map/Fog.h"
 #include "games/sa/map/GameInfo.h"
 #include "games/sa/map/MapIndex.h"
 #include "games/sa/map/MapMarks.h"
@@ -42,6 +43,7 @@ namespace parallax::sa::map_screen
         map::CameraMotion motion;
         map::Matrix lastCamera{}; // of the frame before
         Districts districts;
+        Fog fog;
         MapNames names;
         MapMarks marks;
         MapIndex index;

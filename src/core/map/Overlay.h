@@ -22,8 +22,12 @@ namespace parallax::map
         float glow = 0.0f;       // how far a soft light reaches beyond the line, on each side
     };
 
-    // A picture over the whole map, seen from above. It covers the same square as the light (see Scene.h), and its
-    // first row is in the south. Beyond the square its edges go on.
+    // The cover lies over a square with this side, in meters, centered on the middle of the map. That is more than the
+    // land, so the sea around it has a cover too.
+    inline constexpr float kCoverSide = 8192.0f;
+
+    // A picture over the whole map, seen from above. Its first row is in the south, and beyond the square its edges go
+    // on.
     struct Cover
     {
         int side = 0; // in pixels; 0 if there is none

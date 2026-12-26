@@ -14,6 +14,7 @@
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
 #include "games/sa/map/Districts.h"
+#include "games/sa/map/Fog.h"
 #include "games/sa/map/Projection.h"
 
 namespace parallax::sa
@@ -24,8 +25,9 @@ namespace parallax::sa
     class MapNames
     {
     public:
-        // Call when the map opens. The districts have to stay where they are until the next call.
-        void Read(std::span<const District> districts, const map::HeightGrid& ground);
+        // Call when the map opens. The districts have to stay where they are until the next call. Districts in the fog
+        // have no names.
+        void Read(std::span<const District> districts, const map::HeightGrid& ground, const Fog& fog);
 
         // Finds out which names have room. `taken` are parts of the canvas that they must not cover. Call once per
         // frame; `seconds` is the time since the last one.

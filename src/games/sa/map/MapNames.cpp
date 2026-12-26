@@ -73,12 +73,12 @@ namespace parallax::sa
         }
     }
 
-    void MapNames::Read(std::span<const District> districts, const map::HeightGrid& ground)
+    void MapNames::Read(std::span<const District> districts, const map::HeightGrid& ground, const Fog& fog)
     {
         names_.clear();
         for (const District& district : districts)
         {
-            if (district.kind == Kind::State || district.name.empty())
+            if (district.kind == Kind::State || district.name.empty() || fog.Hides(district.middleX, district.middleY))
             {
                 continue;
             }
