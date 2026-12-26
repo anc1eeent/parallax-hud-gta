@@ -132,11 +132,13 @@
     <ClCompile Include="LoadScreen.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="map\Blips.cpp" />
+    <ClCompile Include="map\Districts.cpp" />
     <ClCompile Include="map\GameInfo.cpp" />
     <ClCompile Include="map\MapControls.cpp" />
     <ClCompile Include="map\MapIcons.cpp" />
     <ClCompile Include="map\MapIndex.cpp" />
     <ClCompile Include="map\MapMarks.cpp" />
+    <ClCompile Include="map\MapNames.cpp" />
     <ClCompile Include="map\MapScreen.cpp" />
     <ClCompile Include="map\MapTools.cpp" />
     <ClCompile Include="map\MapView.cpp" />
@@ -186,11 +188,13 @@
     <ClInclude Include="Icons.h" />
     <ClInclude Include="LoadScreen.h" />
     <ClInclude Include="map\Blips.h" />
+    <ClInclude Include="map\Districts.h" />
     <ClInclude Include="map\GameInfo.h" />
     <ClInclude Include="map\MapControls.h" />
     <ClInclude Include="map\MapIcons.h" />
     <ClInclude Include="map\MapIndex.h" />
     <ClInclude Include="map\MapMarks.h" />
+    <ClInclude Include="map\MapNames.h" />
     <ClInclude Include="map\MapScreen.h" />
     <ClInclude Include="map\MapState.h" />
     <ClInclude Include="map\MapTools.h" />

@@ -26,9 +26,11 @@ namespace parallax::sa
         constexpr float kSamePlace = 8.0f;
         constexpr float kPitch = map_icons::kWidth + 5.0f; // of icons in a row
 
-        // Seen from far above, shops among all the other marks are small squares even where they have room.
+        // Seen from far above, shops among all the other marks are small squares even where they have room. The view of
+        // the whole state is without them.
         constexpr float kShopsAppear = 4200.0f; // the camera's distance
         constexpr float kShopsStay = 4600.0f;
+        constexpr float kShopsUntil = 6500.0f;
 
         // How near the cursor has to be to the middle of an icon and of a small square.
         constexpr float kIconReach = 18.0f;
@@ -123,7 +125,8 @@ namespace parallax::sa
             mark.icon = !HasTip(blip) || (mark.apart * unitsPerMeter > (mark.icon ? kRoomToStay : kRoomToAppear) &&
                                           (!shop || projection.Distance() < (mark.icon ? kShopsStay : kShopsAppear)));
             mark.grown = std::clamp(mark.grown + (mark.icon ? step : -step), 0.0f, 1.0f);
-            mark.opacity = std::clamp(mark.opacity + (mark.shown ? step : -step), 0.0f, 1.0f);
+            const bool visible = mark.shown && (!shop || projection.Distance() < kShopsUntil);
+            mark.opacity = std::clamp(mark.opacity + (visible ? step : -step), 0.0f, 1.0f);
 
             std::optional<Vec2> place = projection.Place(blip.x, blip.y, blip.z, kMargin);
             if (!place || mark.opacity == 0.0f)
@@ -179,6 +182,21 @@ namespace parallax::sa
         const Blip& blip = blips_[placed.index];
         const float height = HasTip(blip) ? map_icons::kSignHeight * kPointedSize : 0.0f;
         return Target{&blip, {placed.place.x, placed.place.y - height}};
+    }
+
+    void MapMarks::AddAreas(std::vector<render::Rect>& areas) const
+    {
+        for (const Placed& placed : placed_)
+        {
+            const Mark& mark = marks_[placed.index];
+            if (mark.shown && mark.icon)
+            {
+                constexpr float kHalf = map_icons::kWidth * 0.5f;
+                const bool tip = HasTip(blips_[placed.index]);
+                areas.push_back({placed.place.x - kHalf, placed.place.y - (tip ? map_icons::kHeight : kHalf),
+                                 placed.place.x + kHalf, placed.place.y + (tip ? 0.0f : kHalf)});
+            }
+        }
     }
 
     void MapMarks::Draw(render::Painter& painter, bool still) const

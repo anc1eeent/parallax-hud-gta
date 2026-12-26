@@ -10,7 +10,6 @@
 #include "games/sa/Fonts.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Widgets.h"
-#include "games/sa/map/GameInfo.h"
 #include "games/sa/map/MapIcons.h"
 
 namespace parallax::sa
@@ -107,7 +106,7 @@ namespace parallax::sa
         }
     }
 
-    void MapIndex::Fill(std::span<const Blip> blips, float playerX, float playerY)
+    void MapIndex::Fill(std::span<const Blip> blips, const Districts& districts, float playerX, float playerY)
     {
         chapters_.clear();
         for (const Heading& heading : kHeadings)
@@ -125,7 +124,7 @@ namespace parallax::sa
                 {
                     kind = chapter.kinds.insert(chapter.kinds.end(), Kind{});
                 }
-                kind->places.push_back({&blip, game_info::PlaceName(blip.x, blip.y, blip.z)});
+                kind->places.push_back({&blip, districts.NameAt(blip.x, blip.y)});
             }
             if (chapter.kinds.empty())
             {
@@ -319,14 +318,24 @@ namespace parallax::sa
         return static_cast<std::size_t>(std::max(1.0f, (canvasHeight_ - kListBottom - top) / kRowHeight));
     }
 
-    bool MapIndex::Covers(Vec2 point) const
+    Rect MapIndex::Area() const
     {
         if (IsOpen())
         {
-            return point.x < kPanelWidth;
+            return {0.0f, 0.0f, kPanelWidth, canvasHeight_};
         }
-        return !chapters_.empty() && point.x >= kColumn.left && point.x < kColumn.right && point.y >= kColumn.top &&
-               point.y < IconArea(chapters_.size()).top;
+        if (chapters_.empty())
+        {
+            return {};
+        }
+        // As much space below the last icon as above the first one.
+        const float bottom = IconArea(chapters_.size() - 1).bottom + kIconTop - kColumn.top;
+        return {kColumn.left, kColumn.top, kColumn.right, bottom};
+    }
+
+    bool MapIndex::Covers(Vec2 point) const
+    {
+        return Contains(Area(), point);
     }
 
     void MapIndex::Point(std::optional<Vec2> mouse)
@@ -409,8 +418,10 @@ namespace parallax::sa
 
     void MapIndex::DrawColumn(Painter& painter) const
     {
-        const float bottom = IconArea(chapters_.size()).top + kIconTop - kColumn.top - (kIconPitch - kIconBox);
-        painter.FillRect({kColumn.left, kColumn.top, kColumn.right, bottom}, kPanel.WithAlpha(228).Faded(1.0f - opened_));
+        if (!IsOpen())
+        {
+            painter.FillRect(Area(), kPanel.WithAlpha(228).Faded(1.0f - opened_));
+        }
         for (std::size_t i = 0; i < chapters_.size(); ++i)
         {
             const Rect box = IconArea(i);

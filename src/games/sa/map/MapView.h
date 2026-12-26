@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
@@ -48,6 +49,9 @@ namespace parallax::sa::map_screen
 
     // The dark bar at the top hides the map behind it.
     inline constexpr float kBarHeight = 106.0f;
+
+    // Adds the parts of the canvas that the texts around the map take: names on the map keep away from them.
+    void AddFrameAreas(const render::Canvas& canvas, const View& view, std::vector<render::Rect>& areas);
 
     // True if the cursor is on the pin of a waypoint, not only near its tip.
     bool IsOnWaypoint(render::Vec2 cursor, render::Vec2 waypoint);

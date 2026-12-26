@@ -9,8 +9,10 @@
 #include "core/map/Camera.h"
 #include "core/map/Renderer.h"
 #include "core/map/Scene.h"
+#include "games/sa/map/Districts.h"
 #include "games/sa/map/MapIndex.h"
 #include "games/sa/map/MapMarks.h"
+#include "games/sa/map/MapNames.h"
 
 namespace parallax::sa::map_screen
 {
@@ -35,6 +37,8 @@ namespace parallax::sa::map_screen
         map::Renderer renderer;
         map::CameraMotion motion;
         map::Matrix lastCamera{}; // of the frame before
+        Districts districts;
+        MapNames names;
         MapMarks marks;
         MapIndex index;
         Clock::time_point openedAt;

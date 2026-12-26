@@ -1,5 +1,4 @@
-// What the map shows of the running game: the player, the waypoint, the clock, the money and the names of
-// places.
+// What the map shows of the running game: the player, the waypoint, the clock and the money.
 
 #pragma once
 
@@ -36,9 +35,6 @@ namespace parallax::sa::game_info
     // There is only one, so a new one replaces the old one. Returns false if the game has no room for it.
     bool SetWaypoint(Place place);
     void RemoveWaypoint();
-
-    // The name of the district, in the game's language. Over the sea it is the name of the state.
-    std::string PlaceName(float x, float y, float z);
 
     // "420 m" or "1.25 km" for a length in meters. Feet and miles in the American version of the game, as in its
     // own texts.

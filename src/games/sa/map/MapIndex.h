@@ -18,6 +18,7 @@
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
 #include "games/sa/map/Blips.h"
+#include "games/sa/map/Districts.h"
 
 namespace parallax::sa
 {
@@ -26,7 +27,7 @@ namespace parallax::sa
     public:
         // Sorts the marks into lists. They have to stay where they are until the next call. The player's place
         // decides which ones are the nearest. Call when the map opens.
-        void Fill(std::span<const blips::Blip> blips, float playerX, float playerY);
+        void Fill(std::span<const blips::Blip> blips, const Districts& districts, float playerX, float playerY);
 
         bool IsOpen() const
         {
@@ -49,6 +50,9 @@ namespace parallax::sa
         bool Move(int step); // down for a positive number
         bool Enter();        // into the highlighted section or kind of places
         bool Back();         // to the list before, and closes the index after the first one
+
+        // The part of the canvas that the index covers: the column of icons, or the whole left side when it is open.
+        render::Rect Area() const;
 
         // True if the mouse is over the index instead of the map. All points are on the canvas.
         bool Covers(render::Vec2 point) const;

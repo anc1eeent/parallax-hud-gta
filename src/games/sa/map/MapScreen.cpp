@@ -217,7 +217,7 @@ namespace parallax::sa::map_screen
             }
             const blips::Blip& blip = *target->blip;
             const game_info::Player player = game_info::FindPlayer();
-            return Card{blip.name, game_info::PlaceName(blip.x, blip.y, blip.z),
+            return Card{blip.name, state.districts.NameAt(blip.x, blip.y),
                         game_info::Distance(std::hypot(blip.x - player.x, blip.y - player.y))};
         }
 
@@ -278,8 +278,11 @@ namespace parallax::sa::map_screen
         state.mousePoints = false;
         state.press.reset();
         state.onWaypoint = false;
-        state.marks.Read(state.scene->heights.ground);
-        state.index.Fill(state.marks.All(), player.x, player.y);
+        const map::HeightGrid& ground = state.scene->heights.ground;
+        state.districts.Read(ground);
+        state.names.Read(state.districts.All(), ground);
+        state.marks.Read(ground);
+        state.index.Fill(state.marks.All(), state.districts, player.x, player.y);
         state.openedAt = state.drawnAt = Clock::now();
         state.frameSeconds = 0.0f;
         LiftFrameLimiter(state);
@@ -370,7 +373,7 @@ namespace parallax::sa::map_screen
         const View view{
             .time = game_info::Time(),
             .money = game_info::Money(),
-            .place = game_info::PlaceName(place.x, place.y, place.z),
+            .place = state.districts.NameAt(place.x, place.y),
             .card = card,
             .player = player,
             .waypoint = waypoint,
@@ -380,6 +383,12 @@ namespace parallax::sa::map_screen
             .indexOpened = state.index.Opened(),
             .indexWidth = MapIndex::kPanelWidth,
         };
+
+        std::vector<render::Rect> taken{state.index.Area()};
+        AddFrameAreas(canvas, view, taken);
+        state.marks.AddAreas(taken);
+        state.names.Update(projection, painter, taken, state.frameSeconds);
+        state.names.Draw(painter);
         state.marks.Draw(painter, state.lastCamera == camera.combined);
         state.lastCamera = camera.combined;
         DrawPlaces(painter, view);

@@ -6,7 +6,6 @@
 #include <CMenuManager.h>
 #include <CRadar.h>
 #include <CTheScripts.h>
-#include <CTheZones.h>
 #include <CWorld.h>
 #include <common.h>
 
@@ -65,13 +64,6 @@ namespace parallax::sa::game_info
             CRadar::ClearBlip(FrontEndMenuManager.m_nTargetBlipIndex);
             FrontEndMenuManager.m_nTargetBlipIndex = 0;
         }
-    }
-
-    std::string PlaceName(float x, float y, float z)
-    {
-        CZone* zone = CTheZones::FindSmallestZoneForPosition(CVector(x, y, z), false);
-        const char* name = zone ? zone->GetTranslatedName() : nullptr;
-        return name ? localization::FromGame(name) : std::string();
     }
 
     std::string Distance(float meters)

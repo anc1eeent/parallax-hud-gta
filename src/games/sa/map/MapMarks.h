@@ -50,6 +50,9 @@ namespace parallax::sa
         };
         std::optional<Target> Pointed() const;
 
+        // Adds the parts of the canvas that icons cover. Small squares don't count.
+        void AddAreas(std::vector<render::Rect>& areas) const;
+
         // `still`: see map_icons::Draw.
         void Draw(render::Painter& painter, bool still) const;
 

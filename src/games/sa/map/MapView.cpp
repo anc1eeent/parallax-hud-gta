@@ -234,6 +234,28 @@ namespace parallax::sa::map_screen
         return std::hypot(cursor.x - player.x, cursor.y - player.y) <= kPlayerRadius;
     }
 
+    void AddFrameAreas(const render::Canvas& canvas, const View& view, std::vector<Rect>& areas)
+    {
+        const float width = canvas.Width();
+        const float height = canvas.Height();
+        const float prompts = static_cast<float>(view.prompts.size()) * kPromptPitch;
+        areas.push_back({0.0f, 0.0f, width, kBarHeight});
+        areas.push_back({width - kPromptRight - 190.0f, kBarHeight, width, kMoneyTop + kMoneySize});
+        areas.push_back({width - kPromptRight - 300.0f, height - kPromptBottom - prompts, width, height});
+        areas.push_back({0.0f, height - kPlaceBottom - kPlaceHeight, kSideMargin + 260.0f, height});
+        if (view.player)
+        {
+            const Vec2 player = view.player->position;
+            areas.push_back({player.x - kPlayerRadius, player.y - kPlayerRadius, player.x + kPlayerRadius,
+                             player.y + kPlayerRadius});
+        }
+        if (view.waypoint)
+        {
+            areas.push_back({view.waypoint->x - kPinRadius, view.waypoint->y - kPinHeight - kPinRadius,
+                             view.waypoint->x + kPinRadius, view.waypoint->y});
+        }
+    }
+
     void DrawPlaces(Painter& painter, const View& view)
     {
         if (view.player)
