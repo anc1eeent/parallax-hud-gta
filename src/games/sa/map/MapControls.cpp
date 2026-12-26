@@ -30,8 +30,11 @@ namespace parallax::sa::map_screen
         constexpr float kZoomSpeed = 1.6f;
         constexpr float kMoveSpeed = 0.7f; // parts of the camera's distance
         constexpr float kTurnSpeed = 1.4f; // radians
-        // One notch of the mouse wheel.
-        constexpr float kZoomPerNotch = 0.22f;
+        // One notch of the mouse wheel, which Windows counts as 120. Touchpads and smooth wheels send many small parts of
+        // a notch instead.
+        constexpr float kZoomPerNotch = 0.18f;
+        constexpr float kUnitsPerNotch = 120.0f;
+        constexpr float kMostNotches = 3.0f; // in one frame
         // How far the mouse turns the map, in radians for one unit of the canvas.
         constexpr float kTurnPerUnit = 0.004f;
         // The mouse has to move so far, in units of the canvas, before a press becomes a drag.
@@ -202,11 +205,14 @@ namespace parallax::sa::map_screen
         }
 
         // A click counts when the button goes down: nothing in the index can be dragged.
-        void HandleIndexMouse(State& state, int wheel)
+        void HandleIndexMouse(State& state, float notches)
         {
-            if (wheel != 0)
+            // The list moves by whole rows. Parts of a notch add up until there is one.
+            state.scrolled = notches * state.scrolled < 0.0f ? notches : state.scrolled + notches;
+            if (const int rows = static_cast<int>(state.scrolled); rows != 0)
             {
-                state.index.Scroll(wheel);
+                state.index.Scroll(rows);
+                state.scrolled -= static_cast<float>(rows);
             }
             if (!input::Pressed(VK_LBUTTON))
             {
@@ -278,11 +284,12 @@ namespace parallax::sa::map_screen
                 state.mousePoints = true;
             }
             const CMouseControllerState& mouse = CPad::NewMouseControllerState;
-            const int wheel = (mouse.wheelDown != 0 ? 1 : 0) - (mouse.wheelUp != 0 ? 1 : 0);
+            // How far the wheel has turned towards the player since the last frame.
+            const float notches = std::clamp(-mouse.z / kUnitsPerNotch, -kMostNotches, kMostNotches);
             state.index.Point(state.mousePoints ? std::optional(MouseOnCanvas(state)) : std::nullopt);
             if (!state.press && MouseOnIndex(state))
             {
-                HandleIndexMouse(state, wheel);
+                HandleIndexMouse(state, notches);
                 return;
             }
             if (input::Pressed(VK_LBUTTON))
@@ -323,7 +330,7 @@ namespace parallax::sa::map_screen
                 state.motion.Turn(static_cast<float>(movedX) / pixelsPerUnit * kTurnPerUnit);
             }
 
-            Zoom(state, static_cast<float>(wheel) * kZoomPerNotch);
+            Zoom(state, notches * kZoomPerNotch);
         }
 
         // The left stick moves the map, the right one turns and zooms it, and the triggers zoom too. The buttons are

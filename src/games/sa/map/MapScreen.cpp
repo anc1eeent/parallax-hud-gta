@@ -324,6 +324,7 @@ namespace parallax::sa::map_screen
         state.mouseY = std::clamp(FrontEndMenuManager.m_nMouseTempPosY, 0, static_cast<int>(SCREEN_HEIGHT));
         state.mousePoints = false;
         state.press.reset();
+        state.scrolled = 0.0f;
         state.onWaypoint = false;
         state.goal.reset();
         state.way = {};
