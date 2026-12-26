@@ -100,8 +100,11 @@
     <ClInclude Include="..\..\..\core\map\SceneFormat.h" />
     <ClInclude Include="..\..\..\core\Vec3.h" />
     <ClInclude Include="FaceIndex.h" />
+    <ClInclude Include="Ground.h" />
+    <ClInclude Include="Parts.h" />
     <ClInclude Include="SurfaceFinder.h" />
     <ClInclude Include="SurfaceNames.h" />
+    <ClInclude Include="Visibility.h" />
     <ClInclude Include="WaterMap.h" />
     <ClInclude Include="World.h" />
   </ItemGroup>
@@ -128,7 +131,10 @@
     <ClCompile Include="..\..\..\core\files\Paths.cpp" />
     <ClCompile Include="..\..\..\core\files\TextTable.cpp" />
     <ClCompile Include="..\..\..\core\files\Textures.cpp" />
+    <ClCompile Include="Ground.cpp" />
+    <ClCompile Include="Parts.cpp" />
     <ClCompile Include="SurfaceNames.cpp" />
+    <ClCompile Include="Visibility.cpp" />
     <ClCompile Include="WaterMap.cpp" />
     <ClCompile Include="World.cpp" />
   </ItemGroup>
