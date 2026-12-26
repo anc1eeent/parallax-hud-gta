@@ -54,7 +54,9 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>games/sa/Precompiled.h</PrecompiledHeaderFile>
+      <ForcedIncludeFiles>games/sa/Precompiled.h</ForcedIncludeFiles>
       <WarningLevel>Level3</WarningLevel>
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
       <LanguageStandard>stdcpplatest</LanguageStandard>
@@ -106,20 +108,62 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\core\Input.cpp" />
-    <ClCompile Include="..\..\core\Log.cpp" />
-    <ClCompile Include="..\..\core\map\Camera.cpp" />
-    <ClCompile Include="..\..\core\map\Outline.cpp" />
-    <ClCompile Include="..\..\core\map\Renderer.cpp" />
-    <ClCompile Include="..\..\core\map\Roads.cpp" />
-    <ClCompile Include="..\..\core\map\Scene.cpp" />
-    <ClCompile Include="..\..\core\Module.cpp" />
-    <ClCompile Include="..\..\core\render\Canvas.cpp" />
-    <ClCompile Include="..\..\core\render\Font.cpp" />
-    <ClCompile Include="..\..\core\render\Image.cpp" />
-    <ClCompile Include="..\..\core\render\Painter.cpp" />
-    <ClCompile Include="..\..\core\render\Pixels.cpp" />
-    <ClCompile Include="..\..\core\render\StbImplementation.cpp" />
+    <ClCompile Include="..\..\core\Input.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\Log.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Camera.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Outline.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Renderer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Roads.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Scene.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\Module.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\Canvas.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\Font.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\Image.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\Painter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\Pixels.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\render\StbImplementation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
     <ClCompile Include="Brightness.cpp" />
     <ClCompile Include="ControlsTab.cpp" />
     <ClCompile Include="Fonts.cpp" />
@@ -154,6 +198,9 @@
     <ClCompile Include="PauseBackdrop.cpp" />
     <ClCompile Include="PauseMenu.cpp" />
     <ClCompile Include="PauseMenuView.cpp" />
+    <ClCompile Include="Precompiled.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="RadioPreview.cpp" />
     <ClCompile Include="RenderTest.cpp" />
     <ClCompile Include="SaveInfo.cpp" />
@@ -223,6 +270,7 @@
     <ClInclude Include="PauseBackdrop.h" />
     <ClInclude Include="PauseMenu.h" />
     <ClInclude Include="PauseMenuView.h" />
+    <ClInclude Include="Precompiled.h" />
     <ClInclude Include="RadioPreview.h" />
     <ClInclude Include="RenderTest.h" />
     <ClInclude Include="SaveInfo.h" />
