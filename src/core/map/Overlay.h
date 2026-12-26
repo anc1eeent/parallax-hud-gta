@@ -27,7 +27,7 @@ namespace parallax::map
     struct Cover
     {
         int side = 0; // in pixels; 0 if there is none
-        std::vector<std::uint32_t> pixels; // 0xAARRGGBB, not multiplied by the opacity
+        std::vector<std::uint32_t> pixels; // 0xAARRGGBB, the colors multiplied by the opacity
     };
 
     struct Overlay

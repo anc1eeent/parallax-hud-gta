@@ -86,7 +86,7 @@ namespace parallax::map
         void SetCover(IDirect3DDevice9* device, const Camera& camera, IDirect3DTexture9* cover)
         {
             device->SetTexture(1, cover);
-            device->SetTextureStageState(1, D3DTSS_COLOROP, cover ? D3DTOP_BLENDTEXTUREALPHA : D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_COLOROP, cover ? D3DTOP_BLENDTEXTUREALPHAPM : D3DTOP_DISABLE);
             device->SetTextureStageState(1, D3DTSS_ALPHAOP, cover ? D3DTOP_SELECTARG2 : D3DTOP_DISABLE);
             if (!cover)
             {

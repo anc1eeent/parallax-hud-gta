@@ -2,7 +2,6 @@
 
 #include <plugin.h>
 #include <CText.h>
-#include <CTheZones.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,31 +12,12 @@
 #include <utility>
 
 #include "games/sa/Localization.h"
+#include "games/sa/map/GameZones.h"
 
 namespace parallax::sa
 {
     namespace
     {
-        // A rectangle in the game's memory. plugin-sdk has a CZone too, but its size is wrong.
-        struct GameZone
-        {
-            char label[8];
-            char textKey[8]; // not terminated if it has eight letters
-            std::int16_t x1, y1, z1;
-            std::int16_t x2, y2, z2;
-            std::int16_t info;
-            std::uint8_t type;
-            std::uint8_t level;
-        };
-        static_assert(sizeof(GameZone) == 0x20);
-
-        // plugin-sdk calls them "info zones". They are the ones that have names; the game itself says "navigation".
-        std::span<const GameZone> GameZones()
-        {
-            return {reinterpret_cast<const GameZone*>(CTheZones::ZoneInfoArray),
-                    static_cast<std::size_t>(std::max<short>(CTheZones::TotalNumberOfInfoZones, 0))};
-        }
-
         // The smallest county has 2.7 square kilometers, the largest district has 1.2.
         constexpr float kSmallestCounty = 2.0e6f;
 

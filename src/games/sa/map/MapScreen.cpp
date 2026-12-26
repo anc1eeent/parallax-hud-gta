@@ -356,6 +356,7 @@ namespace parallax::sa::map_screen
         const map::Vector place = PlaceUnderCursor(state);
         const District* district = DistrictAt(state, place);
         state.overlay.ShowBorder(district);
+        state.overlay.Update();
         state.renderer.Draw(device, *state.scene, state.overlay.Get(), camera);
         const float mapSeconds = SecondsBetween(now, Clock::now());
 
