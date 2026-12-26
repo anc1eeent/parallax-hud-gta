@@ -61,7 +61,7 @@ namespace parallax::sa
                 render::Mix({stored.r, stored.g, stored.b, stored.a}, render::colors::kWhite.WithAlpha(stored.a), 0.28f);
             territories.push_back({{static_cast<float>(zone.x1), static_cast<float>(zone.y1), static_cast<float>(zone.x2),
                                     static_cast<float>(zone.y2)},
-                                   color.Faded(0.85f),
+                                   color.Faded(0.6f),
                                    static_cast<int>(std::ranges::max_element(strength) - strength.begin()),
                                    ModeOf(info) == RadarMode::Flashing});
         }

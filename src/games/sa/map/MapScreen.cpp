@@ -462,7 +462,7 @@ namespace parallax::sa::map_screen
         };
 
         std::vector<render::Rect> taken{state.index.Area()};
-        AddFrameAreas(canvas, view, taken);
+        AddFrameAreas(painter, view, taken);
         state.marks.AddAreas(taken);
         state.names.Update(projection, painter, taken, state.frameSeconds);
         state.names.Draw(painter);

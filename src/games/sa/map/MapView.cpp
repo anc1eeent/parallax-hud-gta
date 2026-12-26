@@ -135,24 +135,44 @@ namespace parallax::sa::map_screen
             }
         }
 
-        void DrawCard(Painter& painter, Vec2 ring, const Card& card)
+        // A card beside the ring of the cursor: its texts and its place.
+        struct CardLayout
         {
-            const TextStyle title{fonts::HeadingBold(), kCardTitleSize, kWhite, 0.02f};
-            const TextStyle text{fonts::Text(), kCardTextSize, Color::FromHex(0xDDE2DE), 0.0f};
-            const std::string caption = localization::Upper(card.title);
-            const float titleHeight = title.font ? title.font->CapHeight(title.size) : 0.0f;
-            const float textHeight = text.font ? text.font->CapHeight(text.size) : 0.0f;
-            const float width = std::max(painter.MeasureString(caption, title), painter.MeasureString(card.text, text)) +
+            TextStyle title{fonts::HeadingBold(), kCardTitleSize, kWhite, 0.02f};
+            TextStyle text{fonts::Text(), kCardTextSize, Color::FromHex(0xDDE2DE), 0.0f};
+            std::string caption;
+            Vec2 captionAt;
+            Vec2 textAt;
+            Rect area;
+        };
+
+        CardLayout LayOutCard(const Painter& painter, Vec2 ring, const Card& card)
+        {
+            CardLayout layout;
+            layout.caption = localization::Upper(card.title);
+            const auto heightOf = [](const TextStyle& style) { return style.font ? style.font->CapHeight(style.size) : 0.0f; };
+            const float titleHeight = heightOf(layout.title);
+            const float width = std::max(painter.MeasureString(layout.caption, layout.title),
+                                         painter.MeasureString(card.text, layout.text)) +
                                 kCardPadding * 2.0f;
-            const float height = kCardPadding * 2.0f + titleHeight + (card.text.empty() ? 0.0f : kCardGap + textHeight);
+            const float height = kCardPadding * 2.0f + titleHeight +
+                                 (card.text.empty() ? 0.0f : kCardGap + heightOf(layout.text));
 
             // On the right of the ring, or on its left where there is no room.
             const bool fits = ring.x + kCardDistance + width < painter.GetCanvas().Width() - kSideMargin;
             const float left = fits ? ring.x + kCardDistance : ring.x - kCardDistance - width;
-            const float top = ring.y - height * 0.4f;
-            painter.FillRect(Rect::FromSize(left, top, width, height), kDark.WithAlpha(222));
-            painter.DrawString({left + kCardPadding, top + kCardPadding}, caption, title);
-            painter.DrawString({left + kCardPadding, top + kCardPadding + titleHeight + kCardGap}, card.text, text);
+            layout.area = Rect::FromSize(left, ring.y - height * 0.4f, width, height);
+            layout.captionAt = {left + kCardPadding, layout.area.top + kCardPadding};
+            layout.textAt = {left + kCardPadding, layout.captionAt.y + titleHeight + kCardGap};
+            return layout;
+        }
+
+        void DrawCard(Painter& painter, Vec2 ring, const Card& card)
+        {
+            const CardLayout layout = LayOutCard(painter, ring, card);
+            painter.FillRect(layout.area, kDark.WithAlpha(222));
+            painter.DrawString(layout.captionAt, layout.caption, layout.title);
+            painter.DrawString(layout.textAt, card.text, layout.text);
 
             painter.DrawOutlinedString({ring.x, ring.y + kDistanceTop}, card.distance,
                                        {fonts::HeadingBold(), kDistanceSize, kWhite, 0.02f}, kOutline, TextAlign::Center);
@@ -240,8 +260,9 @@ namespace parallax::sa::map_screen
         return std::hypot(cursor.x - player.x, cursor.y - player.y) <= kPlayerRadius;
     }
 
-    void AddFrameAreas(const render::Canvas& canvas, const View& view, std::vector<Rect>& areas)
+    void AddFrameAreas(const Painter& painter, const View& view, std::vector<Rect>& areas)
     {
+        const render::Canvas& canvas = painter.GetCanvas();
         const float width = canvas.Width();
         const float height = canvas.Height();
         const float prompts = static_cast<float>(view.prompts.size()) * kPromptPitch;
@@ -259,6 +280,14 @@ namespace parallax::sa::map_screen
         {
             areas.push_back({view.waypoint->x - kPinRadius, view.waypoint->y - kPinHeight - kPinRadius,
                              view.waypoint->x + kPinRadius, view.waypoint->y});
+        }
+        if (view.card)
+        {
+            areas.push_back(LayOutCard(painter, view.cursor, *view.card).area);
+            // A name right beside the distance would read as one text with it.
+            constexpr float kHalfWidth = 64.0f;
+            areas.push_back({view.cursor.x - kHalfWidth, view.cursor.y, view.cursor.x + kHalfWidth,
+                             view.cursor.y + kDistanceTop + kDistanceSize});
         }
     }
 
