@@ -10,7 +10,7 @@ Thanks for your interest in the project. This document describes how changes get
 
 ## What can't be accepted
 
-- Game files or anything extracted from them (textures, models, maps). The 3D map is built on the player's PC from their own copy of the game.
+- Game files or anything made from them (textures, models, maps), and that includes the scene file of the 3D map, `map-scene.bin`. The mod makes it on the player's PC from their own copy of the game.
 - Assets taken from GTA 6 or other Rockstar games: icons, fonts, logos, artwork. The project takes concepts, not assets. Screenshots that show ParallaxHUD itself are fine in the documentation, but the mod never uses them.
 - Multiplayer features. ParallaxHUD is single-player only.
 
@@ -84,12 +84,40 @@ The workflow stops before the build if the tagged commit is not on `main`, if th
 ```
 ParallaxHUD.slnx          Visual Studio solution
 Directory.Build.props     build settings shared by all projects
-src/
-  games/sa/               San Andreas plugin (ParallaxHUD.SA.asi)
+assets/                   the project's own files that come with the mod
 docs/                     roadmap and documentation
+src/
+  core/                   code that knows nothing about a certain game
+    render/               2D drawing and text
+    map/                  the 3D map: its scene, camera and renderer
+    files/                readers for the file formats of the games
+    bake/                 tools for making the 3D map: pictures, meshes, polygons
+  games/sa/               San Andreas plugin (ParallaxHUD.SA.asi)
+    map/                  the map screen
+    bake/                 makes the 3D map from the files of the game: a library of its own
+tests/                    unit tests (ParallaxHUD.Tests.exe)
+third_party/              code of others, each with its license
 ```
 
-More folders appear as the [roadmap](docs/ROADMAP.md) progresses: `src/core` for game-independent code, `src/games/vc` and `src/games/iii`, `tools/` for the map baker, `assets/` for the project's own assets, and `tests/`. Build output goes to `bin/` and `obj/` in the repository root.
+`src/games/vc` and `src/games/iii` come later. Build output goes to `bin/` and `obj/` in the repository root.
+
+`src/games/sa/Precompiled.h` holds the large headers that never change, so the compiler reads them only once. The project includes it in every file of the plugin by itself. Please still include what a file uses.
+
+## Tests
+
+Everything that makes the 3D map has unit tests: `src/core/files`, `src/core/bake` and `src/games/sa/bake`. They need no game, because they make their own small files. Build the solution and run `bin\Debug\ParallaxHUD.Tests.exe`; to run a single test, add `-tc="part of its name*"`. CI runs all of them for every pull request.
+
+## Working on the 3D map
+
+- The mod makes the map at the first start of the game and keeps it in `ParallaxHUD\map-scene.bin`, next to the ASI. How that works is described in [docs/research/map-scene.md](docs/research/map-scene.md).
+- After a change that gives another map, raise `kBakerVersion` in `src/games/sa/bake/Baker.cpp`. After a change of the file format, raise `kSceneVersion` in `src/core/map/SceneFormat.h`. Otherwise players keep their old map.
+- The test program can make a map without starting the game:
+
+  ```
+  bin\Release\ParallaxHUD.Tests.exe --bake "%GTA_SA_DIR%" "%GTA_SA_DIR%\scripts\ParallaxHUD\map-scene.bin"
+  ```
+
+  The Release build of it is several times faster than the Debug one, and a Debug build of the mod uses the finished file. This saves waiting for the first start of a Debug build.
 
 ## Code style
 

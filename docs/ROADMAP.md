@@ -29,7 +29,7 @@ The project is released in versions. Each version is a GitHub [milestone](https:
 
 **Principles**
 - From GTA 6 we take concepts (layout, behavior, animation), not assets: own icons, OFL fonts, own colors.
-- No game files are redistributed: the 3D map is baked on the player's PC from their own `gta3.img`.
+- No game files are redistributed: the mod makes the 3D map on the player's PC from their own `gta3.img`. It needs no second program and no manual step for that.
 - Single-player only.
 
 ---
@@ -76,15 +76,59 @@ Each part lands in one or more pull requests, merged with a merge commit.
 | [#33][33] | Sub-pages open from the new menu and return to it ✓ |
 | [#35][35] | Menu animations ✓ |
 | [#55][55] | Delete saves on the Load Game screen ✓ |
-| [#36][36] | Release v0.1 |
+| [#36][36] | Release v0.1 ✓ |
 
 Map, Brief and Stats stay stock in this version.
 
 ---
 
+## v0.2: 3D map
+
+The map of San Andreas as one 3D scene in the style of GTA 6: flat from above, tilting into 2.5D and 3D while zooming in. The mod makes it on the player's PC from their own game files.
+
+**Part 1: from game files to a scene**
+
+| Issue | Task |
+|---|---|
+| [#58][58] | Research: map data and a first picture ✓ |
+| [#61][61] | Read the game's archives and object placement ✓ |
+| [#62][62] | Terrain and buildings as one clean mesh ✓ |
+| [#63][63] | Tell surfaces apart: ground, rock, plots, buildings ✓ |
+| [#64][64] | Roads with clean edges from the road network ✓ |
+| [#65][65] | Water: sea, lakes, reservoirs and pools ✓ |
+| [#66][66] | The scene file: tiles, levels of detail, size ✓ |
+| [#67][67] | Bake the map on the player's PC ✓ |
+| [#68][68] | Run the unit tests in CI ✓ |
+
+**Part 2: the scene in the game**
+
+| Issue | Task |
+|---|---|
+| [#69][69] | Design: the look of the map ✓ |
+| [#70][70] | Draw the scene in the style of the mockups ✓ |
+| [#71][71] | Camera: 2D, 2.5D and 3D ✓ |
+| [#72][72] | The Map page opens our screen ✓ |
+
+**Part 3: what lies on the map**
+
+| Issue | Task |
+|---|---|
+| [#73][73] | Zone names and borders ✓ |
+| [#74][74] | Blips and filters ✓ |
+| [#75][75] | Waypoint and a route along the roads ✓ |
+| [#76][76] | Fog of war ✓ |
+
+**Part 4: release**
+
+| Issue | Task |
+|---|---|
+| [#77][77] | Map: performance and compatibility |
+| [#78][78] | Release v0.2 |
+
+---
+
 ## Later versions
 
-- **v0.2: 3D map** — the map of San Andreas as one 3D scene, built on the player's PC from their own game files: flat from above, tilting into 2.5D and 3D while zooming in; zones, blips with filters, a waypoint with a route, fog of war.
 - **v0.3: HUD and minimap** — health and armor, oxygen underwater, compass, wanted stars, money, vehicle and zone names; elements show when they matter and hide when idle; regional palettes; a minimap from the same scene as the map.
 - **v1.0: San Andreas release** — HUD layout editor, compatibility testing with popular mods, performance, full documentation, publishing.
 
@@ -96,7 +140,7 @@ Picked up in the version that first needs it:
 - Release workflow: a `v*` tag builds the zip and creates the GitHub Release ([#50][50]) ✓
 - Pinning the plugin-sdk version for reproducible builds: it is a submodule in `third_party` ✓
 - clang-format configuration.
-- Unit tests for game-independent code.
+- Unit tests for the code that makes the 3D map ([#68][68]) ✓
 - Settings file for the options that the game doesn't have: `ParallaxHUD/settings.json` ✓
 - Dear ImGui debug overlay.
 
@@ -140,3 +184,22 @@ Picked up in the version that first needs it:
 [49]: https://github.com/anc1eeent/parallax-hud-gta/issues/49
 [50]: https://github.com/anc1eeent/parallax-hud-gta/issues/50
 [55]: https://github.com/anc1eeent/parallax-hud-gta/issues/55
+[58]: https://github.com/anc1eeent/parallax-hud-gta/issues/58
+[61]: https://github.com/anc1eeent/parallax-hud-gta/issues/61
+[62]: https://github.com/anc1eeent/parallax-hud-gta/issues/62
+[63]: https://github.com/anc1eeent/parallax-hud-gta/issues/63
+[64]: https://github.com/anc1eeent/parallax-hud-gta/issues/64
+[65]: https://github.com/anc1eeent/parallax-hud-gta/issues/65
+[66]: https://github.com/anc1eeent/parallax-hud-gta/issues/66
+[67]: https://github.com/anc1eeent/parallax-hud-gta/issues/67
+[68]: https://github.com/anc1eeent/parallax-hud-gta/issues/68
+[69]: https://github.com/anc1eeent/parallax-hud-gta/issues/69
+[70]: https://github.com/anc1eeent/parallax-hud-gta/issues/70
+[71]: https://github.com/anc1eeent/parallax-hud-gta/issues/71
+[72]: https://github.com/anc1eeent/parallax-hud-gta/issues/72
+[73]: https://github.com/anc1eeent/parallax-hud-gta/issues/73
+[74]: https://github.com/anc1eeent/parallax-hud-gta/issues/74
+[75]: https://github.com/anc1eeent/parallax-hud-gta/issues/75
+[76]: https://github.com/anc1eeent/parallax-hud-gta/issues/76
+[77]: https://github.com/anc1eeent/parallax-hud-gta/issues/77
+[78]: https://github.com/anc1eeent/parallax-hud-gta/issues/78

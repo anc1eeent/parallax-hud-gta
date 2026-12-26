@@ -2,9 +2,19 @@
 
 **Question:** can the map of San Andreas look like the map of GTA 6, as one 3D scene made only from the files the player already has?
 
-**Answer:** yes, go on. A prototype draws the whole state in the game, from a flat view of the map down to single streets, at 87 to 159 FPS. The scene is made from the game's visible models, its road network and its water. Making it takes minutes and several gigabytes of memory, so that happens once, in a separate program, and the result is kept in a file.
+**Answer:** yes, go on. A prototype draws the whole state in the game, from a flat view of the map down to single streets, at 87 to 159 FPS. The scene is made from the game's visible models, its road network and its water. Making it takes a while, so the mod does it once, in the background, and keeps the result in a file.
 
-The prototype has since become the map itself: the scene, the camera and the renderer are in `src/core/map`, the screen that the pause menu opens is in `src/games/sa/map`. The scripts that make the scene are not in the repository yet, and neither is the scene, because it is derived from the game's files. Without it, the pause menu opens the stock map.
+The prototype has since become the map itself:
+
+| Folder | What is there |
+|---|---|
+| `src/core/files` | Readers for the game's files |
+| `src/core/bake` | Tools for pictures, meshes and polygons, and the writer of the scene file |
+| `src/games/sa/bake` | The baker: what makes a map of San Andreas out of the game's files |
+| `src/core/map` | The scene, the camera and the renderer |
+| `src/games/sa/map` | The screen that the pause menu opens, and what starts the baker |
+
+The scene itself is never in the repository or in a release, because it is derived from the game's files. Without it, the pause menu opens the stock map.
 
 Addresses are for GTA SA 1.0 US.
 
@@ -24,8 +34,9 @@ Addresses are for GTA SA 1.0 US.
 | IDE files | Ids and names of the models, and the hours when an object is shown |
 | IPL files, text and binary (in `gta3.img`) | Places and rotations of the objects, and the doors the player can enter |
 | `.dff` in `gta3.img` | Shapes of the models and the names of their textures |
-| `.txd` in `gta3.img` | Only the see-through patterns of bars, for bridges, masts and cranes |
-| `NODES*.DAT` | The road network: lanes, highways, footpaths |
+| `.txd` in `gta3.img` | The average color of every texture, which helps to tell surfaces apart, and the see-through patterns of bars, for bridges, masts and cranes |
+| `NODES*.DAT` in `gta3.img` | The road network: lanes, highways, footpaths |
+| `data/paths/tracks*.dat` | The railways |
 | `data/water.dat` | The sea, lakes, rivers and pools |
 
 - Rotations in IPL files are conjugated quaternions.
@@ -67,29 +78,48 @@ Two things that don't work:
 
 | | |
 |---|---|
-| File | 119 MB, 596 tiles, three levels of detail |
+| File | 112 MB, 596 tiles, three levels of detail. The format is described in `src/core/map/SceneFormat.h` |
 | Loading in the game | 0.25 s |
 | Whole state in view | About 400 thousand triangles |
-| A city from 1 km | About 200 thousand triangles |
+| A city from 1 km | About 190 to 270 thousand triangles |
 | Light | One gray picture, 4096 x 4096, with the relief, the soft shade beside buildings and their shadows |
 | Exact ground | The part `SURF`: a height for every 8 meters. Marks, borders and the route stand on it |
-| Roads | The part `ROAD`: 2,142 junctions and 2,948 roads, for the route to the waypoint |
+| Roads | The part `ROAD`: 2,146 junctions and 2,952 roads, for the route to the waypoint |
 
-Both parts are at the end of the file and may be missing. Without `ROAD` the route is a straight line, without `SURF` things stand on the smoother ground that the camera uses. What the game adds to the scene is in [map-contents.md](map-contents.md).
+What the game adds to the scene is in [map-contents.md](map-contents.md).
 
 ## Making it
 
-Measured with the research scripts, in Python with small C helpers, on two processor cores and without reading the game's archives:
+The first scenes came from research scripts in Python. The baker does the same work in C++, in new ways where the old ones took too long. Both were measured on the same two slow processor cores:
 
-| | |
+| | Scripts | Baker, 64-bit | Baker, 32-bit as in the game |
+|---|---|---|---|
+| Time | 407 s | 42 s | 63 s |
+| Memory at the peak | 5.9 GB | 0.6 GB | 0.6 GB |
+
+| Step | Share of the time |
 |---|---|
-| Time | 407 s |
-| Memory at the peak | 5.9 GB |
-| Slowest steps | Finding which faces can be seen (94 s), cutting the ground (81 s), kinds of land (59 s), outlines of roads (46 s) |
+| Finding which faces can be seen | 29 % |
+| Cutting the land into its colors, and simplifying it | 17 % |
+| Lines and outlines of roads | 13 % |
+| Colors of the land | 10 % |
+| The ground: what can be reached from the roads | 10 % |
+| The light | 9 % |
+| Everything else | 12 % |
 
-**Decision:** the scene is made by a separate 64-bit program that the mod starts, not inside the game. The game is a 32-bit process with 4 GB of addresses at most, shared with everything it has loaded. A separate program can also use every core, and if it fails, the game goes on.
+Nearly all steps work in square pieces of the map and use every core, so a computer with eight fast ones needs a fraction of that time. The result is the same to the last byte, however many cores there are.
 
-Two runs of the scripts gave files that differ slightly (less than 1 KB in size), so a cache has to be checked by the game's files and the version of the format, not by the scene itself.
+**Decision:** the baker is a part of the mod and runs inside the game. The first plan was a separate 64-bit program, because the scripts needed far more memory than a 32-bit game can have. With 0.6 GB that reason is gone, and so are the drawbacks: a second program for the player to trust, for virus scanners to stop, and for the mod to start, watch and end.
+
+**What protects the game while it runs:**
+
+- The threads have a low priority and leave one core free, so the game stays playable.
+- It only begins if the game's process has 850 MB of addresses left. The largest single piece that it asks for has 86 MB, so gaps between other things are enough. If memory still runs out, the work ends and the stock map stays.
+- The file gets its name when it is complete. A game that is closed halfway leaves nothing behind that the map could open.
+- If the game itself goes down three times during the work, the mod stops trying until the mod or the game's files change.
+- Every reason why there is no 3D map is in `ParallaxHUD.log`, with the time that each step took.
+
+**When the map is made again:** the file remembers a number made from the sizes and times of the game's map files and from the version of the baker, `kBakerVersion` in `Baker.cpp`. If one of them changes, the number does.
 
 ## Drawing it
 
@@ -115,6 +145,5 @@ In a borderless window the same PC stopped at 82 and 55 FPS, a half and a third 
 
 ## Open questions
 
-- How fast the program that makes the scene can be in C++, and how much memory it needs then.
-- Speed on a weak PC, and Alt+Tab with the map open.
-- Games with a changed map.
+- Speed on a weak PC, of the map and of making it, and Alt+Tab with the map open.
+- Games with a changed map. New files in the game's own archives are seen. Models that Mod Loader puts in place of the game's are not: the map then shows the original ones.
