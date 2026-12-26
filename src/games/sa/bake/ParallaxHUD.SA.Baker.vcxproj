@@ -101,6 +101,7 @@
     <ClInclude Include="..\..\..\core\Vec3.h" />
     <ClInclude Include="FaceIndex.h" />
     <ClInclude Include="Ground.h" />
+    <ClInclude Include="Palette.h" />
     <ClInclude Include="Parts.h" />
     <ClInclude Include="RoadGraph.h" />
     <ClInclude Include="RoadLines.h" />
@@ -110,6 +111,8 @@
     <ClInclude Include="Visibility.h" />
     <ClInclude Include="WaterMap.h" />
     <ClInclude Include="World.h" />
+    <ClInclude Include="ZoneCutter.h" />
+    <ClInclude Include="Zones.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\..\third_party\clipper2\clipper.engine.cpp" />
@@ -143,6 +146,8 @@
     <ClCompile Include="Visibility.cpp" />
     <ClCompile Include="WaterMap.cpp" />
     <ClCompile Include="World.cpp" />
+    <ClCompile Include="ZoneCutter.cpp" />
+    <ClCompile Include="Zones.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
