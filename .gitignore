@@ -11,3 +11,6 @@ obj/
 *.ilk
 *.idb
 *.ipch
+
+# The 3D map is made from the files of the game and stays on the player's computer
+map-scene.*

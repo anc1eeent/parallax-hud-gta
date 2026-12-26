@@ -99,6 +99,7 @@
     <ClInclude Include="..\..\..\core\files\Textures.h" />
     <ClInclude Include="..\..\..\core\map\SceneFormat.h" />
     <ClInclude Include="..\..\..\core\Vec3.h" />
+    <ClInclude Include="Baker.h" />
     <ClInclude Include="Bars.h" />
     <ClInclude Include="Buildings.h" />
     <ClInclude Include="FaceIndex.h" />
@@ -145,6 +146,7 @@
     <ClCompile Include="..\..\..\core\files\Paths.cpp" />
     <ClCompile Include="..\..\..\core\files\TextTable.cpp" />
     <ClCompile Include="..\..\..\core\files\Textures.cpp" />
+    <ClCompile Include="Baker.cpp" />
     <ClCompile Include="Bars.cpp" />
     <ClCompile Include="Buildings.cpp" />
     <ClCompile Include="Ground.cpp" />
