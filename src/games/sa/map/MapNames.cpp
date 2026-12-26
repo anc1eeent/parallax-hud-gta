@@ -22,9 +22,6 @@ namespace parallax::sa
         using render::Vec2;
         using Kind = District::Kind;
 
-        // Counties give way to districts between these distances of the camera, in meters.
-        constexpr float kCountiesFrom = 4000.0f;
-        constexpr float kDistrictsUntil = 4600.0f;
         // A district larger than this, in square meters, has larger letters.
         constexpr float kLarge = 0.3e6f;
         // The text may be this much wider than its district.
@@ -127,7 +124,7 @@ namespace parallax::sa
             const District& district = *name.district;
             const bool county = district.kind == Kind::County;
             const bool wanted = county ? distance > kCountiesFrom
-                                       : distance < kDistrictsUntil &&
+                                       : distance <= kCountiesFrom &&
                                              std::sqrt(district.size) * unitsPerMeter * kOverhang > name.half.x * 2.0f;
             const std::optional<Vec2> place =
                 projection.Place(district.middleX, district.middleY, name.height, name.half.x);

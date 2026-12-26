@@ -13,6 +13,7 @@
 #include "games/sa/map/MapIndex.h"
 #include "games/sa/map/MapMarks.h"
 #include "games/sa/map/MapNames.h"
+#include "games/sa/map/MapOverlay.h"
 
 namespace parallax::sa::map_screen
 {
@@ -35,6 +36,7 @@ namespace parallax::sa::map_screen
         bool failed = false; // the scene file is there but can't be used
         bool open = false;
         map::Renderer renderer;
+        MapOverlay overlay;
         map::CameraMotion motion;
         map::Matrix lastCamera{}; // of the frame before
         Districts districts;

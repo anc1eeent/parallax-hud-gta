@@ -18,6 +18,9 @@
 
 namespace parallax::sa
 {
+    // From this distance of the camera on, in meters, the map shows counties instead of districts.
+    inline constexpr float kCountiesFrom = 4000.0f;
+
     class MapNames
     {
     public:

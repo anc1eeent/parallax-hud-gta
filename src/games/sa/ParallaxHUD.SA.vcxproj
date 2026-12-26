@@ -109,6 +109,7 @@
     <ClCompile Include="..\..\core\Input.cpp" />
     <ClCompile Include="..\..\core\Log.cpp" />
     <ClCompile Include="..\..\core\map\Camera.cpp" />
+    <ClCompile Include="..\..\core\map\Outline.cpp" />
     <ClCompile Include="..\..\core\map\Renderer.cpp" />
     <ClCompile Include="..\..\core\map\Roads.cpp" />
     <ClCompile Include="..\..\core\map\Scene.cpp" />
@@ -140,6 +141,7 @@
     <ClCompile Include="map\MapIndex.cpp" />
     <ClCompile Include="map\MapMarks.cpp" />
     <ClCompile Include="map\MapNames.cpp" />
+    <ClCompile Include="map\MapOverlay.cpp" />
     <ClCompile Include="map\MapScreen.cpp" />
     <ClCompile Include="map\MapTools.cpp" />
     <ClCompile Include="map\MapView.cpp" />
@@ -165,6 +167,8 @@
     <ClInclude Include="..\..\core\Log.h" />
     <ClInclude Include="..\..\core\map\Camera.h" />
     <ClInclude Include="..\..\core\map\HeightGrid.h" />
+    <ClInclude Include="..\..\core\map\Outline.h" />
+    <ClInclude Include="..\..\core\map\Overlay.h" />
     <ClInclude Include="..\..\core\map\Renderer.h" />
     <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />
@@ -197,6 +201,7 @@
     <ClInclude Include="map\MapIndex.h" />
     <ClInclude Include="map\MapMarks.h" />
     <ClInclude Include="map\MapNames.h" />
+    <ClInclude Include="map\MapOverlay.h" />
     <ClInclude Include="map\MapScreen.h" />
     <ClInclude Include="map\MapState.h" />
     <ClInclude Include="map\MapTools.h" />

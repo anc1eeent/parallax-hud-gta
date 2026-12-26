@@ -194,7 +194,14 @@ namespace parallax::sa::map_screen
             {
                 return std::nullopt;
             }
-            return projection.Place(place->x, place->y, state.scene->heights.ground.At(place->x, place->y));
+            return projection.Place(place->x, place->y, state.scene->heights.surface.At(place->x, place->y));
+        }
+
+        // The district that the player points at; from afar, where only the names of counties are shown, the county.
+        const District* DistrictAt(const State& state, const map::Vector& place)
+        {
+            const bool counties = state.motion.Current().distance > kCountiesFrom;
+            return counties ? state.districts.CountyAt(place.x, place.y) : state.districts.At(place.x, place.y);
         }
 
         // The place that is highlighted in the index. The ring stays on it until the player moves the map or points at
@@ -278,8 +285,9 @@ namespace parallax::sa::map_screen
         state.mousePoints = false;
         state.press.reset();
         state.onWaypoint = false;
-        const map::HeightGrid& ground = state.scene->heights.ground;
+        const map::HeightGrid& ground = state.scene->heights.surface;
         state.districts.Read(ground);
+        state.overlay.Read(state.districts, ground);
         state.names.Read(state.districts.All(), ground);
         state.marks.Read(ground);
         state.index.Fill(state.marks.All(), state.districts, player.x, player.y);
@@ -345,7 +353,10 @@ namespace parallax::sa::map_screen
 
         const map::Camera camera = map::MakeCamera(state.motion.Current(), state.motion.Ground(), Aspect(),
                                                    state.scene->heights);
-        state.renderer.Draw(device, *state.scene, camera);
+        const map::Vector place = PlaceUnderCursor(state);
+        const District* district = DistrictAt(state, place);
+        state.overlay.ShowBorder(district);
+        state.renderer.Draw(device, *state.scene, state.overlay.Get(), camera);
         const float mapSeconds = SecondsBetween(now, Clock::now());
 
         const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -357,7 +368,6 @@ namespace parallax::sa::map_screen
         const std::optional<PlayerMark> player = MarkPlayer(projection);
         const std::optional<render::Vec2> waypoint = MarkWaypoint(state, projection);
         state.onWaypoint = waypoint && IsOnWaypoint(cursor, *waypoint);
-        const map::Vector place = PlaceUnderCursor(state);
         // The player and the waypoint lie on top of the marks. While the mouse drags the map, it points at nothing.
         const bool covered = state.onWaypoint || (player && IsOnPlayer(cursor, player->position));
         const bool dragged = state.press && state.press->held;
@@ -373,7 +383,7 @@ namespace parallax::sa::map_screen
         const View view{
             .time = game_info::Time(),
             .money = game_info::Money(),
-            .place = state.districts.NameAt(place.x, place.y),
+            .place = district ? district->name : std::string(),
             .card = card,
             .player = player,
             .waypoint = waypoint,

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string_view>
+#include <utility>
 
 #include "games/sa/Localization.h"
 
@@ -185,6 +186,40 @@ namespace parallax::sa
             return &districts_[piece->district];
         }
         return districts_.empty() ? nullptr : &districts_.front();
+    }
+
+    const District* Districts::CountyAt(float x, float y) const
+    {
+        const auto piece = std::ranges::find_if(pieces_, [&](const Piece& known)
+                                                { return districts_[known.district].kind == District::Kind::County &&
+                                                         known.area.Contains(x, y); });
+        return piece != pieces_.end() ? &districts_[piece->district] : At(x, y);
+    }
+
+    std::vector<std::vector<map::GroundPoint>> Districts::BordersOf(const District& district) const
+    {
+        const auto within = [&](float x, float y)
+        { return std::ranges::any_of(district.areas, [&](const Area& area) { return area.Contains(x, y); }); };
+
+        // The answer changes only at the sides of areas that touch the district.
+        const bool county = district.kind == District::Kind::County;
+        std::vector<float> xs;
+        std::vector<float> ys;
+        for (const Piece& piece : pieces_)
+        {
+            const bool own = &districts_[piece.district] == &district;
+            const bool touches = std::ranges::any_of(district.areas, [&](const Area& area)
+                                                     { return piece.area.left <= area.right && area.left <= piece.area.right &&
+                                                              piece.area.bottom <= area.top && area.bottom <= piece.area.top; });
+            if (own || (touches && !county))
+            {
+                xs.insert(xs.end(), {piece.area.left, piece.area.right});
+                ys.insert(ys.end(), {piece.area.bottom, piece.area.top});
+            }
+        }
+        const float cut = county ? 120.0f : 36.0f;
+        return map::TraceBorders(std::move(xs), std::move(ys), [&](float x, float y)
+                                 { return within(x, y) && (county || At(x, y) == &district); }, cut);
     }
 
     std::string Districts::NameAt(float x, float y) const

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/map/HeightGrid.h"
+#include "core/map/Outline.h"
 
 namespace parallax::sa
 {
@@ -64,9 +65,14 @@ namespace parallax::sa
 
         // The district at a place. Over the open sea it is the whole state. Null only if the game has none at all.
         const District* At(float x, float y) const;
+        // The city or the county that this place lies in.
+        const District* CountyAt(float x, float y) const;
 
-        // Its name.
+        // The name of the district.
         std::string NameAt(float x, float y) const;
+
+        // The lines around a district, without the parts that belong to smaller ones. A county keeps all of its land.
+        std::vector<std::vector<map::GroundPoint>> BordersOf(const District& district) const;
 
     private:
         // An area, and the district that it belongs to.

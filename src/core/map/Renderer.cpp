@@ -5,6 +5,7 @@
 #include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <span>
 #include <utility>
 #include <vector>
@@ -62,9 +63,9 @@ namespace parallax::map
             device->SetTransform(D3DTS_PROJECTION, &projection);
         }
 
-        // The light lies over the map from above: placed by the world position instead of coordinates in the
-        // vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
-        void PlaceLight(IDirect3DDevice9* device, const Camera& camera)
+        // The light and the cover lie over the map from above: placed by the world position instead of coordinates in
+        // the vertices. Direct3D gives the position as the camera sees it, so the matrix undoes the view first.
+        void PlaceFromAbove(IDirect3DDevice9* device, const Camera& camera, DWORD stage)
         {
             constexpr float kScale = 1.0f / kLightSide;
             const Vector& r = camera.right;
@@ -76,9 +77,39 @@ namespace parallax::map
                 f.x * kScale, f.y * kScale, 0.0f, 0.0f,
                 camera.eye.x * kScale + 0.5f, camera.eye.y * kScale + 0.5f, 0.0f, 1.0f,
             }}};
-            device->SetTransform(D3DTS_TEXTURE0, &place);
-            device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
-            device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+            device->SetTransform(static_cast<D3DTRANSFORMSTATETYPE>(D3DTS_TEXTURE0 + stage), &place);
+            device->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
+            device->SetTextureStageState(stage, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        }
+
+        // The cover changes the color of everything below it, after the light has.
+        void SetCover(IDirect3DDevice9* device, const Camera& camera, IDirect3DTexture9* cover)
+        {
+            device->SetTexture(1, cover);
+            device->SetTextureStageState(1, D3DTSS_COLOROP, cover ? D3DTOP_BLENDTEXTUREALPHA : D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_ALPHAOP, cover ? D3DTOP_SELECTARG2 : D3DTOP_DISABLE);
+            if (!cover)
+            {
+                return;
+            }
+            PlaceFromAbove(device, camera, 1);
+            constexpr std::pair<D3DTEXTURESTAGESTATETYPE, DWORD> kStageStates[] = {
+                {D3DTSS_COLORARG1, D3DTA_TEXTURE}, {D3DTSS_COLORARG2, D3DTA_CURRENT},
+                {D3DTSS_ALPHAARG2, D3DTA_CURRENT}, {D3DTSS_RESULTARG, D3DTA_CURRENT},
+            };
+            for (const auto& [state, value] : kStageStates)
+            {
+                device->SetTextureStageState(1, state, value);
+            }
+            constexpr std::pair<D3DSAMPLERSTATETYPE, DWORD> kSamplerStates[] = {
+                {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP}, {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP},
+                {D3DSAMP_MAGFILTER, D3DTEXF_LINEAR},   {D3DSAMP_MINFILTER, D3DTEXF_LINEAR},
+                {D3DSAMP_MIPFILTER, D3DTEXF_NONE},     {D3DSAMP_SRGBTEXTURE, FALSE},
+            };
+            for (const auto& [state, value] : kSamplerStates)
+            {
+                device->SetSamplerState(1, state, value);
+            }
         }
 
         // The color of a layer comes from its corners. On flat things the light changes it.
@@ -129,7 +160,8 @@ namespace parallax::map
 
         // The sheets of bars take their holes from a picture. Far away the bars of its smaller levels melt into an
         // even haze, so they never flicker.
-        void DrawBars(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, Renderer::Stats& stats)
+        void DrawBars(IDirect3DDevice9* device, const Scene& scene, const std::vector<bool>& buried, const Camera& camera,
+                      Renderer::Stats& stats)
         {
             device->SetFVF(kBarFormat);
             device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
@@ -143,9 +175,10 @@ namespace parallax::map
             device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
             device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
             SetShift(device, camera, 0.4f);
-            for (const BarTile& tile : scene.bars)
+            for (std::size_t i = 0; i < scene.bars.size(); ++i)
             {
-                if (!InView(camera, tile.header.low, tile.header.high))
+                const BarTile& tile = scene.bars[i];
+                if (buried[i] || !InView(camera, tile.header.low, tile.header.high))
                 {
                     continue;
                 }
@@ -226,10 +259,156 @@ namespace parallax::map
             {
                 device->SetTextureStageState(0, state, value);
             }
-            device->SetTexture(1, nullptr);
-            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-            PlaceLight(device, camera);
+            PlaceFromAbove(device, camera, 0);
+        }
+
+        // The band of a line: how far each of its edges is from the middle, in pixels, and how opaque it is there.
+        struct Edge
+        {
+            float offset;
+            float opacity;
+        };
+
+        // A line faces the camera, so it is equally wide everywhere on the screen. Every point gives a row of
+        // vertices, one for each edge.
+        void MakeBand(const Line& line, const Camera& camera, float pixelsPerRadian, float scale,
+                      std::vector<Vertex>& vertices, std::vector<std::uint16_t>& indices)
+        {
+            constexpr float kGlowOpacity = 0.32f;
+            const float half = line.width * 0.5f * scale;
+            const float glow = std::max(line.glow * scale, 0.5f);
+            const float dim = line.glow > 0.0f ? kGlowOpacity : 0.0f;
+            const std::array<Edge, 6> edges{{{-half - glow, 0.0f}, {-half - 0.5f, dim}, {-half + 0.5f, 1.0f},
+                                             {half - 0.5f, 1.0f}, {half + 0.5f, dim}, {half + glow, 0.0f}}};
+            std::array<std::uint32_t, 6> colors{};
+            for (std::size_t i = 0; i < edges.size(); ++i)
+            {
+                const auto alpha = static_cast<std::uint32_t>(static_cast<float>(line.color >> 24) * edges[i].opacity);
+                colors[i] = (line.color & 0x00FFFFFF) | (alpha << 24);
+            }
+
+            // Where the points are on the screen, in pixels from its middle. Points that are closer to each other than
+            // a pixel or two add nothing.
+            struct Seen
+            {
+                const Vector* place;
+                float x, y;
+                float depth;
+            };
+            static std::vector<Seen> seen;
+            seen.clear();
+            const float nearest = camera.distance * 0.05f;
+            for (std::size_t i = 0; i < line.points.size(); ++i)
+            {
+                const Vector& p = line.points[i];
+                const Vector way{p.x - camera.eye.x, p.y - camera.eye.y, p.z - camera.eye.z};
+                const auto along = [&way](const Vector& axis) { return way.x * axis.x + way.y * axis.y + way.z * axis.z; };
+                const float depth = std::max(along(camera.forward), nearest);
+                const Seen point{&p, along(camera.right) / depth * pixelsPerRadian,
+                                 along(camera.up) / depth * pixelsPerRadian, depth};
+                const bool last = !line.closed && i + 1 == line.points.size();
+                if (seen.empty() || last || std::hypot(point.x - seen.back().x, point.y - seen.back().y) > 1.5f)
+                {
+                    seen.push_back(point);
+                }
+            }
+            const std::size_t count = seen.size();
+            const std::size_t rows = line.closed ? count + 1 : count;
+            if (count < 2 || vertices.size() + rows * edges.size() > 0xFFFF)
+            {
+                return;
+            }
+
+            const std::size_t first = vertices.size();
+            for (std::size_t row = 0; row < rows; ++row)
+            {
+                const std::size_t i = row % count;
+                const Seen& here = seen[i];
+                const Seen& before = line.closed ? seen[(i + count - 1) % count] : seen[i > 0 ? i - 1 : 0];
+                const Seen& after = line.closed ? seen[(i + 1) % count] : seen[std::min(i + 1, count - 1)];
+                // Across the line: the middle between its two directions here. At a corner the band has to reach
+                // farther to stay as wide.
+                const auto across = [](const Seen& from, const Seen& to)
+                {
+                    const float x = to.x - from.x;
+                    const float y = to.y - from.y;
+                    const float length = std::max(std::hypot(x, y), 0.001f);
+                    return std::array{-y / length, x / length};
+                };
+                const std::array<float, 2> second = across(&here == &after ? before : here, &here == &after ? here : after);
+                const std::array<float, 2> one = &before == &here ? second : across(before, here);
+                std::array<float, 2> way{one[0] + second[0], one[1] + second[1]};
+                const float length = std::max(std::hypot(way[0], way[1]), 0.001f);
+                way = {way[0] / length, way[1] / length};
+                const float stretch = 1.0f / std::max(way[0] * second[0] + way[1] * second[1], 0.4f);
+                const float meters = here.depth / pixelsPerRadian * stretch; // for one pixel
+                for (std::size_t j = 0; j < edges.size(); ++j)
+                {
+                    const float x = way[0] * edges[j].offset * meters;
+                    const float y = way[1] * edges[j].offset * meters;
+                    vertices.push_back({here.place->x + camera.right.x * x + camera.up.x * y,
+                                        here.place->y + camera.right.y * x + camera.up.y * y,
+                                        here.place->z + camera.right.z * x + camera.up.z * y, colors[j]});
+                }
+                if (row == 0)
+                {
+                    continue;
+                }
+                for (std::size_t j = 0; j + 1 < edges.size(); ++j)
+                {
+                    const auto a = static_cast<std::uint16_t>(first + (row - 1) * edges.size() + j);
+                    const auto b = static_cast<std::uint16_t>(a + 1);
+                    const auto c = static_cast<std::uint16_t>(a + edges.size());
+                    const auto d = static_cast<std::uint16_t>(c + 1);
+                    indices.insert(indices.end(), {a, b, d, a, d, c});
+                }
+            }
+        }
+
+        // Lines lie on top of roads. What is behind a building shines through it, so a line is never lost.
+        void DrawLines(IDirect3DDevice9* device, const Camera& camera, const std::vector<Line>& lines,
+                       Renderer::Stats& stats)
+        {
+            D3DVIEWPORT9 viewport{};
+            if (lines.empty() || FAILED(device->GetViewport(&viewport)))
+            {
+                return;
+            }
+            const float height = static_cast<float>(viewport.Height);
+            const float pixelsPerRadian = height * 0.5f / std::tan(kFieldOfView * 0.5f);
+            static std::vector<Vertex> vertices;
+            static std::vector<std::uint16_t> indices;
+            vertices.clear();
+            indices.clear();
+            for (const Line& line : lines)
+            {
+                MakeBand(line, camera, pixelsPerRadian, height / 1080.0f, vertices, indices);
+            }
+            if (indices.empty())
+            {
+                return;
+            }
+
+            device->SetFVF(kVertexFormat);
+            device->SetTexture(0, nullptr);
+            device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+            device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+            device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+            device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+            device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+            device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+            SetShift(device, camera, 6.0f);
+            constexpr int kBehind = 90; // how opaque it is there, of 255
+            for (const bool behind : {true, false})
+            {
+                device->SetRenderState(D3DRS_ZFUNC, behind ? D3DCMP_GREATER : D3DCMP_LESSEQUAL);
+                device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(behind ? kBehind : 255, 0, 0, 0));
+                const UINT triangles = static_cast<UINT>(indices.size() / 3);
+                device->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, static_cast<UINT>(vertices.size()), triangles,
+                                               indices.data(), D3DFMT_INDEX16, vertices.data(), sizeof(Vertex));
+                stats.triangles += triangles;
+                ++stats.drawCalls;
+            }
         }
 
         bool HasStencil(IDirect3DDevice9* device)
@@ -292,6 +471,8 @@ namespace parallax::map
         smooth_.reset();
         gpu_ = {};
         gameStates_.Reset();
+        cover_.Reset();
+        buriedTiles_.clear(); // so that the next Draw() makes the cover again
     }
 
     bool Renderer::PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
@@ -345,7 +526,79 @@ namespace parallax::map
         }
     }
 
-    void Renderer::DrawSmoothScene(IDirect3DDevice9* device, const Scene& scene, const Camera& camera)
+    // Puts the cover into a texture when it has changed, and finds the tiles that it hides.
+    void Renderer::PrepareCover(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay)
+    {
+        if (coverVersion_ == overlay.coverVersion && buriedTiles_.size() == scene.tiles.size())
+        {
+            return;
+        }
+        coverVersion_ = overlay.coverVersion;
+        buriedTiles_.assign(scene.tiles.size(), false);
+        buriedBars_.assign(scene.bars.size(), false);
+        const Cover& cover = overlay.cover;
+        const auto side = static_cast<UINT>(cover.side);
+        if (cover.side <= 0 || cover.pixels.size() < static_cast<std::size_t>(side) * side)
+        {
+            cover_.Reset();
+            return;
+        }
+        D3DSURFACE_DESC description{};
+        if (!cover_ || FAILED(cover_->GetLevelDesc(0, &description)) || description.Width != side)
+        {
+            cover_.Reset();
+            if (FAILED(device->CreateTexture(side, side, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &cover_, nullptr)))
+            {
+                log::Warning("Map: no memory for a cover of {}x{}", side, side);
+                return;
+            }
+        }
+        D3DLOCKED_RECT locked{};
+        if (FAILED(cover_->LockRect(0, &locked, nullptr, 0)))
+        {
+            cover_.Reset();
+            return;
+        }
+        for (UINT row = 0; row < side; ++row)
+        {
+            std::memcpy(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(row) * locked.Pitch,
+                        cover.pixels.data() + static_cast<std::size_t>(row) * side, side * sizeof(std::uint32_t));
+        }
+        cover_->UnlockRect(0);
+
+        // A tile is hidden if the cover is dense everywhere above it.
+        constexpr std::uint32_t kDense = 0xE0;
+        const float pixelsPerMeter = static_cast<float>(side) / kLightSide;
+        const auto pixel = [&](float meters)
+        {
+            const float at = (meters + kLightSide * 0.5f) * pixelsPerMeter;
+            return static_cast<UINT>(std::clamp(at, 0.0f, static_cast<float>(side - 1)));
+        };
+        const auto isBuried = [&](const float (&low)[3], const float (&high)[3])
+        {
+            for (UINT y = pixel(low[1]); y <= pixel(high[1]); ++y)
+            {
+                const std::uint32_t* row = cover.pixels.data() + static_cast<std::size_t>(y) * side;
+                if (!std::all_of(row + pixel(low[0]), row + pixel(high[0]) + 1,
+                                 [](std::uint32_t color) { return color >> 24 >= kDense; }))
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+        for (std::size_t i = 0; i < scene.tiles.size(); ++i)
+        {
+            buriedTiles_[i] = isBuried(scene.tiles[i].header.low, scene.tiles[i].header.high);
+        }
+        for (std::size_t i = 0; i < scene.bars.size(); ++i)
+        {
+            buriedBars_[i] = isBuried(scene.bars[i].header.low, scene.bars[i].header.high);
+        }
+    }
+
+    void Renderer::DrawSmoothScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay,
+                                   const Camera& camera)
     {
         ComPtr<IDirect3DSurface9> screen;
         ComPtr<IDirect3DSurface9> screenDepth;
@@ -354,32 +607,33 @@ namespace parallax::map
         if (FAILED(device->GetRenderTarget(0, &screen)) || FAILED(screen->GetDesc(&description)) ||
             FAILED(device->GetViewport(&viewport)) || !PrepareSmoothTarget(device, description))
         {
-            DrawScene(device, scene, camera);
+            DrawScene(device, scene, overlay, camera);
             return;
         }
         device->GetDepthStencilSurface(&screenDepth);
 
-        if (smooth_->shown != camera.combined)
+        const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion};
+        if (smooth_->shown != content)
         {
             // Setting a target also resets the viewport to the whole surface.
             device->SetRenderTarget(0, smooth_->color.Get());
             device->SetDepthStencilSurface(smooth_->depth.Get());
-            DrawScene(device, scene, camera);
+            DrawScene(device, scene, overlay, camera);
             device->SetRenderTarget(0, screen.Get());
             device->SetDepthStencilSurface(screenDepth.Get());
             device->SetViewport(&viewport);
-            smooth_->shown = camera.combined;
+            smooth_->shown = content;
         }
         if (FAILED(device->StretchRect(smooth_->color.Get(), nullptr, screen.Get(), nullptr, D3DTEXF_NONE)))
         {
             log::Warning("Map: the smooth picture couldn't be copied to the screen");
             smoothFailed_ = true;
             ReleaseVideoMemory();
-            DrawScene(device, scene, camera);
+            DrawScene(device, scene, overlay, camera);
         }
     }
 
-    void Renderer::DrawScene(IDirect3DDevice9* device, const Scene& scene, const Camera& camera)
+    void Renderer::DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
         // Remembers every state of the device and puts it back, so RenderWare's own record stays true. Making the
         // record takes long, filling it again does not, so one is enough for all frames.
@@ -391,13 +645,20 @@ namespace parallax::map
         device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | (stencil ? D3DCLEAR_STENCIL : 0),
                       scene.waterColor, 1.0f, 0);
         SetStates(device, camera);
+        SetCover(device, camera, cover_.Get());
 
         std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> visible;
-        for (const Tile& tile : scene.tiles)
+        std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> clear; // not under the cover
+        for (std::size_t i = 0; i < scene.tiles.size(); ++i)
         {
+            const Tile& tile = scene.tiles[i];
             if (InView(camera, tile.header.low, tile.header.high))
             {
                 visible[static_cast<std::size_t>(tile.header.detail)].push_back(&tile);
+                if (!buriedTiles_[i])
+                {
+                    clear[static_cast<std::size_t>(tile.header.detail)].push_back(&tile);
+                }
             }
         }
 
@@ -450,18 +711,25 @@ namespace parallax::map
         {
             if (pass.opacity > 0.0f)
             {
-                DrawLayer(device, scene, camera, pass, visible[static_cast<std::size_t>(pass.detail)], stats_);
+                // Under a dense cover only the shape of the land can still be seen.
+                const bool land = pass.layer == Layer::Ground || pass.layer == Layer::Cliffs || pass.layer == Layer::Water ||
+                                  pass.layer == Layer::Sea;
+                const auto& tiles = land ? visible : clear;
+                DrawLayer(device, scene, camera, pass, tiles[static_cast<std::size_t>(pass.detail)], stats_);
             }
         }
-        DrawBars(device, scene, camera, stats_);
+        DrawBars(device, scene, buriedBars_, camera, stats_);
+        SetCover(device, camera, nullptr);
+        DrawLines(device, camera, overlay.lines, stats_);
 
         gameStates_->Apply();
     }
 
-    void Renderer::Draw(IDirect3DDevice9* device, const Scene& scene, const Camera& camera)
+    void Renderer::Draw(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
+        PrepareCover(device, scene, overlay);
         gpu_.Start(device);
-        DrawSmoothScene(device, scene, camera);
+        DrawSmoothScene(device, scene, overlay, camera);
         gpu_.Stop();
         AdaptSmoothness();
     }

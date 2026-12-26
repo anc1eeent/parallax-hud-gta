@@ -391,7 +391,7 @@ namespace parallax::sa::map_screen
     {
         const map::Heights& heights = state.scene->heights;
         const map::Camera camera = map::MakeCamera(state.motion.Current(), state.motion.Ground(), Aspect(), heights);
-        return map::PickGround(camera, Cursor(state), heights.ground);
+        return map::PickGround(camera, Cursor(state), heights.surface);
     }
 
     void HandleControls(State& state)
