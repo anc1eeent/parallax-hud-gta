@@ -76,6 +76,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="GameFiles.h" />
+    <ClInclude Include="SceneReader.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\core\Log.cpp" />
@@ -85,6 +86,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MeshTests.cpp" />
     <ClCompile Include="PictureTests.cpp" />
+    <ClCompile Include="SceneReader.cpp" />
     <ClCompile Include="WorkTests.cpp" />
   </ItemGroup>
   <ItemGroup>

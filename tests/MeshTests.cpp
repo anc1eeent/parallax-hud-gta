@@ -4,11 +4,18 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <sstream>
 #include <vector>
 
+#include "SceneReader.h"
 #include "core/bake/PointIndex.h"
 #include "core/bake/Polygons.h"
+#include "core/bake/SceneBuilder.h"
+#include "core/bake/SceneWriter.h"
 #include "core/bake/Simplify.h"
+#include "core/bake/Workers.h"
+#include "core/map/SceneFormat.h"
 
 using namespace parallax;
 using namespace parallax::bake;
@@ -150,4 +157,67 @@ TEST_CASE("the nearest points are found")
         index.ForEachWithin(place, 300.0f, [&count](std::uint32_t, float) { ++count; });
         CHECK(count == std::ranges::count_if(distances, [](float distance) { return distance <= 300.0f; }));
     }
+}
+
+TEST_CASE("a scene file has everything that went into it")
+{
+    const Workers workers(2);
+    SceneBuilder scene;
+    std::vector<ColoredShape> ground;
+    for (const Shape& shape : MakeSurface(50, 20.0f, [](float x, float) { return x * 0.01f; }))
+    {
+        ground.push_back({shape, {0xFF112233, 0xFF112233, 0xFF112233}});
+    }
+    scene.Add(map::Detail::Full, map::Layer::Ground, ground);
+    scene.Add(map::Detail::Far, map::Layer::Sea, std::span(ground).first(1));
+    scene.Pack(workers);
+    const auto count = scene.CountTriangles();
+    CHECK(count[0][static_cast<std::size_t>(map::Layer::Ground)] == 5000);
+    CHECK(count[2][static_cast<std::size_t>(map::Layer::Sea)] == 1);
+
+    SceneExtras extras;
+    extras.source = 0x123456789ABCDEFull;
+    extras.waterColor = 0xFF0000FF;
+    extras.gridCell = 16.0f;
+    extras.ground = Grid<float>(4, 4, 1.0f);
+    extras.obstacles = Grid<float>(4, 4, 2.0f);
+    extras.light = Grid<std::uint8_t>(8, 8, 128);
+    extras.bars.patterns.emplace_back(4, 4, std::uint8_t{255});
+    extras.bars.sheets.push_back({{{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}}}, {1, 2, 3}, {}, 0});
+    extras.surfaceCell = 8.0f;
+    extras.surface = Grid<float>(2, 2, 3.0f);
+    extras.roads = {{{0, 0, 0}, {10, 0, 0}}, {{0, 1, 0, 2, map::kForth, 10.0f}}, {{0, 0, 0}, {10, 0, 0}}};
+    std::ostringstream file;
+    WriteScene(file, scene, extras);
+    const test::Scene read = test::ReadScene(file.str());
+
+    CHECK(read.header.source == extras.source);
+    CHECK(read.header.waterColor == extras.waterColor);
+    CHECK(read.header.tileCount == scene.TileCount());
+    CHECK(read.header.gridCell == 16.0f);
+    CHECK(read.ground.At(3, 3) == 1.0f);
+    CHECK(read.obstacles.At(3, 3) == 2.0f);
+    CHECK(read.light.size() == 4);
+    CHECK(read.light.back().At(0, 0) == 128);
+    CHECK(read.CountTriangles(map::Detail::Full, map::Layer::Ground) == 5000);
+    CHECK(read.CountTriangles(map::Detail::Far, map::Layer::Sea) == 1);
+    for (const test::Tile& tile : read.tiles)
+    {
+        for (const map::Vertex& vertex : tile.vertices)
+        {
+            REQUIRE(vertex.x >= tile.header.low[0]);
+            REQUIRE(vertex.x <= tile.header.high[0]);
+            REQUIRE(vertex.color == 0xFF112233);
+        }
+    }
+    REQUIRE(read.patterns.size() == 1);
+    REQUIRE(read.bars.size() == 1);
+    CHECK(read.bars[0].vertices.size() == 3);
+    CHECK(read.bars[0].vertices[1].color == 2);
+    CHECK(read.surface.At(1, 1) * map::kSurfaceStep == 3.0f);
+    CHECK(read.surfaceCell == 8.0f);
+    REQUIRE(read.roads.size() == 1);
+    CHECK(read.roads[0].length == 10.0f);
+    CHECK(read.points[1] == Vec3{10.0f, 0.0f, 0.0f});
+    CHECK_THROWS(test::ReadScene(file.str().substr(0, 5000)));
 }

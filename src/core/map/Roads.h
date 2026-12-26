@@ -10,27 +10,10 @@
 #include <vector>
 
 #include "core/map/Camera.h"
+#include "core/map/SceneFormat.h"
 
 namespace parallax::map
 {
-    // A road between two junctions, as it is in the scene file.
-    struct Road
-    {
-        std::uint32_t from; // a junction
-        std::uint32_t to;
-        std::uint32_t firstPoint; // its course, from the first junction to the second
-        std::uint32_t pointCount;
-        std::uint32_t flags; // see RoadFlag
-        float length;        // meters
-    };
-
-    enum RoadFlag : std::uint32_t
-    {
-        kForth = 1, // cars drive from the first junction to the second
-        kBack = 2,  // and the other way
-        kDrawn = 4, // the map shows it; some paths of the traffic lead through yards and parks
-    };
-
     struct Route
     {
         std::vector<Vector> points;

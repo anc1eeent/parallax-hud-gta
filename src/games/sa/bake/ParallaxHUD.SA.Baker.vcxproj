@@ -82,10 +82,13 @@
     <ClInclude Include="..\..\..\core\bake\Progress.h" />
     <ClInclude Include="..\..\..\core\bake\Raster.h" />
     <ClInclude Include="..\..\..\core\bake\Regions.h" />
+    <ClInclude Include="..\..\..\core\bake\SceneBuilder.h" />
+    <ClInclude Include="..\..\..\core\bake\SceneWriter.h" />
     <ClInclude Include="..\..\..\core\bake\Sets.h" />
     <ClInclude Include="..\..\..\core\bake\Simplify.h" />
     <ClInclude Include="..\..\..\core\bake\Tiles.h" />
     <ClInclude Include="..\..\..\core\bake\Workers.h" />
+    <ClInclude Include="..\..\..\core\bake\Write.h" />
     <ClInclude Include="..\..\..\core\files\Archive.h" />
     <ClInclude Include="..\..\..\core\files\Bytes.h" />
     <ClInclude Include="..\..\..\core\files\Level.h" />
@@ -94,6 +97,7 @@
     <ClInclude Include="..\..\..\core\files\RenderWare.h" />
     <ClInclude Include="..\..\..\core\files\TextTable.h" />
     <ClInclude Include="..\..\..\core\files\Textures.h" />
+    <ClInclude Include="..\..\..\core\map\SceneFormat.h" />
     <ClInclude Include="..\..\..\core\Vec3.h" />
   </ItemGroup>
   <ItemGroup>
@@ -109,6 +113,8 @@
     <ClCompile Include="..\..\..\core\bake\Pattern.cpp" />
     <ClCompile Include="..\..\..\core\bake\Polygons.cpp" />
     <ClCompile Include="..\..\..\core\bake\Regions.cpp" />
+    <ClCompile Include="..\..\..\core\bake\SceneBuilder.cpp" />
+    <ClCompile Include="..\..\..\core\bake\SceneWriter.cpp" />
     <ClCompile Include="..\..\..\core\bake\Simplify.cpp" />
     <ClCompile Include="..\..\..\core\bake\Workers.cpp" />
     <ClCompile Include="..\..\..\core\files\Archive.cpp" />

@@ -176,6 +176,7 @@
     <ClInclude Include="..\..\core\map\Renderer.h" />
     <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />
+    <ClInclude Include="..\..\core\map\SceneFormat.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />

@@ -15,26 +15,6 @@ namespace parallax::map
     {
         using Clock = std::chrono::steady_clock;
 
-        // The version of the file format. A file with another one has to be made again.
-        constexpr std::uint32_t kVersion = 4;
-
-        struct FileHeader
-        {
-            char magic[4];
-            std::uint32_t version;
-            std::uint32_t tileCount;
-            std::uint32_t waterColor;
-            std::uint32_t gridSide; // cells along one side of a grid
-            float gridCell;         // meters
-        };
-
-        struct PictureHeader
-        {
-            std::uint32_t format; // always 1: one byte per pixel, a shade of gray
-            std::uint32_t size;
-            std::uint32_t levels;
-        };
-
         // Reads a picture with one byte per pixel and all of its smaller levels.
         ComPtr<IDirect3DTexture9> LoadPicture(IDirect3DDevice9* device, std::ifstream& file, D3DFORMAT format)
         {
@@ -147,24 +127,9 @@ namespace parallax::map
             return tile;
         }
 
-        // The parts after the end of the older scene files. A file without them still makes a map.
-        struct GridHeader
-        {
-            std::uint32_t side; // cells
-            float cell;         // meters
-        };
-
-        struct RoadsHeader
-        {
-            std::uint32_t junctionCount;
-            std::uint32_t roadCount;
-            std::uint32_t pointCount;
-        };
-
         HeightGrid LoadSurface(std::ifstream& file)
         {
             constexpr std::uint32_t kMostCells = 4096;
-            constexpr float kStep = 1.0f / 32.0f; // meters for one unit of a stored height
             GridHeader header{};
             if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.side < 2 || header.side > kMostCells)
             {
@@ -175,7 +140,7 @@ namespace parallax::map
                       static_cast<std::streamsize>(stored.size() * sizeof(std::int16_t)));
             HeightGrid grid{static_cast<int>(header.side), header.cell, {}};
             grid.values.resize(stored.size());
-            std::ranges::transform(stored, grid.values.begin(), [](std::int16_t height) { return height * kStep; });
+            std::ranges::transform(stored, grid.values.begin(), [](std::int16_t height) { return height * kSurfaceStep; });
             return grid;
         }
 
@@ -273,14 +238,14 @@ namespace parallax::map
         std::ifstream file(path, std::ios::binary);
         FileHeader header{};
         if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) ||
-            std::memcmp(header.magic, "PMAP", 4) != 0)
+            std::memcmp(header.magic, kSceneMagic, sizeof(kSceneMagic)) != 0)
         {
             log::Error("Map: can't read {}", path.string());
             return std::nullopt;
         }
-        if (header.version != kVersion)
+        if (header.version != kSceneVersion)
         {
-            log::Error("Map: the scene file has version {}, version {} is needed", header.version, kVersion);
+            log::Error("Map: the scene file has version {}, version {} is needed", header.version, kSceneVersion);
             return std::nullopt;
         }
 
