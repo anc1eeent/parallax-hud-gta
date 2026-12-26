@@ -1,0 +1,45 @@
+// The marks that the game has on its radar and on its stock map, for the 3D map.
+//
+// The world stands still while the map is open, so they are read once, when it opens. They follow the rules
+// of the stock map: what that one hides is hidden here too.
+
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "core/render/Color.h"
+#include "games/sa/map/MapIcons.h"
+
+namespace parallax::sa::blips
+{
+    // The parts of the map's index. Where marks crowd, the earlier part is the more important one.
+    enum class Section
+    {
+        Missions,
+        Personal,
+        Activities,
+        AmmuNation,
+        Vehicles,
+        Style,
+        Food,
+        Services,
+        Count,
+    };
+
+    struct Blip
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        int sprite = 0; // eRadarSprite; 0 for a mark that is only a color
+        Section section = Section::Missions;
+        map_icons::Shape shape = map_icons::Shape::Square;
+        render::Color color;
+        std::string name; // as the game calls such a mark, in its language
+    };
+
+    // Everything that the stock map would show now, except the player and the waypoint. The most important marks
+    // come first.
+    std::vector<Blip> Read();
+}

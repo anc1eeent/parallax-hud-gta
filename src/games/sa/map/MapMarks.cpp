@@ -1,0 +1,174 @@
+#include "games/sa/map/MapMarks.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+#include "core/render/Color.h"
+#include "games/sa/map/MapIcons.h"
+
+namespace parallax::sa
+{
+    namespace
+    {
+        using blips::Blip;
+        using blips::Section;
+        using map_icons::Icon;
+        using map_icons::Shape;
+        using render::Vec2;
+
+        // Two icons need this distance from each other, in units of the canvas. An icon gives its place up a little
+        // later than it takes it, so that it doesn't flicker at the border.
+        constexpr float kRoomToAppear = 33.0f;
+        constexpr float kRoomToStay = 27.0f;
+        constexpr float kGrowSeconds = 0.18f;
+        // Marks closer than this, in meters, are at the same place.
+        constexpr float kSamePlace = 8.0f;
+        constexpr float kPitch = map_icons::kWidth + 5.0f; // of icons in a row
+
+        // Seen from far above, shops are small squares even where they have room.
+        constexpr float kShopsAppear = 4200.0f; // the camera's distance
+        constexpr float kShopsStay = 4600.0f;
+
+        // How near the cursor has to be to the middle of an icon and of a small square.
+        constexpr float kIconReach = 18.0f;
+        constexpr float kSquareReach = 10.0f;
+        constexpr float kPointedSize = 1.14f;
+
+        constexpr render::Color kSquareColor = render::Color::FromHex(0xEFF4F8);
+
+        bool HasTip(const Blip& blip)
+        {
+            return blip.shape != Shape::Diamond;
+        }
+    }
+
+    void MapMarks::Read(const map::HeightGrid& ground)
+    {
+        blips_ = blips::Read();
+        for (Blip& blip : blips_)
+        {
+            // Scripts sometimes give a height that means "on the ground".
+            constexpr float kPlausible = 60.0f;
+            const float height = ground.At(blip.x, blip.y);
+            if (std::abs(blip.z - height) > kPlausible)
+            {
+                blip.z = height;
+            }
+        }
+        FindRoom();
+        fresh_ = true;
+        placed_.clear();
+        pointed_.reset();
+    }
+
+    void MapMarks::FindRoom()
+    {
+        // The blips are sorted by importance, so only the ones before count.
+        marks_.assign(blips_.size(), {});
+        for (std::size_t i = 0; i < blips_.size(); ++i)
+        {
+            Mark& mark = marks_[i];
+            mark.apart = std::numeric_limits<float>::max();
+            for (std::size_t j = 0; j < i; ++j)
+            {
+                const float distance = std::hypot(blips_[i].x - blips_[j].x, blips_[i].y - blips_[j].y);
+                if (distance < kSamePlace)
+                {
+                    mark.aside = std::max(mark.aside, marks_[j].aside + 1);
+                }
+                else
+                {
+                    mark.apart = std::min(mark.apart, distance);
+                }
+            }
+        }
+    }
+
+    void MapMarks::Update(const Projection& projection, std::optional<Vec2> cursor, float seconds)
+    {
+        constexpr float kMargin = 50.0f; // an icon leaves the screen after its place
+        const float unitsPerMeter = projection.UnitsPerMeter();
+        const float step = fresh_ ? 1.0f : seconds / kGrowSeconds;
+        fresh_ = false;
+        placed_.clear();
+        for (std::size_t i = 0; i < blips_.size(); ++i)
+        {
+            const Blip& blip = blips_[i];
+            Mark& mark = marks_[i];
+            const bool shop = blip.section >= Section::AmmuNation;
+            mark.icon = !HasTip(blip) || (mark.apart * unitsPerMeter > (mark.icon ? kRoomToStay : kRoomToAppear) &&
+                                          (!shop || projection.Distance() < (mark.icon ? kShopsStay : kShopsAppear)));
+            mark.grown = std::clamp(mark.grown + (mark.icon ? step : -step), 0.0f, 1.0f);
+
+            std::optional<Vec2> place = projection.Place(blip.x, blip.y, blip.z, kMargin);
+            if (!place)
+            {
+                continue;
+            }
+            place->x += static_cast<float>(mark.aside) * kPitch * mark.grown;
+            placed_.push_back({i, *place, mark.grown});
+        }
+        std::ranges::sort(placed_, {}, [](const Placed& placed) { return placed.place.y; });
+
+        pointed_ = cursor ? FindPointed(*cursor) : std::nullopt;
+    }
+
+    std::optional<std::size_t> MapMarks::FindPointed(Vec2 cursor) const
+    {
+        std::optional<std::size_t> found;
+        float nearest = std::numeric_limits<float>::max();
+        for (std::size_t i = 0; i < placed_.size(); ++i)
+        {
+            const Placed& placed = placed_[i];
+            const float height = HasTip(blips_[placed.index]) ? map_icons::kSignHeight * placed.grown : 0.0f;
+            const float distance = std::hypot(cursor.x - placed.place.x, cursor.y - (placed.place.y - height));
+            if (distance < std::lerp(kSquareReach, kIconReach, placed.grown) && distance < nearest)
+            {
+                nearest = distance;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    std::optional<MapMarks::Target> MapMarks::Pointed() const
+    {
+        if (!pointed_)
+        {
+            return std::nullopt;
+        }
+        const Placed& placed = placed_[*pointed_];
+        const Blip& blip = blips_[placed.index];
+        const float height = HasTip(blip) ? map_icons::kSignHeight * kPointedSize : 0.0f;
+        return Target{&blip, {placed.place.x, placed.place.y - height}};
+    }
+
+    void MapMarks::Draw(render::Painter& painter, bool still) const
+    {
+        static std::vector<Icon> icons;
+        icons.clear();
+        for (const Placed& placed : placed_)
+        {
+            const Blip& blip = blips_[placed.index];
+            if (placed.grown < 1.0f && marks_[placed.index].aside == 0)
+            {
+                icons.push_back({placed.place, Shape::SmallSquare, kSquareColor, map_icons::kNoSign, 1.0f,
+                                 1.0f - placed.grown});
+            }
+            if (placed.grown > 0.0f)
+            {
+                icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, std::lerp(0.4f, 1.0f, placed.grown),
+                                 std::min(placed.grown * 2.0f, 1.0f)});
+            }
+        }
+        if (pointed_)
+        {
+            // Pointing at a small square shows what it is.
+            const Placed& placed = placed_[*pointed_];
+            const Blip& blip = blips_[placed.index];
+            icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, kPointedSize});
+        }
+        map_icons::Draw(painter, icons, still);
+    }
+}

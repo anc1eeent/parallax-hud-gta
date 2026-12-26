@@ -1,5 +1,6 @@
 #include "games/sa/map/MapView.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -49,6 +50,15 @@ namespace parallax::sa::map_screen
         constexpr float kPromptGap = 12.0f;
 
         constexpr float kRingRadius = 27.0f;
+
+        constexpr float kCardDistance = 71.0f; // from the middle of the ring
+        constexpr float kCardPadding = 22.0f;
+        constexpr float kCardTitleSize = 36.0f;
+        constexpr float kCardTextSize = 27.0f;
+        constexpr float kCardGap = 19.0f;
+        constexpr float kDistanceTop = 35.0f; // below the middle of the ring
+        constexpr float kDistanceSize = 28.0f;
+
         constexpr float kPlayerRadius = 17.0f;
         // The pin of the waypoint: a disk above the place, which runs down to a tip.
         constexpr float kPinRadius = 18.0f;
@@ -120,6 +130,29 @@ namespace parallax::sa::map_screen
             }
         }
 
+        void DrawCard(Painter& painter, Vec2 ring, const Card& card)
+        {
+            const TextStyle title{fonts::HeadingBold(), kCardTitleSize, kWhite, 0.02f};
+            const TextStyle text{fonts::Text(), kCardTextSize, Color::FromHex(0xDDE2DE), 0.0f};
+            const std::string caption = localization::Upper(card.title);
+            const float titleHeight = title.font ? title.font->CapHeight(title.size) : 0.0f;
+            const float textHeight = text.font ? text.font->CapHeight(text.size) : 0.0f;
+            const float width = std::max(painter.MeasureString(caption, title), painter.MeasureString(card.text, text)) +
+                                kCardPadding * 2.0f;
+            const float height = kCardPadding * 2.0f + titleHeight + (card.text.empty() ? 0.0f : kCardGap + textHeight);
+
+            // On the right of the ring, or on its left where there is no room.
+            const bool fits = ring.x + kCardDistance + width < painter.GetCanvas().Width() - kSideMargin;
+            const float left = fits ? ring.x + kCardDistance : ring.x - kCardDistance - width;
+            const float top = ring.y - height * 0.4f;
+            painter.FillRect(Rect::FromSize(left, top, width, height), kDark.WithAlpha(222));
+            painter.DrawString({left + kCardPadding, top + kCardPadding}, caption, title);
+            painter.DrawString({left + kCardPadding, top + kCardPadding + titleHeight + kCardGap}, card.text, text);
+
+            painter.DrawOutlinedString({ring.x, ring.y + kDistanceTop}, card.distance,
+                                       {fonts::HeadingBold(), kDistanceSize, kWhite, 0.02f}, kOutline, TextAlign::Center);
+        }
+
         void FillDisk(Painter& painter, Vec2 center, float radius, Color color)
         {
             painter.FillRoundedRect({center.x - radius, center.y - radius, center.x + radius, center.y + radius}, radius,
@@ -176,6 +209,11 @@ namespace parallax::sa::map_screen
         return std::abs(x) <= kPinRadius && y >= -kPinHeight - kPinRadius && y <= kPinRadius * 0.5f;
     }
 
+    bool IsOnPlayer(Vec2 cursor, Vec2 player)
+    {
+        return std::hypot(cursor.x - player.x, cursor.y - player.y) <= kPlayerRadius;
+    }
+
     void Draw(Painter& painter, const View& view)
     {
         if (view.player)
@@ -189,6 +227,10 @@ namespace parallax::sa::map_screen
         DrawBar(painter, view);
         DrawPlace(painter, view.place);
         DrawPromptColumn(painter, view.prompts);
+        if (view.card)
+        {
+            DrawCard(painter, view.cursor, *view.card);
+        }
         DrawCursor(painter, view.cursor); // over everything, so the mouse never gets lost
     }
 }

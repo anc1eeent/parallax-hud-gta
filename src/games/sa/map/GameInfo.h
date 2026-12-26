@@ -40,6 +40,10 @@ namespace parallax::sa::game_info
     // The name of the district, in the game's language. Over the sea it is the name of the state.
     std::string PlaceName(float x, float y, float z);
 
+    // "420 m" or "1.25 km" for a length in meters. Feet and miles in the American version of the game, as in its
+    // own texts.
+    std::string Distance(float meters);
+
     // "08:01"
     std::string Time();
 
