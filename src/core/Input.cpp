@@ -26,6 +26,9 @@ namespace parallax::input
             std::array<bool, kKeyCount> released{};
             std::array<Clock::time_point, kKeyCount> nextRepeat{};
             bool focused = false;
+            HHOOK wheelHook = nullptr;
+            int wheelUnits = 0; // since the last Update()
+            float wheel = 0.0f;
         };
 
         // A function-local static, constructed on first use (see Log.cpp for why).
@@ -33,6 +36,19 @@ namespace parallax::input
         {
             static State state;
             return state;
+        }
+
+        // The game's own record of the wheel can stay at its last value for many frames, for example when the player
+        // sits at another computer and works over a remote desktop. Windows sends one message for one movement, so the
+        // messages of the game's window are counted instead.
+        LRESULT CALLBACK CountWheel(int code, WPARAM removed, LPARAM message)
+        {
+            const MSG& sent = *reinterpret_cast<const MSG*>(message);
+            if (code == HC_ACTION && (removed & PM_REMOVE) != 0 && sent.message == WM_MOUSEWHEEL)
+            {
+                Keys().wheelUnits += GET_WHEEL_DELTA_WPARAM(sent.wParam);
+            }
+            return CallNextHookEx(nullptr, code, removed, message);
         }
 
         bool IsValid(int key)
@@ -61,6 +77,14 @@ namespace parallax::input
         // Alt+Tab, say) count as held, not as new presses.
         const bool regainedFocus = focused && !keys.focused;
         keys.focused = focused;
+
+        if (!keys.wheelHook)
+        {
+            // The game reads its messages in the thread that also calls this.
+            keys.wheelHook = SetWindowsHookExW(WH_GETMESSAGE, CountWheel, nullptr, GetCurrentThreadId());
+        }
+        keys.wheel = focused ? static_cast<float>(keys.wheelUnits) / WHEEL_DELTA : 0.0f;
+        keys.wheelUnits = 0;
 
         const Clock::time_point now = Clock::now();
         for (int key = 1; key < kKeyCount; ++key)
@@ -105,12 +129,18 @@ namespace parallax::input
         return IsValid(key) && Keys().released[key];
     }
 
+    float Wheel()
+    {
+        return Keys().wheel;
+    }
+
     void Consume()
     {
         State& keys = Keys();
         keys.pressed.fill(false);
         keys.repeated.fill(false);
         keys.released.fill(false);
+        keys.wheel = 0.0f;
     }
 
     bool WindowFocused()

@@ -15,8 +15,8 @@ namespace parallax::sa::map_tools
 
     void HandleInput(const map::View& view);
 
-    // Call once per frame. `units` is what the mouse sent, 120 for a notch; `notches` is what the map made of it.
-    void CountWheel(float units, float notches, float distance, float seconds);
+    // Call once per frame, with the notches that the wheel has turned since the last one.
+    void CountWheel(float notches, float distance, float seconds);
 
     // Where the time goes, in seconds.
     struct FrameTimes

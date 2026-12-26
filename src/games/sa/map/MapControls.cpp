@@ -31,14 +31,8 @@ namespace parallax::sa::map_screen
         constexpr float kZoomSpeed = 1.6f;
         constexpr float kMoveSpeed = 0.7f; // parts of the camera's distance
         constexpr float kTurnSpeed = 1.4f; // radians
-        // One notch of the mouse wheel, which Windows counts as 120. Touchpads and smooth wheels send many small parts of
-        // a notch instead.
+        // One notch of the mouse wheel.
         constexpr float kZoomPerNotch = 0.18f;
-        constexpr float kUnitsPerNotch = 120.0f;
-        // A swipe over a touchpad goes on by itself and can add up to dozens of notches. So a few of them work at once,
-        // and more only at this pace.
-        constexpr float kNotchesAtOnce = 3.0f;
-        constexpr float kNotchesPerSecond = 3.0f;
         // How far the mouse turns the map, in radians for one unit of the canvas.
         constexpr float kTurnPerUnit = 0.004f;
         // The mouse has to move so far, in units of the canvas, before a press becomes a drag.
@@ -48,20 +42,6 @@ namespace parallax::sa::map_screen
         float Direction(bool forward, bool backward)
         {
             return (forward ? 1.0f : 0.0f) - (backward ? 1.0f : 0.0f);
-        }
-
-        // How far the wheel has turned towards the player since the last frame, in notches.
-        float ReadWheel(State& state)
-        {
-            const float units = CPad::NewMouseControllerState.z;
-            const float notches = -units / kUnitsPerNotch;
-            state.wheelLeft = std::min(state.wheelLeft + state.frameSeconds * kNotchesPerSecond, kNotchesAtOnce);
-            const float turned = std::clamp(notches, -state.wheelLeft, state.wheelLeft);
-            state.wheelLeft -= std::abs(turned);
-#if defined(DEBUG)
-            map_tools::CountWheel(units, turned, state.motion.Target().distance, state.frameSeconds);
-#endif
-            return turned;
         }
 
         void PlaySound(eAudioEvents sound)
@@ -301,7 +281,10 @@ namespace parallax::sa::map_screen
             {
                 state.mousePoints = true;
             }
-            const float notches = ReadWheel(state);
+            const float notches = -input::Wheel(); // towards the player zooms out and scrolls down
+#if defined(DEBUG)
+            map_tools::CountWheel(notches, state.motion.Target().distance, state.frameSeconds);
+#endif
             state.index.Point(state.mousePoints ? std::optional(MouseOnCanvas(state)) : std::nullopt);
             if (!state.press && MouseOnIndex(state))
             {

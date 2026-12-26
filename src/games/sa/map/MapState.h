@@ -54,7 +54,6 @@ namespace parallax::sa::map_screen
         int mouseY = 0;
         bool mousePoints = false; // the ring is at the mouse, not in the middle
         std::optional<Press> press;
-        float wheelLeft = 0.0f; // how many notches of the wheel still work at once
         float scrolled = 0.0f; // the part of a row that the wheel has turned in the index
         bool onWaypoint = false; // the ring is on the waypoint
         std::optional<game_info::Place> goal; // of the way: the waypoint when it was found

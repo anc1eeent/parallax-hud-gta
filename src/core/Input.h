@@ -1,4 +1,4 @@
-// Keyboard input for the mod's own screens.
+// Keyboard input for the mod's own screens, and the mouse wheel.
 //
 // The keyboard is read once per frame by Update(), and every screen asks the same snapshot, so a key
 // press is seen identically by all of them and no screen keeps its own "was down" state.
@@ -30,7 +30,11 @@ namespace parallax::input
     // True on the frame the key was let go. For mouse clicks, which count when the button comes up.
     bool Released(int key);
 
-    // Forgets this frame's presses. A screen that opens or closes another screen calls it, so the
+    // How far the mouse wheel has turned since the last frame, in notches: above zero away from the player. Smooth
+    // wheels and touchpads turn by parts of a notch.
+    float Wheel();
+
+    // Forgets this frame's presses and the wheel. A screen that opens or closes another screen calls it, so the
     // key that did it doesn't act again on the next screen in the same frame.
     void Consume();
 
