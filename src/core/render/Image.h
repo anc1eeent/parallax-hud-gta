@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "core/render/Geometry.h"
@@ -24,6 +25,10 @@ namespace parallax::render
         // Loads a PNG file. Returns nullptr, and writes the reason to the log, if the file is missing
         // or can't be read.
         static std::unique_ptr<Image> Load(const std::filesystem::path& path);
+
+        // The pixels of a PNG file, for a picture that is changed before it is drawn. Returns nothing, and writes the
+        // reason to the log, if the file is missing or can't be read.
+        static std::optional<Pixels> LoadPixels(const std::filesystem::path& path);
 
         // A picture from pixels in memory. The name is only used in the log.
         static std::unique_ptr<Image> FromPixels(std::string name, Pixels pixels);

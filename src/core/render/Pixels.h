@@ -17,6 +17,19 @@ namespace parallax::render
         std::vector<std::uint8_t> rgba; // 4 bytes per pixel, top row first
     };
 
+    // A part of a picture, in pixels.
+    struct PixelArea
+    {
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+    };
+
+    // Copies a part of one picture into a part of another, at another size: every pixel becomes the average of
+    // those it covers. For making something smaller; what gets larger stays blocky.
+    void CopyScaled(const Pixels& source, const PixelArea& from, Pixels& target, const PixelArea& to);
+
     // Gaussian blur; `sigma` is its strength in pixels. The edges of the picture are extended outwards,
     // so they don't darken.
     void Blur(Pixels& pixels, float sigma);

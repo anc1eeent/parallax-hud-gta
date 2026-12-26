@@ -62,6 +62,53 @@ namespace parallax::render
         }
     }
 
+    void CopyScaled(const Pixels& source, const PixelArea& from, Pixels& target, const PixelArea& to)
+    {
+        const float stepX = static_cast<float>(from.width) / static_cast<float>(to.width);
+        const float stepY = static_cast<float>(from.height) / static_cast<float>(to.height);
+        for (int y = 0; y < to.height; ++y)
+        {
+            const float top = y * stepY;
+            const float bottom = std::min(top + stepY, static_cast<float>(from.height));
+            for (int x = 0; x < to.width; ++x)
+            {
+                const float left = x * stepX;
+                const float right = std::min(left + stepX, static_cast<float>(from.width));
+                // A pixel counts by how much of it is covered. Its color also counts by its opacity, so what is
+                // transparent doesn't change the color of its neighbors.
+                float covered = 0.0f;
+                float opacity = 0.0f;
+                std::array<float, 3> color{};
+                std::array<float, 3> hidden{}; // the same without the opacity, for fully transparent pixels
+                for (int sy = static_cast<int>(top); sy < static_cast<int>(std::ceil(bottom)); ++sy)
+                {
+                    const float height = std::min(bottom, sy + 1.0f) - std::max(top, static_cast<float>(sy));
+                    const std::uint8_t* pixel = source.rgba.data() +
+                                                (static_cast<std::size_t>(from.y + sy) * source.width + from.x +
+                                                 static_cast<int>(left)) * kChannels;
+                    for (int sx = static_cast<int>(left); sx < static_cast<int>(std::ceil(right)); ++sx, pixel += kChannels)
+                    {
+                        const float part = height * (std::min(right, sx + 1.0f) - std::max(left, static_cast<float>(sx)));
+                        covered += part;
+                        opacity += part * pixel[3];
+                        for (int i = 0; i < 3; ++i)
+                        {
+                            color[i] += part * pixel[3] * pixel[i];
+                            hidden[i] += part * pixel[i];
+                        }
+                    }
+                }
+                std::uint8_t* result = target.rgba.data() +
+                                       (static_cast<std::size_t>(to.y + y) * target.width + to.x + x) * kChannels;
+                for (int i = 0; i < 3; ++i)
+                {
+                    result[i] = static_cast<std::uint8_t>((opacity > 0.0f ? color[i] / opacity : hidden[i] / covered) + 0.5f);
+                }
+                result[3] = static_cast<std::uint8_t>(opacity / covered + 0.5f);
+            }
+        }
+    }
+
     void Blur(Pixels& pixels, float sigma)
     {
         if (IsEmpty(pixels) || sigma <= 0.0f)

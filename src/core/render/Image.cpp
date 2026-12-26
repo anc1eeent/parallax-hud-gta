@@ -58,35 +58,39 @@ namespace parallax::render
         impl_->DestroyRaster();
     }
 
-    std::unique_ptr<Image> Image::Load(const std::filesystem::path& path)
+    std::optional<Pixels> Image::LoadPixels(const std::filesystem::path& path)
     {
         std::ifstream file(path, std::ios::binary);
         if (!file)
         {
             log::Error("Image {}: file not found", path.string());
-            return nullptr;
+            return std::nullopt;
         }
         const std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 
-        int width = 0;
-        int height = 0;
+        Pixels result;
         int channels = 0;
-        stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height,
-                                                &channels, STBI_rgb_alpha);
+        stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &result.width,
+                                                &result.height, &channels, STBI_rgb_alpha);
         if (!pixels)
         {
             log::Error("Image {}: can't read it ({})", path.string(), stbi_failure_reason());
+            return std::nullopt;
+        }
+        result.rgba.assign(pixels, pixels + static_cast<std::size_t>(result.width) * result.height * 4);
+        stbi_image_free(pixels);
+        return result;
+    }
+
+    std::unique_ptr<Image> Image::Load(const std::filesystem::path& path)
+    {
+        std::optional<Pixels> pixels = LoadPixels(path);
+        if (!pixels)
+        {
             return nullptr;
         }
-
-        std::unique_ptr<Image> image(new Image());
-        image->impl_->name = path.filename().string();
-        image->impl_->width = width;
-        image->impl_->height = height;
-        image->impl_->rgba.assign(pixels, pixels + static_cast<std::size_t>(width) * height * 4);
-        stbi_image_free(pixels);
-
-        log::Info("Image {}: {}x{}", image->impl_->name, width, height);
+        std::unique_ptr<Image> image = FromPixels(path.filename().string(), std::move(*pixels));
+        log::Info("Image {}: {}x{}", image->impl_->name, image->impl_->width, image->impl_->height);
         return image;
     }
 
