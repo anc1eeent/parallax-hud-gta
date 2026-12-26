@@ -83,6 +83,9 @@
     <ClCompile Include="FilesTests.cpp" />
     <ClCompile Include="GameFiles.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="MeshTests.cpp" />
+    <ClCompile Include="PictureTests.cpp" />
+    <ClCompile Include="WorkTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\games\sa\bake\ParallaxHUD.SA.Baker.vcxproj">
