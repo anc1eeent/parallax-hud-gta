@@ -1,5 +1,7 @@
 #include "games/sa/map/MapTools.h"
 
+#include <algorithm>
+#include <cmath>
 #include <format>
 
 #include "core/Input.h"
@@ -28,6 +30,20 @@ namespace parallax::sa::map_tools
 
         constinit State gState;
 
+        // A movement of the wheel, until it stands still for a moment.
+        struct Wheel
+        {
+            int frames = 0; // in which it moved
+            float units = 0.0f;
+            float largest = 0.0f; // in one frame
+            float notches = 0.0f;
+            float seconds = 0.0f;
+            float still = 0.0f; // for so many seconds
+            float distance = 0.0f; // of the camera at the beginning
+        };
+
+        constinit Wheel gWheel;
+
         void StartCounting()
         {
             gState.frames = 0;
@@ -51,6 +67,37 @@ namespace parallax::sa::map_tools
             ++gState.marks;
             log::Info("Map mark {}: place {:.1f} {:.1f}, distance {:.1f}, turn {:.4f}, tilt {:.1f}", gState.marks, view.x,
                       view.y, view.distance, view.turn, view.tilt * kDegrees);
+        }
+    }
+
+    void CountWheel(float units, float notches, float distance, float seconds)
+    {
+        constexpr float kPause = 0.4f;
+        if (units != 0.0f)
+        {
+            if (gWheel.frames == 0)
+            {
+                gWheel.distance = distance;
+            }
+            ++gWheel.frames;
+            gWheel.units += units;
+            gWheel.largest = std::max(gWheel.largest, std::abs(units));
+            gWheel.notches += notches;
+            gWheel.still = 0.0f;
+        }
+        if (gWheel.frames == 0)
+        {
+            return;
+        }
+        gWheel.seconds += seconds;
+        gWheel.still += units == 0.0f ? seconds : 0.0f;
+        if (gWheel.still > kPause)
+        {
+            log::Info("Map wheel: {:.0f} units in {} frames and {:.2f} s, at most {:.0f} in a frame, {:.1f} notches used, "
+                      "from {:.0f} to {:.0f} m",
+                      gWheel.units, gWheel.frames, gWheel.seconds - gWheel.still, gWheel.largest, gWheel.notches,
+                      gWheel.distance, distance);
+            gWheel = {};
         }
     }
 
