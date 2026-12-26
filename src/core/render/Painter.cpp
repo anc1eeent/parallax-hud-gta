@@ -50,6 +50,9 @@ namespace parallax::render
         std::vector<RwImVertexIndex> gIndices;
         std::vector<Font::GlyphQuad> gGlyphs;
 
+        // RenderWare's driver for Direct3D 9 silently leaves out a drawing with more than 10000 indices or 9362
+        // vertices. A rectangle takes six indices and four vertices.
+        constexpr std::size_t kMostQuads = 1600;
 
         // Fills one Im2D vertex at a position in screen pixels; u and v are the texture coordinates.
         void SetVertex(RwIm2DVertex& vertex, float x, float y, Color color, float screenZ, float recipCameraZ,
@@ -203,6 +206,33 @@ namespace parallax::render
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, texture);
         RwIm2DRenderPrimitive(rwPRIMTYPETRIFAN, vertices.data(), static_cast<RwInt32>(vertices.size()));
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
+    }
+
+    void Painter::DrawImagePieces(const Image& image, std::span<const ImagePiece> pieces)
+    {
+        Rect whole;
+        RwRaster* texture = pieces.empty() ? nullptr : image.Texture(whole);
+        if (!texture)
+        {
+            return;
+        }
+        const float scaleU = whole.right / static_cast<float>(image.Width());
+        const float scaleV = whole.bottom / static_cast<float>(image.Height());
+        gVertices.clear();
+        for (const ImagePiece& piece : pieces)
+        {
+            if (piece.tint.a == 0)
+            {
+                continue;
+            }
+            const Vec2 topLeft = canvas_.ToScreen(Vec2{piece.target.left, piece.target.top});
+            const Vec2 bottomRight = canvas_.ToScreen(Vec2{piece.target.right, piece.target.bottom});
+            AddQuad({topLeft.x, topLeft.y, bottomRight.x, bottomRight.y},
+                    {piece.part.left * scaleU, piece.part.top * scaleV, piece.part.right * scaleU,
+                     piece.part.bottom * scaleV},
+                    piece.tint);
+        }
+        DrawQuads(texture);
     }
 
     void Painter::FillRoundedRect(const Rect& rect, float radius, Color color)
@@ -482,9 +512,42 @@ namespace parallax::render
 
     void Painter::DrawString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align)
     {
-        if (!style.font || text.empty() || style.color.a == 0)
+        if (RwRaster* atlas = LayOutString(position, text, style, align))
+        {
+            gVertices.clear();
+            AddLetters({}, style.color);
+            DrawQuads(atlas);
+        }
+    }
+
+    void Painter::DrawOutlinedString(Vec2 position, std::string_view text, const TextStyle& style,
+                                     const TextOutline& outline, TextAlign align)
+    {
+        RwRaster* atlas = LayOutString(position, text, style, align);
+        if (!atlas)
         {
             return;
+        }
+        // The outline is the same text under it in another color, moved a little in every direction.
+        constexpr float kSlanted = std::numbers::sqrt2_v<float> * 0.5f;
+        constexpr std::array<Vec2, 8> kWays{{{-1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, -1.0f}, {0.0f, 1.0f},
+                                             {-kSlanted, -kSlanted}, {kSlanted, -kSlanted}, {-kSlanted, kSlanted},
+                                             {kSlanted, kSlanted}}};
+        const float reach = canvas_.ToScreen(outline.reach);
+        gVertices.clear();
+        for (const Vec2 way : kWays)
+        {
+            AddLetters({way.x * reach, way.y * reach}, outline.color);
+        }
+        AddLetters({}, style.color);
+        DrawQuads(atlas);
+    }
+
+    RwRaster* Painter::LayOutString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align)
+    {
+        if (!style.font || text.empty() || style.color.a == 0)
+        {
+            return nullptr;
         }
 
         float left = position.x;
@@ -501,34 +564,48 @@ namespace parallax::render
         const Vec2 pen{std::round(canvas_.ToScreen(left)),
                        std::round(canvas_.ToScreen(position.y + style.font->CapHeight(style.size)))};
         RwRaster* atlas = style.font->Layout(text, pixelSize, canvas_.ToScreen(style.tracking * style.size), pen, gGlyphs);
-        if (!atlas || gGlyphs.empty())
+        return gGlyphs.empty() ? nullptr : atlas;
+    }
+
+    void Painter::AddQuad(const Rect& pixels, const Rect& uv, Color color)
+    {
+        const std::size_t first = gVertices.size();
+        gVertices.resize(first + 4);
+        RwIm2DVertex* v = &gVertices[first];
+        SetVertex(v[0], pixels.left, pixels.top, color, screenZ_, recipCameraZ_, uv.left, uv.top);
+        SetVertex(v[1], pixels.right, pixels.top, color, screenZ_, recipCameraZ_, uv.right, uv.top);
+        SetVertex(v[2], pixels.right, pixels.bottom, color, screenZ_, recipCameraZ_, uv.right, uv.bottom);
+        SetVertex(v[3], pixels.left, pixels.bottom, color, screenZ_, recipCameraZ_, uv.left, uv.bottom);
+    }
+
+    void Painter::AddLetters(Vec2 offset, Color color)
+    {
+        for (const Font::GlyphQuad& glyph : gGlyphs)
         {
-            return;
+            const Rect& p = glyph.pixels;
+            AddQuad({p.left + offset.x, p.top + offset.y, p.right + offset.x, p.bottom + offset.y}, glyph.uv, color);
         }
+    }
 
-        // Four corners and two triangles per letter, all in one draw call.
-        gVertices.resize(gGlyphs.size() * 4);
-        gIndices.clear();
-        for (std::size_t i = 0; i < gGlyphs.size(); ++i)
+    void Painter::DrawQuads(RwRaster* texture)
+    {
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, texture);
+        const std::size_t count = gVertices.size() / 4;
+        for (std::size_t first = 0; first < count; first += kMostQuads)
         {
-            const Rect& p = gGlyphs[i].pixels;
-            const Rect& uv = gGlyphs[i].uv;
-            RwIm2DVertex* v = &gVertices[i * 4];
-            SetVertex(v[0], p.left, p.top, style.color, screenZ_, recipCameraZ_, uv.left, uv.top);
-            SetVertex(v[1], p.right, p.top, style.color, screenZ_, recipCameraZ_, uv.right, uv.top);
-            SetVertex(v[2], p.right, p.bottom, style.color, screenZ_, recipCameraZ_, uv.right, uv.bottom);
-            SetVertex(v[3], p.left, p.bottom, style.color, screenZ_, recipCameraZ_, uv.left, uv.bottom);
-
-            const auto first = static_cast<RwImVertexIndex>(i * 4);
-            gIndices.insert(gIndices.end(), {first, static_cast<RwImVertexIndex>(first + 1),
-                                             static_cast<RwImVertexIndex>(first + 2), first,
-                                             static_cast<RwImVertexIndex>(first + 2),
-                                             static_cast<RwImVertexIndex>(first + 3)});
+            const std::size_t quads = std::min(count - first, kMostQuads);
+            // Two triangles for every four corners.
+            gIndices.clear();
+            for (std::size_t i = 0; i < quads; ++i)
+            {
+                for (const std::size_t corner : {0, 1, 2, 0, 2, 3})
+                {
+                    gIndices.push_back(static_cast<RwImVertexIndex>(i * 4 + corner));
+                }
+            }
+            RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, &gVertices[first * 4], static_cast<RwInt32>(quads * 4),
+                                         gIndices.data(), static_cast<RwInt32>(gIndices.size()));
         }
-
-        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, atlas);
-        RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
-                                     gIndices.data(), static_cast<RwInt32>(gIndices.size()));
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, nullptr);
     }
 }

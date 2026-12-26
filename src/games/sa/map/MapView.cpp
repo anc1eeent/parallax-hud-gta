@@ -19,6 +19,7 @@ namespace parallax::sa::map_screen
         using render::Painter;
         using render::Rect;
         using render::TextAlign;
+        using render::TextOutline;
         using render::TextStyle;
         using render::Vec2;
 
@@ -53,23 +54,8 @@ namespace parallax::sa::map_screen
         constexpr float kPinRadius = 18.0f;
         constexpr float kPinHeight = 36.0f; // from the tip to the center of the disk
 
-        // Text right on the map, which is light in some places and dark in others: white with a dark outline.
-        void DrawOutlined(Painter& painter, Vec2 position, std::string_view text, TextStyle style, TextAlign align)
-        {
-            constexpr float kReach = 2.2f;
-            constexpr float kSlanted = 0.7f;
-            constexpr std::array<Vec2, 8> kWays{{{-1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, -1.0f}, {0.0f, 1.0f},
-                                                 {-kSlanted, -kSlanted}, {kSlanted, -kSlanted}, {-kSlanted, kSlanted},
-                                                 {kSlanted, kSlanted}}};
-            const Color color = style.color;
-            style.color = kDark.WithAlpha(235);
-            for (const Vec2 way : kWays)
-            {
-                painter.DrawString({position.x + way.x * kReach, position.y + way.y * kReach}, text, style, align);
-            }
-            style.color = color;
-            painter.DrawString(position, text, style, align);
-        }
+        // Text right on the map, which is light in some places and dark in others.
+        constexpr TextOutline kOutline{kDark.WithAlpha(235), 2.2f};
 
         void DrawBar(Painter& painter, const View& view)
         {
@@ -87,8 +73,8 @@ namespace parallax::sa::map_screen
             const float half = painter.MeasureString(Tr(kTitle), title) * 0.5f;
             painter.FillRect({width * 0.5f - half, kTitleLineTop, width * 0.5f + half, kTitleLineTop + 3.0f}, kGold);
 
-            DrawOutlined(painter, {width - kPromptRight, kMoneyTop}, view.money,
-                         {fonts::HeadingBold(), kMoneySize, kWhite, 0.03f}, TextAlign::Right);
+            painter.DrawOutlinedString({width - kPromptRight, kMoneyTop}, view.money,
+                                       {fonts::HeadingBold(), kMoneySize, kWhite, 0.03f}, kOutline, TextAlign::Right);
         }
 
         void DrawPlace(Painter& painter, std::string_view place)
@@ -114,8 +100,8 @@ namespace parallax::sa::map_screen
             for (auto prompt = prompts.rbegin(); prompt != prompts.rend(); ++prompt)
             {
                 const float keyWidth = prompt->key ? widgets::DrawKey(painter, right, centerY, prompt->key, 1.0f) : 0.0f;
-                DrawOutlined(painter, {right - keyWidth - kPromptGap, centerY - capHeight * 0.5f}, Tr(prompt->label), style,
-                             TextAlign::Right);
+                painter.DrawOutlinedString({right - keyWidth - kPromptGap, centerY - capHeight * 0.5f},
+                                           Tr(prompt->label), style, kOutline, TextAlign::Right);
                 centerY -= kPromptPitch;
             }
         }

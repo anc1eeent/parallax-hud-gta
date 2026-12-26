@@ -25,6 +25,21 @@
 
 namespace parallax::render
 {
+    // A part of a picture and where it goes.
+    struct ImagePiece
+    {
+        Rect target;
+        Rect part; // in pixels of the picture
+        Color tint = colors::kWhite;
+    };
+
+    // A line around letters, so that they can be read on any background.
+    struct TextOutline
+    {
+        Color color = colors::kBlack;
+        float reach = 2.0f; // how far it goes beyond the letters
+    };
+
     class Painter
     {
     public:
@@ -78,16 +93,24 @@ namespace parallax::render
         // the whole picture, so colors::kWhite.Faded(0.5f) draws it half transparent.
         void DrawImage(const Rect& rect, const Image& image, Color tint = colors::kWhite);
 
+        // Many parts of one picture, in one draw call: later ones lie on top of earlier ones. They may lie between
+        // two pixels of the screen, so what moves does it smoothly.
+        void DrawImagePieces(const Image& image, std::span<const ImagePiece> pieces);
+
         // One line of text. `position.y` is the top of the capital letters, which is how text is
         // usually lined up with other elements; `position.x` is the left edge, the center or the right
         // edge, depending on `align`. Draws nothing if the style has no font.
         // (Not called DrawText: <windows.h> defines DrawText as a macro, which would rename it.)
         void DrawString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align = TextAlign::Left);
 
+        // The same with a line around the letters, still in one draw call.
+        void DrawOutlinedString(Vec2 position, std::string_view text, const TextStyle& style, const TextOutline& outline,
+                                TextAlign align = TextAlign::Left);
+
         // One line of text with its capital letters centered vertically in `rect`, aligned to the
         // rectangle's left edge, center or right edge. For buttons, tabs and key caps.
         void DrawStringInRect(const Rect& rect, std::string_view text, const TextStyle& style,
-                            TextAlign align = TextAlign::Center);
+                              TextAlign align = TextAlign::Center);
 
         // Width of a line of text in virtual units; 0 if the style has no font.
         float MeasureString(std::string_view text, const TextStyle& style) const;
@@ -105,6 +128,16 @@ namespace parallax::render
         // Draws lines of vertices that run side by side as bands: `lines` lines of `points` vertices each, line by
         // line in the shared vertex storage. A closed band ends where it began.
         void DrawBands(int lines, int points, bool closed);
+
+        // Lays out a line of text into the shared letter storage. Returns the atlas with its letters, or nullptr if
+        // there is nothing to draw.
+        RwRaster* LayOutString(Vec2 position, std::string_view text, const TextStyle& style, TextAlign align);
+
+        // Textured rectangles gather in the shared vertex storage until DrawQuads() draws them all at once.
+        // Everything here is in screen pixels.
+        void AddQuad(const Rect& pixels, const Rect& uv, Color color);
+        void AddLetters(Vec2 offset, Color color);
+        void DrawQuads(RwRaster* texture);
 
         const Canvas& canvas_;
         std::array<void*, kSavedStateCount> savedStates_{};
