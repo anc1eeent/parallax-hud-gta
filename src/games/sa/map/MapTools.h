@@ -15,9 +15,16 @@ namespace parallax::sa::map_tools
 
     void HandleInput(const map::View& view);
 
-    // Call once per frame, after the map has been drawn. `seconds` is the length of the whole frame,
-    // `mapSeconds` the part of it that drawing the map took.
-    void CountFrame(const map::View& view, const map::Renderer& renderer, float seconds, float mapSeconds);
+    // Where the time goes, in seconds.
+    struct FrameTimes
+    {
+        float frame = 0.0f;    // the whole frame of the game
+        float scene = 0.0f;    // drawing the land with the lines on it
+        float contents = 0.0f; // names, marks and texts
+    };
+
+    // Call once per frame, after the map has been drawn.
+    void CountFrame(const map::View& view, const map::Renderer& renderer, const FrameTimes& times);
 
     void DrawPanel(render::Painter& painter, const map::View& view, const map::Renderer& renderer);
 }

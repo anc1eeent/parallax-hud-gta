@@ -308,6 +308,7 @@ namespace parallax::sa::map_screen
         {
             return false;
         }
+        const Clock::time_point begin = Clock::now();
         const game_info::Player player = game_info::FindPlayer();
         if (game_info::MarksHidden())
         {
@@ -345,7 +346,7 @@ namespace parallax::sa::map_screen
         LiftFrameLimiter(state);
         map_tools::Reset();
         input::Consume(); // the key that opened the map must not act on it
-        log::Info("Map opened");
+        log::Info("Map opened in {:.1f} ms", SecondsBetween(begin, Clock::now()) * 1000.0f);
         return true;
     }
 
@@ -408,7 +409,7 @@ namespace parallax::sa::map_screen
         FollowWaypoint(state);
         state.overlay.Update();
         state.renderer.Draw(device, *state.scene, state.overlay.Get(), camera);
-        const float mapSeconds = SecondsBetween(now, Clock::now());
+        [[maybe_unused]] const Clock::time_point sceneDrawn = Clock::now();
 
         const render::Canvas canvas(SCREEN_WIDTH, SCREEN_HEIGHT);
         render::Painter painter(canvas);
@@ -477,10 +478,11 @@ namespace parallax::sa::map_screen
         painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, kShade.Faded(fade));
 
 #if defined(DEBUG)
-        map_tools::CountFrame(state.motion.Current(), state.renderer, state.frameSeconds, mapSeconds);
+        map_tools::CountFrame(state.motion.Current(), state.renderer,
+                              {.frame = state.frameSeconds,
+                               .scene = SecondsBetween(now, sceneDrawn),
+                               .contents = SecondsBetween(sceneDrawn, Clock::now())});
         map_tools::DrawPanel(painter, state.motion.Current(), state.renderer);
-#else
-        static_cast<void>(mapSeconds);
 #endif
     }
 }

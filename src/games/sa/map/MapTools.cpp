@@ -21,11 +21,9 @@ namespace parallax::sa::map_tools
             int marks = 0;
             // Sums since the last line in the log.
             int frames = 0;
-            float seconds = 0.0f;
-            float mapSeconds = 0.0f;
+            FrameTimes seconds;
             // The averages of the last line.
-            float frameMilliseconds = 0.0f;
-            float mapMilliseconds = 0.0f;
+            FrameTimes milliseconds;
         };
 
         constinit State gState;
@@ -33,8 +31,7 @@ namespace parallax::sa::map_tools
         void StartCounting()
         {
             gState.frames = 0;
-            gState.seconds = 0.0f;
-            gState.mapSeconds = 0.0f;
+            gState.seconds = {};
         }
     }
 
@@ -57,23 +54,25 @@ namespace parallax::sa::map_tools
         }
     }
 
-    void CountFrame(const map::View& view, const map::Renderer& renderer, float seconds, float mapSeconds)
+    void CountFrame(const map::View& view, const map::Renderer& renderer, const FrameTimes& times)
     {
         ++gState.frames;
-        gState.seconds += seconds;
-        gState.mapSeconds += mapSeconds;
-        if (gState.seconds < kLogEverySeconds)
+        gState.seconds.frame += times.frame;
+        gState.seconds.scene += times.scene;
+        gState.seconds.contents += times.contents;
+        if (gState.seconds.frame < kLogEverySeconds)
         {
             return;
         }
-        const float frames = static_cast<float>(gState.frames);
-        gState.frameMilliseconds = gState.seconds / frames * 1000.0f;
-        gState.mapMilliseconds = gState.mapSeconds / frames * 1000.0f;
+        const float toAverage = 1000.0f / static_cast<float>(gState.frames);
+        const FrameTimes average{gState.seconds.frame * toAverage, gState.seconds.scene * toAverage,
+                                 gState.seconds.contents * toAverage};
+        gState.milliseconds = average;
         const map::Renderer::Stats& stats = renderer.LastStats();
-        log::Info("Map speed: {:.0f} FPS, a frame {:.1f} ms, the map {:.2f} ms, video card {:.2f} ms, {} triangles in {} "
-                  "draws at {:.0f} m, tilt {:.0f}",
-                  1000.0f / gState.frameMilliseconds, gState.frameMilliseconds, gState.mapMilliseconds,
-                  renderer.GpuMilliseconds(), stats.triangles, stats.drawCalls, view.distance, view.tilt * kDegrees);
+        log::Info("Map speed: {:.0f} FPS, a frame {:.1f} ms, the map {:.2f} ms, names and marks {:.2f} ms, video card "
+                  "{:.2f} ms, {} triangles in {} draws at {:.0f} m, tilt {:.0f}",
+                  1000.0f / average.frame, average.frame, average.scene, average.contents, renderer.GpuMilliseconds(),
+                  stats.triangles, stats.drawCalls, view.distance, view.tilt * kDegrees);
         StartCounting();
     }
 
@@ -87,11 +86,11 @@ namespace parallax::sa::map_tools
         constexpr render::Color kPanel = render::Color::FromHex(0x16201A).WithAlpha(215);
         const render::Rect panel = painter.GetCanvas().Place(render::Anchor::Left, {32.0f, 0.0f}, {760.0f, 88.0f});
         painter.FillRoundedRect(panel, 8.0f, kPanel);
-        const float fps = gState.frameMilliseconds > 0.0f ? 1000.0f / gState.frameMilliseconds : 0.0f;
+        const FrameTimes& times = gState.milliseconds;
         painter.DrawString({panel.left + 20.0f, panel.top + 18.0f},
-                           std::format("{:.0f} FPS   map {:.2f} ms   video card {:.2f} ms   {} thousand triangles", fps,
-                                       gState.mapMilliseconds, renderer.GpuMilliseconds(),
-                                       renderer.LastStats().triangles / 1000),
+                           std::format("{:.0f} FPS   map {:.2f} + {:.2f} ms   video card {:.2f} ms   {} thousand triangles",
+                                       times.frame > 0.0f ? 1000.0f / times.frame : 0.0f, times.scene, times.contents,
+                                       renderer.GpuMilliseconds(), renderer.LastStats().triangles / 1000),
                            {fonts::Text(), 22.0f, kWhite, 0.0f});
         painter.DrawString({panel.left + 20.0f, panel.top + 52.0f},
                            std::format("place {:.0f}, {:.0f}   distance {:.0f} m   tilt {:.0f}   marks {}", view.x, view.y,
