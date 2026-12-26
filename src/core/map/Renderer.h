@@ -2,8 +2,8 @@
 //
 // Direct3D 9 without shaders: colors in the corners of the triangles, and one picture of light over everything
 // flat. The map is drawn into its own surface with several samples per pixel, so its edges are smooth whatever
-// the game's anti-aliasing is set to, and a map that stands still keeps its last picture. Every state of the
-// device is put back afterwards.
+// the game's anti-aliasing is set to. The result is kept, and a map that stands still only shows it again. Every
+// state of the device is put back afterwards.
 
 #pragma once
 
@@ -39,7 +39,7 @@ namespace parallax::map
             return stats_;
         }
 
-        // How long the video card works on the map.
+        // How long the video card works on the map when it is drawn again.
         float GpuMilliseconds() const
         {
             return gpu_.milliseconds;
@@ -74,27 +74,28 @@ namespace parallax::map
             bool operator==(const Content&) const = default;
         };
 
-        struct SmoothTarget
+        // The last picture of the map. While nothing changes, one drawing serves many frames.
+        struct Picture
         {
-            ComPtr<IDirect3DSurface9> color;
+            ComPtr<IDirect3DSurface9> color; // with all samples
             ComPtr<IDirect3DSurface9> depth;
+            ComPtr<IDirect3DTexture9> result; // with one color per pixel
             UINT width = 0;
             UINT height = 0;
             int samples = 0;
-            // What the surface shows. While nothing changes, one drawing serves many frames.
-            std::optional<Content> shown;
+            std::optional<Content> content;
         };
 
-        bool PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen);
+        bool PreparePicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen);
+        bool DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
         void AdaptSmoothness();
         void PrepareCover(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay);
-        void DrawSmoothScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
         void DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
 
         Stats stats_;
         GpuClock gpu_;
-        std::optional<SmoothTarget> smooth_;
-        bool smoothFailed_ = false;
+        std::optional<Picture> picture_;
+        bool pictureFailed_ = false; // the map is drawn right onto the screen then
         ComPtr<IDirect3DTexture9> cover_;
         std::uint32_t coverVersion_ = 0; // of the texture
         // For every tile: the cover hides it, so its details don't have to be drawn.
@@ -102,6 +103,8 @@ namespace parallax::map
         std::vector<bool> buriedBars_;
         int mostSamples_ = 8; // to try; a slow video card gets fewer
         Clock::time_point nextCheck_; // of the video card's speed
+        Clock::time_point lastDraw_;
+        float frameMilliseconds_ = 0.0f; // from one drawing to the next while the map moves, on average
         ComPtr<IDirect3DStateBlock9> gameStates_; // every state of the device as the game left it
     };
 }

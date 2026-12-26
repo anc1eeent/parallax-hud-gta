@@ -16,8 +16,10 @@ namespace parallax::map
 {
     namespace
     {
-        // Half of the samples must do when the video card needs more time than this.
+        // Half of the samples must do when the video card needs more time than this for the map, and the map takes most
+        // of the frame. A card that has little to do slows itself down, so a long time alone means nothing.
         constexpr float kSlowGpuMilliseconds = 5.0f;
+        constexpr float kSlowGpuShare = 0.8f;
         constexpr auto kCheckInterval = std::chrono::seconds(2);
 
         D3DMATRIX ToDirect3D(const Matrix& matrix)
@@ -431,6 +433,60 @@ namespace parallax::map
             }
         }
 
+        // Fills the screen with a picture of the same size, pixel by pixel.
+        void ShowPicture(IDirect3DDevice9* device, IDirect3DTexture9* picture, float width, float height)
+        {
+            struct Corner
+            {
+                float x, y, z, w;
+                float u, v;
+            };
+            // Direct3D 9 counts pixels from their middle, and points of a picture from their corner.
+            const float right = width - 0.5f;
+            const float bottom = height - 0.5f;
+            const Corner corners[] = {{-0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f}, {right, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f},
+                                      {-0.5f, bottom, 0.0f, 1.0f, 0.0f, 1.0f}, {right, bottom, 0.0f, 1.0f, 1.0f, 1.0f}};
+            constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
+                {D3DRS_ZENABLE, D3DZB_FALSE},      {D3DRS_ZWRITEENABLE, FALSE},
+                {D3DRS_ALPHABLENDENABLE, FALSE},   {D3DRS_ALPHATESTENABLE, FALSE},
+                {D3DRS_CULLMODE, D3DCULL_NONE},    {D3DRS_FILLMODE, D3DFILL_SOLID},
+                {D3DRS_FOGENABLE, FALSE},          {D3DRS_STENCILENABLE, FALSE},
+                {D3DRS_SCISSORTESTENABLE, FALSE},  {D3DRS_CLIPPLANEENABLE, 0},
+                {D3DRS_COLORWRITEENABLE, 0x0F},    {D3DRS_SRGBWRITEENABLE, FALSE},
+                {D3DRS_WRAP0, 0},                  {D3DRS_MULTISAMPLEMASK, 0xFFFFFFFF},
+            };
+            for (const auto& [state, value] : kStates)
+            {
+                device->SetRenderState(state, value);
+            }
+            constexpr std::pair<D3DTEXTURESTAGESTATETYPE, DWORD> kStageStates[] = {
+                {D3DTSS_COLOROP, D3DTOP_SELECTARG1}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+                {D3DTSS_ALPHAOP, D3DTOP_SELECTARG1}, {D3DTSS_ALPHAARG1, D3DTA_TEXTURE},
+                {D3DTSS_TEXCOORDINDEX, 0},           {D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE},
+                {D3DTSS_RESULTARG, D3DTA_CURRENT},
+            };
+            for (const auto& [state, value] : kStageStates)
+            {
+                device->SetTextureStageState(0, state, value);
+            }
+            constexpr std::pair<D3DSAMPLERSTATETYPE, DWORD> kSamplerStates[] = {
+                {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP}, {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP},
+                {D3DSAMP_MAGFILTER, D3DTEXF_POINT},    {D3DSAMP_MINFILTER, D3DTEXF_POINT},
+                {D3DSAMP_MIPFILTER, D3DTEXF_NONE},     {D3DSAMP_SRGBTEXTURE, FALSE},
+            };
+            for (const auto& [state, value] : kSamplerStates)
+            {
+                device->SetSamplerState(0, state, value);
+            }
+            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+            device->SetVertexShader(nullptr);
+            device->SetPixelShader(nullptr);
+            device->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+            device->SetTexture(0, picture);
+            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, corners, sizeof(Corner));
+        }
+
         bool HasStencil(IDirect3DDevice9* device)
         {
             ComPtr<IDirect3DSurface9> depth;
@@ -488,61 +544,72 @@ namespace parallax::map
 
     void Renderer::ReleaseVideoMemory()
     {
-        smooth_.reset();
+        picture_.reset();
         gpu_ = {};
         gameStates_.Reset();
         cover_.Reset();
         buriedTiles_.clear(); // so that the next Draw() makes the cover again
     }
 
-    bool Renderer::PrepareSmoothTarget(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
+    bool Renderer::PreparePicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
     {
-        if (smooth_ && smooth_->width == screen.Width && smooth_->height == screen.Height)
+        if (picture_ && picture_->width == screen.Width && picture_->height == screen.Height)
         {
             return true;
         }
-        // With the game's own anti-aliasing on, the screen is smooth already.
-        if (smoothFailed_ || screen.MultiSampleType != D3DMULTISAMPLE_NONE)
+        picture_.reset();
+        if (pictureFailed_)
         {
             return false;
         }
-        for (int samples = mostSamples_; samples >= 2; samples /= 2)
+        for (int samples = mostSamples_; samples >= 1; samples /= 2)
         {
-            SmoothTarget target;
-            target.width = screen.Width;
-            target.height = screen.Height;
-            target.samples = samples;
-            const auto type = static_cast<D3DMULTISAMPLE_TYPE>(samples);
+            Picture picture;
+            picture.width = screen.Width;
+            picture.height = screen.Height;
+            picture.samples = samples;
+            const auto type = samples > 1 ? static_cast<D3DMULTISAMPLE_TYPE>(samples) : D3DMULTISAMPLE_NONE;
             if (SUCCEEDED(device->CreateRenderTarget(screen.Width, screen.Height, screen.Format, type, 0, FALSE,
-                                                     &target.color, nullptr)) &&
-                SUCCEEDED(device->CreateDepthStencilSurface(screen.Width, screen.Height, D3DFMT_D24S8, type, 0,
-                                                            TRUE, &target.depth, nullptr)))
+                                                     &picture.color, nullptr)) &&
+                SUCCEEDED(device->CreateDepthStencilSurface(screen.Width, screen.Height, D3DFMT_D24S8, type, 0, TRUE,
+                                                            &picture.depth, nullptr)) &&
+                SUCCEEDED(device->CreateTexture(screen.Width, screen.Height, 1, D3DUSAGE_RENDERTARGET, screen.Format,
+                                                D3DPOOL_DEFAULT, &picture.result, nullptr)))
             {
-                log::Info("Map: smooth edges with {} samples", samples);
-                smooth_ = std::move(target);
+                log::Info("Map: {} samples for a pixel", samples);
+                picture_ = std::move(picture);
                 return true;
             }
         }
-        log::Warning("Map: no smooth edges on this video card");
-        smoothFailed_ = true;
+        log::Warning("Map: no surface for the picture on this video card");
+        pictureFailed_ = true;
         return false;
     }
 
-    // A slow video card gets fewer samples instead of fewer frames.
+    // A slow video card gets fewer samples instead of fewer frames. Call before the map is drawn again.
     void Renderer::AdaptSmoothness()
     {
         const Clock::time_point now = Clock::now();
+        const float passed = std::chrono::duration<float, std::milli>(now - lastDraw_).count();
+        lastDraw_ = now;
+        constexpr float kPause = 250.0f; // it stood still
+        if (passed < kPause)
+        {
+            frameMilliseconds_ = frameMilliseconds_ > 0.0f ? std::lerp(frameMilliseconds_, passed, 0.1f) : passed;
+        }
         if (now < nextCheck_)
         {
             return;
         }
         nextCheck_ = now + kCheckInterval;
-        if (smooth_ && smooth_->samples > 2 && gpu_.milliseconds > kSlowGpuMilliseconds)
+        if (picture_ && picture_->samples > 2 && gpu_.milliseconds > kSlowGpuMilliseconds &&
+            gpu_.milliseconds > frameMilliseconds_ * kSlowGpuShare)
         {
             log::Info("Map: {:.1f} ms on the video card with {} samples, trying fewer",
-                      gpu_.milliseconds, smooth_->samples);
-            mostSamples_ = smooth_->samples / 2;
-            ReleaseVideoMemory();
+                      gpu_.milliseconds, picture_->samples);
+            mostSamples_ = picture_->samples / 2;
+            picture_.reset();
+            gpu_ = {};
         }
     }
 
@@ -617,50 +684,55 @@ namespace parallax::map
         }
     }
 
-    void Renderer::DrawSmoothScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay,
-                                   const Camera& camera)
+    // Draws the map into the picture if something has changed, and shows the picture. Returns false if that doesn't
+    // work on this video card.
+    bool Renderer::DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
+        const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion};
+        if (picture_ && picture_->content != content)
+        {
+            AdaptSmoothness();
+        }
         ComPtr<IDirect3DSurface9> screen;
-        ComPtr<IDirect3DSurface9> screenDepth;
         D3DSURFACE_DESC description{};
         D3DVIEWPORT9 viewport{};
         if (FAILED(device->GetRenderTarget(0, &screen)) || FAILED(screen->GetDesc(&description)) ||
-            FAILED(device->GetViewport(&viewport)) || !PrepareSmoothTarget(device, description))
+            FAILED(device->GetViewport(&viewport)) || !PreparePicture(device, description))
         {
-            DrawScene(device, scene, overlay, camera);
-            return;
+            return false;
         }
-        device->GetDepthStencilSurface(&screenDepth);
 
-        const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion};
-        if (smooth_->shown != content)
+        if (picture_->content != content)
         {
+            ComPtr<IDirect3DSurface9> screenDepth;
+            device->GetDepthStencilSurface(&screenDepth);
             // Setting a target also resets the viewport to the whole surface.
-            device->SetRenderTarget(0, smooth_->color.Get());
-            device->SetDepthStencilSurface(smooth_->depth.Get());
+            device->SetRenderTarget(0, picture_->color.Get());
+            device->SetDepthStencilSurface(picture_->depth.Get());
             DrawScene(device, scene, overlay, camera);
             device->SetRenderTarget(0, screen.Get());
             device->SetDepthStencilSurface(screenDepth.Get());
             device->SetViewport(&viewport);
-            smooth_->shown = content;
+
+            ComPtr<IDirect3DSurface9> result;
+            if (FAILED(picture_->result->GetSurfaceLevel(0, &result)) ||
+                FAILED(device->StretchRect(picture_->color.Get(), nullptr, result.Get(), nullptr, D3DTEXF_NONE)))
+            {
+                log::Warning("Map: the picture couldn't be copied");
+                pictureFailed_ = true;
+                picture_.reset();
+                return false;
+            }
+            picture_->content = content;
         }
-        if (FAILED(device->StretchRect(smooth_->color.Get(), nullptr, screen.Get(), nullptr, D3DTEXF_NONE)))
-        {
-            log::Warning("Map: the smooth picture couldn't be copied to the screen");
-            smoothFailed_ = true;
-            ReleaseVideoMemory();
-            DrawScene(device, scene, overlay, camera);
-        }
+        ShowPicture(device, picture_->result.Get(), static_cast<float>(description.Width),
+                    static_cast<float>(description.Height));
+        return true;
     }
 
     void Renderer::DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
-        // Remembers every state of the device and puts it back, so RenderWare's own record stays true. Making the
-        // record takes long, filling it again does not, so one is enough for all frames.
-        if (FAILED(gameStates_ ? gameStates_->Capture() : device->CreateStateBlock(D3DSBT_ALL, &gameStates_)))
-        {
-            return;
-        }
+        gpu_.Start(device);
         const bool stencil = HasStencil(device);
         device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | (stencil ? D3DCLEAR_STENCIL : 0),
                       scene.waterColor, 1.0f, 0);
@@ -745,16 +817,22 @@ namespace parallax::map
         DrawBars(device, scene, buriedBars_, camera, stats_);
         SetCover(device, camera, nullptr);
         DrawLines(device, camera, overlay.lines, stats_);
-
-        gameStates_->Apply();
+        gpu_.Stop();
     }
 
     void Renderer::Draw(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
+        // Remembers every state of the device and puts it back, so RenderWare's own record stays true. Making the
+        // record takes long, filling it again does not, so one is enough for all frames.
+        if (FAILED(gameStates_ ? gameStates_->Capture() : device->CreateStateBlock(D3DSBT_ALL, &gameStates_)))
+        {
+            return;
+        }
         PrepareCover(device, scene, overlay);
-        gpu_.Start(device);
-        DrawSmoothScene(device, scene, overlay, camera);
-        gpu_.Stop();
-        AdaptSmoothness();
+        if (!DrawPicture(device, scene, overlay, camera))
+        {
+            DrawScene(device, scene, overlay, camera);
+        }
+        gameStates_->Apply();
     }
 }
