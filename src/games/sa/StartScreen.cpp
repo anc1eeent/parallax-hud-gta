@@ -23,6 +23,7 @@
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/StartupLoad.h"
 #include "games/sa/Widgets.h"
+#include "games/sa/map/MapBaking.h"
 
 namespace parallax::sa::start_screen
 {
@@ -47,7 +48,6 @@ namespace parallax::sa::start_screen
         constexpr short kFadeToBlack = 0; // CCamera::Fade direction
         constexpr short kFadeToPicture = 1;
 
-        constexpr Color kWhite = render::colors::kWhite;
         constexpr Color kShade = render::colors::kBlack;
 
         enum class Screen
@@ -203,6 +203,11 @@ namespace parallax::sa::start_screen
             DrawShade(painter, opacity);
             DrawLogo(painter, opacity);
             widgets::DrawPrompts(painter, CurrentPrompts(), rowOpacity);
+            if (const std::optional<float> share = map_baking::Progress())
+            {
+                constexpr float kWidth = 380.0f;
+                widgets::DrawProgress(painter, {kMargin, canvas.Height() - kMargin}, kWidth, map_baking::kLabel, *share, opacity);
+            }
         }
 
         // --- Actions ----------------------------------------------------------------------------

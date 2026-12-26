@@ -14,7 +14,6 @@
 #include <cmath>
 #include <filesystem>
 #include <optional>
-#include <system_error>
 #include <vector>
 
 #include "core/Input.h"
@@ -30,6 +29,7 @@
 #include "games/sa/ModSettings.h"
 #include "games/sa/Widgets.h"
 #include "games/sa/map/GameInfo.h"
+#include "games/sa/map/MapBaking.h"
 #include "games/sa/map/MapControls.h"
 #include "games/sa/map/MapIcons.h"
 #include "games/sa/map/MapMarks.h"
@@ -69,20 +69,6 @@ namespace parallax::sa::map_screen
 
         // --- Loading --------------------------------------------------------------------------------
 
-        // Debug builds take the scene that the research scripts have made. Release builds look next to the mod.
-        std::filesystem::path SceneFile()
-        {
-#if defined(PARALLAX_DEV_ASSETS)
-            const std::filesystem::path research =
-                std::filesystem::path(PARALLAX_DEV_ASSETS).parent_path() / "bin" / "research" / "map-scene.bin";
-            if (std::filesystem::exists(research))
-            {
-                return research;
-            }
-#endif
-            return AssetDirectory() / "map-scene.bin";
-        }
-
         // The speed of the map means nothing without the video card and the resolution.
         void LogVideoCard(IDirect3DDevice9* device)
         {
@@ -110,14 +96,13 @@ namespace parallax::sa::map_screen
             {
                 return false;
             }
-            const std::filesystem::path file = SceneFile();
-            std::error_code error;
-            if (!std::filesystem::exists(file, error))
+            const std::optional<std::filesystem::path> file = map_baking::SceneFile();
+            if (!file)
             {
-                log::Info("Map: there is no scene file, so the stock map opens");
+                log::Info("Map: the 3D map isn't ready, so the stock map opens");
                 return false;
             }
-            state.scene = map::LoadScene(device, file);
+            state.scene = map::LoadScene(device, *file);
             state.failed = !state.scene;
             if (state.scene)
             {

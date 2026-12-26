@@ -1,6 +1,7 @@
 #include "games/sa/Widgets.h"
 
 #include <algorithm>
+#include <format>
 #include <string>
 #include <utility>
 
@@ -108,6 +109,20 @@ namespace parallax::sa::widgets
         painter.DrawString(topLeft, "GRAND THEFT AUTO", {top, kTopSize * scale, kWhite.Faded(opacity), 0.12f});
         painter.DrawString({topLeft.x, topLeft.y + kBottomOffset * scale}, "SAN ANDREAS",
                            {bottom, kBottomSize * scale, kWhite.Faded(opacity), 0.02f});
+    }
+
+    void DrawProgress(Painter& painter, render::Vec2 bottomLeft, float width, const localization::Text& label, float share,
+                      float opacity)
+    {
+        constexpr float kBarHeight = 4.0f;
+        constexpr float kLineHeight = 36.0f;
+        const TextStyle style{fonts::Text(), 24.0f, kWhite.WithAlpha(230).Faded(opacity), 0.0f};
+        const Rect bar{bottomLeft.x, bottomLeft.y - kBarHeight, bottomLeft.x + width, bottomLeft.y};
+        const Rect line{bar.left, bar.top - kLineHeight, bar.right, bar.top};
+        painter.DrawStringInRect(line, localization::Tr(label), style, TextAlign::Left);
+        painter.DrawStringInRect(line, std::format("{}%", static_cast<int>(share * 100.0f)), style, TextAlign::Right);
+        painter.FillRect(bar, kWhite.WithAlpha(70).Faded(opacity));
+        painter.FillRect({bar.left, bar.top, bar.left + width * share, bar.bottom}, kWhite.Faded(opacity));
     }
 
     float DrawParagraph(Painter& painter, render::Vec2 topLeft, float width, std::string_view text,

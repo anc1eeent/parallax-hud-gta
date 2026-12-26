@@ -138,6 +138,7 @@
     <ClCompile Include="map\Districts.cpp" />
     <ClCompile Include="map\Fog.cpp" />
     <ClCompile Include="map\GameInfo.cpp" />
+    <ClCompile Include="map\MapBaking.cpp" />
     <ClCompile Include="map\MapControls.cpp" />
     <ClCompile Include="map\MapIcons.cpp" />
     <ClCompile Include="map\MapIndex.cpp" />
@@ -204,6 +205,7 @@
     <ClInclude Include="map\Fog.h" />
     <ClInclude Include="map\GameInfo.h" />
     <ClInclude Include="map\GameZones.h" />
+    <ClInclude Include="map\MapBaking.h" />
     <ClInclude Include="map\MapControls.h" />
     <ClInclude Include="map\MapIcons.h" />
     <ClInclude Include="map\MapIndex.h" />
@@ -233,6 +235,11 @@
     <ClInclude Include="StartupLoad.h" />
     <ClInclude Include="VideoSettings.h" />
     <ClInclude Include="Widgets.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="bake\ParallaxHUD.SA.Baker.vcxproj">
+      <Project>{9f45426f-9f8d-4d93-92aa-de34516f8314}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

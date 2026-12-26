@@ -52,6 +52,11 @@ namespace parallax::sa::widgets
     // Placeholder: set in the mod's font until the real artwork is there.
     void DrawLogo(render::Painter& painter, render::Vec2 topLeft, float height, float opacity);
 
+    // What the mod does in the background, with a thin bar below: `share` goes from 0 to 1. `bottomLeft` is the corner of
+    // the bar.
+    void DrawProgress(render::Painter& painter, render::Vec2 bottomLeft, float width, const localization::Text& label,
+                      float share, float opacity);
+
     // Text broken into lines no wider than `width`, at word boundaries. `topLeft.y` is the top of the
     // capital letters of the first line. Returns where the next line would start.
     float DrawParagraph(render::Painter& painter, render::Vec2 topLeft, float width, std::string_view text,

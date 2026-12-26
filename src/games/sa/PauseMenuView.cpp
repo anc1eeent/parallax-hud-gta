@@ -3,12 +3,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 
 #include "core/Version.h"
 #include "core/render/Color.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/PauseBackdrop.h"
+#include "games/sa/map/MapBaking.h"
 
 namespace parallax::sa::pause_menu
 {
@@ -125,13 +127,18 @@ namespace parallax::sa::pause_menu
             }
         }
 
-        // The mod's version, where GTA 6 shows its build number: worth having on screenshots of problems.
         if (hasHeading)
         {
+            // The mod's version, where GTA 6 shows its build number: worth having on screenshots of problems.
             const float lineY = bottom - kFooterLine;
             widgets::DrawLine(painter, x + kRowLeft, x + kRowRight, lineY, open);
             painter.DrawString({x + kRowLeft, lineY + 24.0f}, std::format("ParallaxHUD {}", kVersion),
                                {fonts::Text(), kFooterTextSize, kWhite.WithAlpha(210).Faded(open), 0.0f});
+        }
+        else if (const std::optional<float> share = map_baking::Progress())
+        {
+            widgets::DrawProgress(painter, {x + kRowLeft, bottom - kPromptMargin}, kRowRight - kRowLeft, map_baking::kLabel,
+                                  *share, open);
         }
 
         widgets::DrawPrompts(painter, view.prompts, open, kPromptMargin);
