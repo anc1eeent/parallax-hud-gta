@@ -3,6 +3,7 @@
 // Every option reads and writes the same variable the stock menu does, applies the change the same
 // way, and is saved to the game's settings file (gta_sa.set) with the game's own SaveSettings. The
 // file stays the game's own: the stock menu shows the same values, and removing the mod keeps them.
+// The few options that only the mod has are kept in its own file: see ModSettings.h.
 // See docs/research/settings.md.
 
 #pragma once

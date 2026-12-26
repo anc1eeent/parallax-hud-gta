@@ -16,6 +16,7 @@
 #include "core/Log.h"
 #include "games/sa/Brightness.h"
 #include "games/sa/KeyBindings.h"
+#include "games/sa/ModSettings.h"
 #include "games/sa/VideoSettings.h"
 
 namespace parallax::sa::game_settings
@@ -362,6 +363,21 @@ namespace parallax::sa::game_settings
                 .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsShowLegends); },
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsShowLegends = value != 0; },
                 .restore = [] { FrontEndMenuManager.m_bPrefsShowLegends = false; },
+            },
+            Option{
+                .label = {"Map Fog", "Brouillard de la carte", "Nebel auf der Karte", "Nebbia sulla mappa",
+                          "Niebla en el mapa"},
+                .description = {
+                    "Fog hides the places where you have never been. Turn it off to see the whole map.",
+                    "Le brouillard cache les lieux où vous n'êtes jamais allé. Désactivez-le pour voir toute la carte.",
+                    "Nebel verbirgt die Orte, an denen du noch nie warst. Schalte ihn aus, um die ganze Karte zu sehen.",
+                    "La nebbia nasconde i luoghi dove non sei mai stato. Disattivala per vedere tutta la mappa.",
+                    "La niebla oculta los lugares en los que nunca has estado. Desactívala para ver todo el mapa.",
+                },
+                .kind = Kind::Toggle,
+                .get = [] { return static_cast<int>(mod_settings::MapFog()); },
+                .set = [](int value) { mod_settings::SetMapFog(value != 0); },
+                .restore = [] { mod_settings::SetMapFog(true); },
             },
         };
 

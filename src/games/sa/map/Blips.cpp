@@ -18,6 +18,7 @@
 #include <utility>
 
 #include "games/sa/Localization.h"
+#include "games/sa/ModSettings.h"
 
 namespace parallax::sa::blips
 {
@@ -215,11 +216,13 @@ namespace parallax::sa::blips
                    !(trace.m_nBlipType == BLIP_CONTACTPOINT && CTheScripts::IsPlayerOnAMission());
         }
 
-        // Shops and the like appear when the player has been near, or has seen most of the state.
+        // Shops and the like appear when the player has been near, or has seen most of the state. Without the fog
+        // nothing on the map is a secret.
         bool IsDiscovered(const tRadarTrace& trace, const CVector& place)
         {
             constexpr int kMostOfTheState = 80; // of 100 squares
-            return !trace.m_bShortRange || CTheZones::TotalNumberExploredTerritories > kMostOfTheState ||
+            return !trace.m_bShortRange || !mod_settings::MapFog() ||
+                   CTheZones::TotalNumberExploredTerritories > kMostOfTheState ||
                    CTheZones::GetCurrentZoneLockedOrUnlocked(place.x, place.y);
         }
     }

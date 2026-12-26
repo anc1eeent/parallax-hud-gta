@@ -27,6 +27,7 @@
 #include "core/render/Color.h"
 #include "core/render/Painter.h"
 #include "games/sa/Localization.h"
+#include "games/sa/ModSettings.h"
 #include "games/sa/Widgets.h"
 #include "games/sa/map/GameInfo.h"
 #include "games/sa/map/MapControls.h"
@@ -327,7 +328,14 @@ namespace parallax::sa::map_screen
         state.way = {};
         const map::HeightGrid& ground = state.scene->heights.surface;
         state.districts.Read(ground);
-        state.fog.Read(game_info::MarksHidden() ? std::nullopt : std::optional(map::GroundPoint{player.x, player.y}));
+        if (mod_settings::MapFog())
+        {
+            state.fog.Read(game_info::MarksHidden() ? std::nullopt : std::optional(map::GroundPoint{player.x, player.y}));
+        }
+        else
+        {
+            state.fog.Clear();
+        }
         state.overlay.Read(state.districts, ground, state.fog);
         state.names.Read(state.districts.All(), ground, state.fog);
         state.marks.Read(ground);

@@ -142,6 +142,8 @@ Unlike in GTA 6, the keys are changed right in the preview: Enter goes from the 
 
 Because the mod changes the same fields and calls `SaveSettings`, the file format stays the game's own, and removing the mod leaves the settings as they were set.
 
+The game has no option for the fog on the map, so **Map Fog** is the mod's own. It is kept in `ParallaxHUD/settings.json`; without this file the fog is on.
+
 ## Approach
 
 **Chosen:** the settings screen keeps its own list of options. Each option knows its field, range, labels, apply function and default from the tables above. On a change the mod writes the field, calls the apply function and `SaveSettings`, exactly as the stock menu does.
