@@ -102,6 +102,9 @@
     <ClInclude Include="FaceIndex.h" />
     <ClInclude Include="Ground.h" />
     <ClInclude Include="Parts.h" />
+    <ClInclude Include="RoadGraph.h" />
+    <ClInclude Include="RoadLines.h" />
+    <ClInclude Include="RoadShapes.h" />
     <ClInclude Include="SurfaceFinder.h" />
     <ClInclude Include="SurfaceNames.h" />
     <ClInclude Include="Visibility.h" />
@@ -133,6 +136,9 @@
     <ClCompile Include="..\..\..\core\files\Textures.cpp" />
     <ClCompile Include="Ground.cpp" />
     <ClCompile Include="Parts.cpp" />
+    <ClCompile Include="RoadGraph.cpp" />
+    <ClCompile Include="RoadLines.cpp" />
+    <ClCompile Include="RoadShapes.cpp" />
     <ClCompile Include="SurfaceNames.cpp" />
     <ClCompile Include="Visibility.cpp" />
     <ClCompile Include="WaterMap.cpp" />
