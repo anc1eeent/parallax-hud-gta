@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{9F45426F-9F8D-4D93-92AA-DE34516F8314}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>ParallaxHUD</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <!-- Only the other projects need the library, so it doesn't belong to the results in bin. -->
+    <OutDir>$(IntDir)</OutDir>
+    <ExternalIncludePath>$(IncludePath);$(ParallaxRoot)third_party;$(ExternalIncludePath)</ExternalIncludePath>
+  </PropertyGroup>
+  <!-- Making the map takes billions of steps, so this code is optimized in Debug builds too. It changes seldom, and as a
+       project of its own it is not compiled again with every change of the mod. -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <ExternalWarningLevel>Level3</ExternalWarningLevel>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalOptions>/sdl- /utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ParallaxRoot)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <SupportJustMyCode>false</SupportJustMyCode>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <DebugInformationFormat>None</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\..\core\files\Archive.h" />
+    <ClInclude Include="..\..\..\core\files\Bytes.h" />
+    <ClInclude Include="..\..\..\core\files\Level.h" />
+    <ClInclude Include="..\..\..\core\files\Model.h" />
+    <ClInclude Include="..\..\..\core\files\Paths.h" />
+    <ClInclude Include="..\..\..\core\files\RenderWare.h" />
+    <ClInclude Include="..\..\..\core\files\TextTable.h" />
+    <ClInclude Include="..\..\..\core\files\Textures.h" />
+    <ClInclude Include="..\..\..\core\Vec3.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\..\..\third_party\clipper2\clipper.engine.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\clipper2\clipper.offset.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\clipper2\clipper.rectclip.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\clipper2\clipper.triangulation.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\meshoptimizer\allocator.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\meshoptimizer\simplifier.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\meshoptimizer\vcacheoptimizer.cpp" />
+    <ClCompile Include="..\..\..\..\third_party\meshoptimizer\vfetchoptimizer.cpp" />
+    <ClCompile Include="..\..\..\core\files\Archive.cpp" />
+    <ClCompile Include="..\..\..\core\files\Level.cpp" />
+    <ClCompile Include="..\..\..\core\files\Model.cpp" />
+    <ClCompile Include="..\..\..\core\files\Paths.cpp" />
+    <ClCompile Include="..\..\..\core\files\TextTable.cpp" />
+    <ClCompile Include="..\..\..\core\files\Textures.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

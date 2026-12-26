@@ -8,5 +8,13 @@
     <Project Path="src/games/sa/ParallaxHUD.SA.vcxproj" Id="9b7e5c01-0734-d5f6-9028-cfcdfcdccbfa">
       <Platform Solution="*|x86" Project="Win32" />
     </Project>
+    <Project Path="src/games/sa/bake/ParallaxHUD.SA.Baker.vcxproj" Id="9f45426f-9f8d-4d93-92aa-de34516f8314">
+      <Platform Solution="*|x86" Project="Win32" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ParallaxHUD.Tests.vcxproj" Id="2501e057-7e8f-4b0e-b10d-b81287bde4f9">
+      <Platform Solution="*|x86" Project="Win32" />
+    </Project>
   </Folder>
 </Solution>
