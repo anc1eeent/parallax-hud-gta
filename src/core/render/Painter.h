@@ -1,4 +1,4 @@
-// Draws on the virtual canvas: rectangles, gradients, rounded rectangles, outlines, pictures and text.
+// Draws on the virtual canvas: rectangles, gradients, rounded rectangles, polygons, arcs, pictures and text.
 //
 // Built on RenderWare's immediate-mode 2D API (Im2D), which San Andreas, Vice City and III all share,
 // so the same code serves every game. All coordinates and sizes are in virtual canvas units.
@@ -14,6 +14,7 @@
 #pragma once
 
 #include <array>
+#include <span>
 #include <string_view>
 
 #include "core/render/Canvas.h"
@@ -61,6 +62,14 @@ namespace parallax::render
         // The edges are hard (not anti-aliased), which is fine for straight, slightly slanted lines.
         void FillQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Color color);
 
+        // Any shape whose corners can all be seen from the average of them, such as a triangle or an arrow head,
+        // with smooth edges. The corners go around it in order, in either direction.
+        void FillPolygon(std::span<const Vec2> corners, Color color);
+
+        // A part of a ring, with smooth edges. Angles are in radians, clockwise from the right. `radius` is the
+        // distance from the center to the middle of the line.
+        void StrokeArc(Vec2 center, float radius, float thickness, float fromAngle, float toAngle, Color color);
+
         // Makes everything already drawn inside `rect` darker or brighter: multiplies its colors by
         // `factor`, from 0 (black) to 2 (twice as bright). Black stays black.
         void ScaleColors(const Rect& rect, float factor);
@@ -88,6 +97,14 @@ namespace parallax::render
         static constexpr int kSavedStateCount = 13;
 
         void FillScreenRect(const Rect& pixels, Color topLeft, Color topRight, Color bottomRight, Color bottomLeft);
+
+        // Draws a filled shape from the shared vertex storage: its center, `points` corners just inside the edge,
+        // and the same corners just outside it.
+        void DrawFan(int points);
+
+        // Draws lines of vertices that run side by side as bands: `lines` lines of `points` vertices each, line by
+        // line in the shared vertex storage. A closed band ends where it began.
+        void DrawBands(int lines, int points, bool closed);
 
         const Canvas& canvas_;
         std::array<void*, kSavedStateCount> savedStates_{};

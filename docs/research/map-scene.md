@@ -4,7 +4,7 @@
 
 **Answer:** yes, go on. A prototype draws the whole state in the game, from a flat view of the map down to single streets, at 87 to 159 FPS. The scene is made from the game's visible models, its road network and its water. Making it takes minutes and several gigabytes of memory, so that happens once, in a separate program, and the result is kept in a file.
 
-The prototype is `src/games/sa/MapPrototype.cpp`: Debug builds only, opened with F11. The scripts that make the scene are not in the repository yet, and neither is the scene, because it is derived from the game's files.
+The prototype has since become the map itself: the scene, the camera and the renderer are in `src/core/map`, the screen that the pause menu opens is in `src/games/sa/map`. The scripts that make the scene are not in the repository yet, and neither is the scene, because it is derived from the game's files. Without it, the pause menu opens the stock map.
 
 Addresses are for GTA SA 1.0 US.
 
@@ -91,7 +91,7 @@ Two runs of the scripts gave files that differ slightly (less than 1 KB in size)
 
 - Direct3D 9 without shaders: colors in the corners of the triangles, and the light picture over everything flat.
 - The map has its own surface with up to 8 samples per pixel, so its edges are smooth whatever the game's anti-aliasing is set to.
-- While the map is open, the game is paused and its hidden world isn't drawn. The prototype hooks `CGame::Process` (`0x53BEE0`), `CRenderer::ConstructRenderList` (`0x5556E0`), `CRenderer::PreRender` (`0x553910`), `RenderScene` (`0x53DF40`), `RenderEffects` (`0x53E170`) and `psCameraShowRaster` (`0x745240`).
+- While the map is open, the game is paused and its hidden world isn't drawn. The pause menu does both by itself, so the map screen needs no hooks of its own. The prototype was opened over the running game and hooked `CGame::Process` (`0x53BEE0`), `CRenderer::ConstructRenderList` (`0x5556E0`), `CRenderer::PreRender` (`0x553910`), `RenderScene` (`0x53DF40`), `RenderEffects` (`0x53E170`) and `psCameraShowRaster` (`0x745240`).
 - A map that stands still keeps its last picture.
 
 Measured in the game: Debug build, full screen, 1920x1200, GeForce RTX 3050 6 GB Laptop, over the start screen.

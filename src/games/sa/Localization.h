@@ -46,6 +46,9 @@ namespace parallax::sa::localization
     // The text in the current language; English where a translation is missing.
     std::string_view Tr(const Text& text);
 
+    // Text of the game itself, such as the name of a district, in UTF-8.
+    std::string FromGame(std::string_view text);
+
     // Capital letters, including accented ones (é -> É). Text is UTF-8.
     std::string Upper(std::string_view text);
 }

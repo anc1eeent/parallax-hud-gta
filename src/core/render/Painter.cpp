@@ -263,23 +263,7 @@ namespace parallax::render
             }
         }
 
-        // Triangles: a fan from the center to the inner outline, then two per step for the fringe band.
-        gIndices.clear();
-        for (int i = 0; i < pointCount; ++i)
-        {
-            const int next = (i + 1) % pointCount;
-            const auto innerI = static_cast<RwImVertexIndex>(1 + i);
-            const auto innerNext = static_cast<RwImVertexIndex>(1 + next);
-            const auto outerI = static_cast<RwImVertexIndex>(1 + pointCount + i);
-            const auto outerNext = static_cast<RwImVertexIndex>(1 + pointCount + next);
-
-            gIndices.insert(gIndices.end(), {0, innerI, innerNext});
-            gIndices.insert(gIndices.end(), {innerI, innerNext, outerNext});
-            gIndices.insert(gIndices.end(), {innerI, outerNext, outerI});
-        }
-
-        RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
-                                     gIndices.data(), static_cast<RwInt32>(gIndices.size()));
+        DrawFan(pointCount);
     }
 
     void Painter::StrokeRoundedRect(const Rect& rect, float radius, float thickness, Color color)
@@ -320,16 +304,133 @@ namespace parallax::render
             }
         }
 
-        gIndices.clear();
-        for (int i = 0; i + 1 < kLines; ++i)
+        DrawBands(kLines, pointCount, true);
+    }
+
+    void Painter::StrokeArc(Vec2 center, float radius, float thickness, float fromAngle, float toAngle, Color color)
+    {
+        const Vec2 middle = canvas_.ToScreen(center);
+        const float r = canvas_.ToScreen(radius);
+        const float t = std::max(1.0f, canvas_.ToScreen(thickness));
+        if (color.a == 0 || r <= t || toAngle <= fromAngle)
         {
-            for (int point = 0; point < pointCount; ++point)
+            return;
+        }
+        const int segments = std::clamp(static_cast<int>(std::ceil(r * (toAngle - fromAngle) * 0.25f)) + 2, 3, 64);
+        // One more point at each end, a soft edge away.
+        const int pointCount = segments + 3;
+        const float endFringe = kFringeWidth / r;
+
+        // The same four lines as in StrokeRoundedRect.
+        constexpr int kLines = 4;
+        const float half = t * 0.5f;
+        const std::array<float, kLines> radii{r + half + kFringeWidth * 0.5f, r + half - kFringeWidth * 0.5f,
+                                              r - half + kFringeWidth * 0.5f, r - half - kFringeWidth * 0.5f};
+        const Color clear = color.WithAlpha(0);
+        gVertices.resize(static_cast<std::size_t>(kLines) * pointCount);
+        for (int point = 0; point < pointCount; ++point)
+        {
+            const bool end = point == 0 || point == pointCount - 1;
+            const float angle = point == 0 ? fromAngle - endFringe
+                                : end      ? toAngle + endFringe
+                                           : std::lerp(fromAngle, toAngle, static_cast<float>(point - 1) / segments);
+            for (int i = 0; i < kLines; ++i)
             {
-                const int next = (point + 1) % pointCount;
-                const auto outer = static_cast<RwImVertexIndex>(i * pointCount + point);
-                const auto outerNext = static_cast<RwImVertexIndex>(i * pointCount + next);
-                const auto inner = static_cast<RwImVertexIndex>((i + 1) * pointCount + point);
-                const auto innerNext = static_cast<RwImVertexIndex>((i + 1) * pointCount + next);
+                SetVertex(gVertices[i * pointCount + point], middle.x + std::cos(angle) * radii[i],
+                          middle.y + std::sin(angle) * radii[i], !end && (i == 1 || i == 2) ? color : clear, screenZ_,
+                          recipCameraZ_);
+            }
+        }
+        DrawBands(kLines, pointCount, false);
+    }
+
+    void Painter::FillPolygon(std::span<const Vec2> corners, Color color)
+    {
+        const int count = static_cast<int>(corners.size());
+        if (color.a == 0 || count < 3)
+        {
+            return;
+        }
+        static std::vector<Vec2> pixels;
+        pixels.clear();
+        Vec2 middle;
+        for (const Vec2 corner : corners)
+        {
+            const Vec2 pixel = canvas_.ToScreen(corner);
+            pixels.push_back(pixel);
+            middle.x += pixel.x / static_cast<float>(count);
+            middle.y += pixel.y / static_cast<float>(count);
+        }
+        // Twice the area. Its sign tells which way around the corners go, and so which side is outside.
+        float area = 0.0f;
+        for (int i = 0; i < count; ++i)
+        {
+            const Vec2 a = pixels[i];
+            const Vec2 b = pixels[(i + 1) % count];
+            area += a.x * b.y - b.x * a.y;
+        }
+        const float side = area < 0.0f ? -1.0f : 1.0f;
+        const auto outward = [&](int from)
+        {
+            const Vec2 a = pixels[from];
+            const Vec2 b = pixels[(from + 1) % count];
+            const float length = std::max(std::hypot(b.x - a.x, b.y - a.y), 0.001f);
+            return Vec2{(b.y - a.y) / length * side, (a.x - b.x) / length * side};
+        };
+
+        // As in FillRoundedRect: the center, then every corner half a fringe inside the edge and half a fringe
+        // outside it. A corner moves along the middle between its two edges, farther the sharper it is.
+        constexpr float kSharpest = 0.3f;
+        gVertices.resize(1 + 2 * static_cast<std::size_t>(count));
+        SetVertex(gVertices[0], middle.x, middle.y, color, screenZ_, recipCameraZ_);
+        for (int i = 0; i < count; ++i)
+        {
+            const Vec2 before = outward((i + count - 1) % count);
+            const Vec2 after = outward(i);
+            Vec2 way{before.x + after.x, before.y + after.y};
+            const float length = std::max(std::hypot(way.x, way.y), 0.001f);
+            way = {way.x / length, way.y / length};
+            const float reach = kFringeWidth * 0.5f / std::max(way.x * after.x + way.y * after.y, kSharpest);
+            SetVertex(gVertices[1 + i], pixels[i].x - way.x * reach, pixels[i].y - way.y * reach, color, screenZ_,
+                      recipCameraZ_);
+            SetVertex(gVertices[1 + count + i], pixels[i].x + way.x * reach, pixels[i].y + way.y * reach,
+                      color.WithAlpha(0), screenZ_, recipCameraZ_);
+        }
+        DrawFan(count);
+    }
+
+    void Painter::DrawFan(int points)
+    {
+        gIndices.clear();
+        for (int i = 0; i < points; ++i)
+        {
+            const int next = (i + 1) % points;
+            const auto innerI = static_cast<RwImVertexIndex>(1 + i);
+            const auto innerNext = static_cast<RwImVertexIndex>(1 + next);
+            const auto outerI = static_cast<RwImVertexIndex>(1 + points + i);
+            const auto outerNext = static_cast<RwImVertexIndex>(1 + points + next);
+
+            gIndices.insert(gIndices.end(), {0, innerI, innerNext});
+            gIndices.insert(gIndices.end(), {innerI, innerNext, outerNext});
+            gIndices.insert(gIndices.end(), {innerI, outerNext, outerI});
+        }
+        RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, gVertices.data(), static_cast<RwInt32>(gVertices.size()),
+                                     gIndices.data(), static_cast<RwInt32>(gIndices.size()));
+    }
+
+    void Painter::DrawBands(int lines, int points, bool closed)
+    {
+        gIndices.clear();
+        const int steps = closed ? points : points - 1;
+        for (int i = 0; i + 1 < lines; ++i)
+        {
+            for (int point = 0; point < steps; ++point)
+            {
+                const int next = (point + 1) % points;
+                const auto outer = static_cast<RwImVertexIndex>(i * points + point);
+                const auto outerNext = static_cast<RwImVertexIndex>(i * points + next);
+                const auto inner = static_cast<RwImVertexIndex>((i + 1) * points + point);
+                const auto innerNext = static_cast<RwImVertexIndex>((i + 1) * points + next);
                 gIndices.insert(gIndices.end(), {outer, outerNext, innerNext, outer, innerNext, inner});
             }
         }

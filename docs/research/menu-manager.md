@@ -32,7 +32,7 @@ Measured on a 1280×720 screenshot and converted to our 1920×1080 canvas:
 
 | GTA 6 | San Andreas | Why |
 |---|---|---|
-| Map | Map | the stock page for now; our own map is v0.4 |
+| Map | Map | our own 3D map since v0.2; the stock page when there is no scene to show |
 | Game | Game: Load Game, New Game | San Andreas saves only at save points, so there is no Save Game; saves are deleted on the Load Game screen |
 | — | Quit Game | a PC game needs it; on the main page, where it is easy to find |
 | Store | — | nothing to sell |
@@ -89,7 +89,7 @@ The start menu and the pause menu are the same code and share pages. `m_bGameNot
 
 **Chosen:** hook `CheckForMenuClosing`, `UserInput` and `DrawBackground`.
 
-- Pages 41 and 42 are our main page, page 1 is our Game page. Input and drawing for them are the mod's; for all other pages the original functions run.
+- Pages 41 and 42 are our main page, page 1 is our Game page. The settings and the map cover our main page, so the game's own state doesn't change while they are open. Input and drawing for them are the mod's; for all other pages the original functions run.
 - Leaving a stock page sets page 42 or 1, and our menu is back, with the item it was opened from selected (`m_nCurrentMenuEntry`).
 - The mod's keyboard state is read at the start of the frame, before the game reads its own. One key press is then seen in the same frame by both, and never acts twice when a page changes hands.
 

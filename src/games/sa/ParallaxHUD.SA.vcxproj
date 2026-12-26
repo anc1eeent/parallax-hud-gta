@@ -108,6 +108,9 @@
   <ItemGroup>
     <ClCompile Include="..\..\core\Input.cpp" />
     <ClCompile Include="..\..\core\Log.cpp" />
+    <ClCompile Include="..\..\core\map\Camera.cpp" />
+    <ClCompile Include="..\..\core\map\Renderer.cpp" />
+    <ClCompile Include="..\..\core\map\Scene.cpp" />
     <ClCompile Include="..\..\core\Module.cpp" />
     <ClCompile Include="..\..\core\render\Canvas.cpp" />
     <ClCompile Include="..\..\core\render\Font.cpp" />
@@ -127,10 +130,11 @@
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Icons.cpp" />
     <ClCompile Include="LoadScreen.cpp" />
-    <ClCompile Include="MapPrototype.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)'=='Release'">true</ExcludedFromBuild>
-    </ClCompile>
     <ClCompile Include="Main.cpp" />
+    <ClCompile Include="map\GameInfo.cpp" />
+    <ClCompile Include="map\MapScreen.cpp" />
+    <ClCompile Include="map\MapTools.cpp" />
+    <ClCompile Include="map\MapView.cpp" />
     <ClCompile Include="Panorama.cpp" />
     <ClCompile Include="PauseBackdrop.cpp" />
     <ClCompile Include="PauseMenu.cpp" />
@@ -151,6 +155,10 @@
   <ItemGroup>
     <ClInclude Include="..\..\core\Input.h" />
     <ClInclude Include="..\..\core\Log.h" />
+    <ClInclude Include="..\..\core\map\Camera.h" />
+    <ClInclude Include="..\..\core\map\HeightGrid.h" />
+    <ClInclude Include="..\..\core\map\Renderer.h" />
+    <ClInclude Include="..\..\core\map\Scene.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />
@@ -172,7 +180,10 @@
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Icons.h" />
     <ClInclude Include="LoadScreen.h" />
-    <ClInclude Include="MapPrototype.h" />
+    <ClInclude Include="map\GameInfo.h" />
+    <ClInclude Include="map\MapScreen.h" />
+    <ClInclude Include="map\MapTools.h" />
+    <ClInclude Include="map\MapView.h" />
     <ClInclude Include="Panorama.h" />
     <ClInclude Include="PauseBackdrop.h" />
     <ClInclude Include="PauseMenu.h" />

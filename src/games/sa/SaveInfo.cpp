@@ -1,7 +1,6 @@
 #include "games/sa/SaveInfo.h"
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -9,6 +8,7 @@
 #include <string_view>
 
 #include "core/Log.h"
+#include "games/sa/Localization.h"
 
 namespace parallax::sa::save
 {
@@ -46,28 +46,6 @@ namespace parallax::sa::save
             T value{};
             std::memcpy(&value, data.data() + offset, sizeof(T));
             return value;
-        }
-
-        // The game's fonts number accented letters in their own way, from 0x80. The same letters in UTF-8.
-        constexpr std::array kGameLetters{
-            "À", "Á", "Â", "Ä", "Æ", "Ç", "È", "É", "Ê", "Ë", "Ì", "Í", "Î", "Ï", "Ò", "Ó",
-            "Ô", "Ö", "Ù", "Ú", "Û", "Ü", "ß", "à", "á", "â", "ä", "æ", "ç", "è", "é", "ê",
-            "ë", "ì", "í", "î", "ï", "ò", "ó", "ô", "ö", "ù", "ú", "û", "ü", "Ñ", "ñ", "¿",
-        };
-        constexpr unsigned char kFirstGameLetter = 0x80;
-
-        std::string ToUtf8(char letter)
-        {
-            const auto code = static_cast<unsigned char>(letter);
-            if (code >= ' ' && code < 0x7F)
-            {
-                return std::string(1, letter);
-            }
-            if (code >= kFirstGameLetter && code < kFirstGameLetter + kGameLetters.size())
-            {
-                return kGameLetters[code - kFirstGameLetter];
-            }
-            return "?";
         }
 
         std::optional<Date> ReadDate(std::string_view data)
@@ -125,10 +103,8 @@ namespace parallax::sa::save
 
         const std::string_view data = all.substr(kBlockTag.size(), kSimpleVariablesSize);
         Info info;
-        for (std::size_t i = 0; i < kSaveNameLength && data[kSaveName + i] != '\0'; ++i)
-        {
-            info.name += ToUtf8(data[kSaveName + i]);
-        }
+        const std::string_view name = data.substr(kSaveName, kSaveNameLength);
+        info.name = localization::FromGame(name.substr(0, name.find('\0')));
         info.date = ReadDate(data);
         if (const auto level = FirstValue<std::int32_t>(all, kZonesBlock); level && *level >= 0 && *level < kLevelCount)
         {
