@@ -109,6 +109,7 @@
     <ClInclude Include="RoadGraph.h" />
     <ClInclude Include="RoadLines.h" />
     <ClInclude Include="RoadShapes.h" />
+    <ClInclude Include="Sea.h" />
     <ClInclude Include="Shading.h" />
     <ClInclude Include="SurfaceFinder.h" />
     <ClInclude Include="SurfaceNames.h" />
@@ -149,6 +150,7 @@
     <ClCompile Include="RoadGraph.cpp" />
     <ClCompile Include="RoadLines.cpp" />
     <ClCompile Include="RoadShapes.cpp" />
+    <ClCompile Include="Sea.cpp" />
     <ClCompile Include="Shading.cpp" />
     <ClCompile Include="SurfaceNames.cpp" />
     <ClCompile Include="Visibility.cpp" />
