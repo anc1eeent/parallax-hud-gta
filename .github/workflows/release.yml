@@ -118,6 +118,8 @@ jobs:
           cp LICENSE "$licenses/ParallaxHUD.txt"
           cp third_party/nlohmann/LICENSE.MIT "$licenses/nlohmann-json.txt"
           cp third_party/stb/LICENSE "$licenses/stb.txt"
+          cp third_party/meshoptimizer/LICENSE.md "$licenses/meshoptimizer.txt"
+          cp third_party/clipper2/LICENSE "$licenses/Clipper2.txt"
           cp $sdk/LICENSE "$licenses/plugin-sdk.txt"
           cp $sdk/hooking/LICENSE.md "$licenses/plugin-sdk-hooking.txt"
           cp $sdk/safetyhook/LICENSE.txt "$licenses/safetyhook.txt"

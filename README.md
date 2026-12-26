@@ -109,6 +109,9 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 | [Saira ExtraCondensed](https://github.com/Omnibus-Type/Saira) font | The Saira Project Authors | [SIL OFL 1.1](assets/fonts/SairaExtraCondensed/OFL.txt) |
 | [stb_truetype, stb_rect_pack, stb_image](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | Niels Lohmann | [MIT](third_party/nlohmann/LICENSE.MIT) |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | Arseny Kapoulkine | [MIT](third_party/meshoptimizer/LICENSE.md) |
+| [Clipper2](https://github.com/AngusJohnson/Clipper2) | Angus Johnson | [Boost](third_party/clipper2/LICENSE) |
+| [doctest](https://github.com/doctest/doctest), only for the tests | Viktor Kirilov | [MIT](third_party/doctest/LICENSE.txt) |
 
 ## Contributing
 
