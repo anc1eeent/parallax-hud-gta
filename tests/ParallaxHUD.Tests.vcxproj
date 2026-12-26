@@ -81,6 +81,7 @@
   <ItemGroup>
     <ClCompile Include="..\src\core\Log.cpp" />
     <ClCompile Include="..\src\core\Module.cpp" />
+    <ClCompile Include="BakerTests.cpp" />
     <ClCompile Include="FilesTests.cpp" />
     <ClCompile Include="GameFiles.cpp" />
     <ClCompile Include="main.cpp" />
