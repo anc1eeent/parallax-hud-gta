@@ -31,7 +31,8 @@ namespace parallax::map
 
     struct Heights
     {
-        HeightGrid ground;
+        HeightGrid ground;    // without small steps, for the camera
         HeightGrid obstacles; // the tallest things, with slopes around them: see MakeCamera
+        HeightGrid surface;   // the ground as it is, for what lies on it
     };
 }

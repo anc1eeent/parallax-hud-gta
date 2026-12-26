@@ -147,6 +147,89 @@ namespace parallax::map
             return tile;
         }
 
+        // The parts after the end of the older scene files. A file without them still makes a map.
+        struct GridHeader
+        {
+            std::uint32_t side; // cells
+            float cell;         // meters
+        };
+
+        struct RoadsHeader
+        {
+            std::uint32_t junctionCount;
+            std::uint32_t roadCount;
+            std::uint32_t pointCount;
+        };
+
+        HeightGrid LoadSurface(std::ifstream& file)
+        {
+            constexpr std::uint32_t kMostCells = 4096;
+            constexpr float kStep = 1.0f / 32.0f; // meters for one unit of a stored height
+            GridHeader header{};
+            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.side < 2 || header.side > kMostCells)
+            {
+                return {};
+            }
+            std::vector<std::int16_t> stored(static_cast<std::size_t>(header.side) * header.side);
+            file.read(reinterpret_cast<char*>(stored.data()),
+                      static_cast<std::streamsize>(stored.size() * sizeof(std::int16_t)));
+            HeightGrid grid{static_cast<int>(header.side), header.cell, {}};
+            grid.values.resize(stored.size());
+            std::ranges::transform(stored, grid.values.begin(), [](std::int16_t height) { return height * kStep; });
+            return grid;
+        }
+
+        Roads LoadRoads(std::ifstream& file)
+        {
+            constexpr std::uint32_t kMost = 1u << 20;
+            RoadsHeader header{};
+            if (!file.read(reinterpret_cast<char*>(&header), sizeof(header)) || header.junctionCount > kMost ||
+                header.roadCount > kMost || header.pointCount > kMost)
+            {
+                return {};
+            }
+            const auto read = [&file]<typename T>(std::vector<T>& values, std::uint32_t count)
+            {
+                values.resize(count);
+                file.read(reinterpret_cast<char*>(values.data()), static_cast<std::streamsize>(count * sizeof(T)));
+            };
+            std::vector<Vector> junctions;
+            std::vector<Road> roads;
+            std::vector<Vector> points;
+            read(junctions, header.junctionCount);
+            read(roads, header.roadCount);
+            read(points, header.pointCount);
+            return file ? Roads(std::move(junctions), std::move(roads), std::move(points)) : Roads();
+        }
+
+        void LoadMore(std::ifstream& file, Scene& scene)
+        {
+            char name[4];
+            while (file.read(name, sizeof(name)))
+            {
+                if (std::memcmp(name, "SURF", sizeof(name)) == 0)
+                {
+                    scene.heights.surface = LoadSurface(file);
+                }
+                else if (std::memcmp(name, "ROAD", sizeof(name)) == 0)
+                {
+                    scene.roads = LoadRoads(file);
+                }
+                else
+                {
+                    break; // from a newer version of the mod
+                }
+            }
+            if (scene.heights.surface.values.empty())
+            {
+                scene.heights.surface = scene.heights.ground;
+            }
+            if (scene.roads.Empty())
+            {
+                log::Warning("Map: the scene file has no roads for the route, so it goes straight");
+            }
+        }
+
         bool LoadBars(IDirect3DDevice9* device, std::ifstream& file, Scene& scene)
         {
             std::uint32_t patterns = 0;
@@ -233,6 +316,9 @@ namespace parallax::map
             return std::nullopt;
         }
 
+        LoadMore(file, scene);
+
+        file.clear(); // it has been read until its end
         const double megabytes = static_cast<double>(file.tellg()) / (1024.0 * 1024.0);
         log::Info("Map: {} tiles, {:.1f} MB, loaded in {} ms", header.tileCount, megabytes,
                   std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());

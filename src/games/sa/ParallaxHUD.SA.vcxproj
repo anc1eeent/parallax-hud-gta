@@ -110,6 +110,7 @@
     <ClCompile Include="..\..\core\Log.cpp" />
     <ClCompile Include="..\..\core\map\Camera.cpp" />
     <ClCompile Include="..\..\core\map\Renderer.cpp" />
+    <ClCompile Include="..\..\core\map\Roads.cpp" />
     <ClCompile Include="..\..\core\map\Scene.cpp" />
     <ClCompile Include="..\..\core\Module.cpp" />
     <ClCompile Include="..\..\core\render\Canvas.cpp" />
@@ -165,6 +166,7 @@
     <ClInclude Include="..\..\core\map\Camera.h" />
     <ClInclude Include="..\..\core\map\HeightGrid.h" />
     <ClInclude Include="..\..\core\map\Renderer.h" />
+    <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />

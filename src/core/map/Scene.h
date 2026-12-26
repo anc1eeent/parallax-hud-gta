@@ -5,6 +5,9 @@
 // thousands of pieces. The colors belong to the corners of the triangles: like the map of GTA 6, this one is
 // drawn from shapes, so its borders stay sharp however near the camera is.
 //
+// At the end there can be more parts, each with a name of four letters: SURF, the exact heights of the ground, and
+// ROAD, the road network.
+//
 // Nothing here depends on a game. The file is made from the player's own game files and is never shipped.
 
 #pragma once
@@ -28,6 +31,7 @@
 #include <vector>
 
 #include "core/map/HeightGrid.h"
+#include "core/map/Roads.h"
 
 namespace parallax::map
 {
@@ -149,6 +153,7 @@ namespace parallax::map
         std::vector<Tile> tiles;
         std::vector<ComPtr<IDirect3DTexture9>> patterns; // how solid the bars are at each point
         std::vector<BarTile> bars;
+        Roads roads; // may be empty
     };
 
     // Reads a scene file. Returns nothing, and writes the reason to the log, if it can't be used.
