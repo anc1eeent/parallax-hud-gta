@@ -103,10 +103,13 @@
     <ClInclude Include="Buildings.h" />
     <ClInclude Include="FaceIndex.h" />
     <ClInclude Include="Ground.h" />
+    <ClInclude Include="HeightGrids.h" />
     <ClInclude Include="Land.h" />
+    <ClInclude Include="Light.h" />
     <ClInclude Include="Palette.h" />
     <ClInclude Include="Parts.h" />
     <ClInclude Include="RoadGraph.h" />
+    <ClInclude Include="RoadLayers.h" />
     <ClInclude Include="RoadLines.h" />
     <ClInclude Include="RoadShapes.h" />
     <ClInclude Include="Sea.h" />
@@ -145,9 +148,12 @@
     <ClCompile Include="Bars.cpp" />
     <ClCompile Include="Buildings.cpp" />
     <ClCompile Include="Ground.cpp" />
+    <ClCompile Include="HeightGrids.cpp" />
     <ClCompile Include="Land.cpp" />
+    <ClCompile Include="Light.cpp" />
     <ClCompile Include="Parts.cpp" />
     <ClCompile Include="RoadGraph.cpp" />
+    <ClCompile Include="RoadLayers.cpp" />
     <ClCompile Include="RoadLines.cpp" />
     <ClCompile Include="RoadShapes.cpp" />
     <ClCompile Include="Sea.cpp" />
