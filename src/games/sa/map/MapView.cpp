@@ -29,7 +29,7 @@ namespace parallax::sa::map_screen
         constexpr Color kDark = widgets::kInk;
         constexpr Color kGold = Color::FromHex(0xF2C744);
         constexpr Color kPlaceFill = Color::FromHex(0x2C6636);
-        constexpr Color kWaypoint = Color::FromHex(0xD8343F);
+        constexpr Color kWaypoint = Color::FromHex(0x2FE3C6); // as the route: see MapOverlay.cpp
 
         // Layout in virtual units (1920x1080 reference), after GTA 6's proportions.
         constexpr float kSideMargin = 52.0f;
@@ -51,6 +51,7 @@ namespace parallax::sa::map_screen
         constexpr float kPromptGap = 12.0f;
 
         constexpr float kRingRadius = 27.0f;
+        constexpr float kWaypointRingRadius = 24.0f;
 
         constexpr float kCardDistance = 71.0f; // from the middle of the ring
         constexpr float kCardPadding = 22.0f;
@@ -62,8 +63,8 @@ namespace parallax::sa::map_screen
 
         constexpr float kPlayerRadius = 17.0f;
         // The pin of the waypoint: a disk above the place, which runs down to a tip.
-        constexpr float kPinRadius = 18.0f;
-        constexpr float kPinHeight = 36.0f; // from the tip to the center of the disk
+        constexpr float kPinRadius = 15.0f;
+        constexpr float kPinHeight = 29.0f; // from the tip to the center of the disk
 
         // Text right on the map, which is light in some places and dark in others.
         constexpr TextOutline kOutline{kDark.WithAlpha(235), 2.2f};
@@ -121,16 +122,16 @@ namespace parallax::sa::map_screen
         }
 
         // The ring that points at a place: four arcs, open at the corners.
-        void DrawCursor(Painter& painter, Vec2 center)
+        void DrawRing(Painter& painter, Vec2 center, float radius, Color color)
         {
             constexpr float kQuarter = std::numbers::pi_v<float> * 0.5f;
             constexpr float kHalfArc = 0.52f;
             for (int i = 0; i < 4; ++i)
             {
                 const float middle = kQuarter * static_cast<float>(i);
-                painter.StrokeArc(center, kRingRadius, 8.0f, middle - kHalfArc - 0.07f, middle + kHalfArc + 0.07f,
+                painter.StrokeArc(center, radius, 8.0f, middle - kHalfArc - 0.07f, middle + kHalfArc + 0.07f,
                                   kDark.WithAlpha(150));
-                painter.StrokeArc(center, kRingRadius, 4.0f, middle - kHalfArc, middle + kHalfArc, kWhite);
+                painter.StrokeArc(center, radius, 4.0f, middle - kHalfArc, middle + kHalfArc, color);
             }
         }
 
@@ -199,9 +200,9 @@ namespace parallax::sa::map_screen
         void DrawWaypoint(Painter& painter, Vec2 place)
         {
             const Vec2 center{place.x, place.y - kPinHeight};
-            FillPin(painter, center, kPinRadius + 3.0f, kPinHeight + 5.0f, kWhite);
+            FillPin(painter, center, kPinRadius + 2.0f, kPinHeight + 3.4f, kDark);
             FillPin(painter, center, kPinRadius, kPinHeight, kWaypoint);
-            FillDisk(painter, center, 6.5f, kWhite);
+            FillDisk(painter, center, 5.4f, kDark);
         }
 
         // A point given for a shape that looks to the top, turned and moved to its place.
@@ -227,6 +228,11 @@ namespace parallax::sa::map_screen
         const float x = cursor.x - waypoint.x;
         const float y = cursor.y - waypoint.y;
         return std::abs(x) <= kPinRadius && y >= -kPinHeight - kPinRadius && y <= kPinRadius * 0.5f;
+    }
+
+    Vec2 WaypointCenter(Vec2 waypoint)
+    {
+        return {waypoint.x, waypoint.y - kPinHeight * 0.7f};
     }
 
     bool IsOnPlayer(Vec2 cursor, Vec2 player)
@@ -266,6 +272,10 @@ namespace parallax::sa::map_screen
         {
             DrawWaypoint(painter, *view.waypoint);
         }
+        if (view.waypointRing)
+        {
+            DrawRing(painter, *view.waypointRing, kWaypointRingRadius, kWaypoint);
+        }
     }
 
     void DrawFrame(Painter& painter, const View& view)
@@ -281,7 +291,7 @@ namespace parallax::sa::map_screen
         {
             DrawCard(painter, view.cursor, *view.card);
         }
-        DrawCursor(painter, view.cursor);
+        DrawRing(painter, view.cursor, kRingRadius, kWhite);
         if (view.pointer)
         {
             DrawArrow(painter, *view.pointer);

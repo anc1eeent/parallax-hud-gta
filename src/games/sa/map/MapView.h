@@ -39,6 +39,7 @@ namespace parallax::sa::map_screen
         std::optional<Card> card;
         std::optional<PlayerMark> player;
         std::optional<render::Vec2> waypoint;
+        std::optional<render::Vec2> waypointRing; // instead, around the icon that the waypoint is at
         render::Vec2 cursor; // the middle of the ring
         std::optional<render::Vec2> pointer; // the tip of an arrow, while the mouse is over the index
         std::span<const widgets::Prompt> prompts; // from top to bottom
@@ -55,6 +56,8 @@ namespace parallax::sa::map_screen
 
     // True if the cursor is on the pin of a waypoint, not only near its tip.
     bool IsOnWaypoint(render::Vec2 cursor, render::Vec2 waypoint);
+    // Where the ring goes to close around that pin.
+    render::Vec2 WaypointCenter(render::Vec2 waypoint);
     bool IsOnPlayer(render::Vec2 cursor, render::Vec2 player);
 
     // From the back to the front: the player and the waypoint, the texts around the map, and what the player points

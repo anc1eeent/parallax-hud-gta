@@ -50,6 +50,9 @@ namespace parallax::sa
         };
         std::optional<Target> Pointed() const;
 
+        // The mark at a place, if the map shows one there.
+        std::optional<Target> At(float x, float y) const;
+
         // Adds the parts of the canvas that icons cover. Small squares don't count.
         void AddAreas(std::vector<render::Rect>& areas) const;
 
@@ -74,6 +77,7 @@ namespace parallax::sa
         };
 
         void FindRoom();
+        Target TargetOf(const Placed& placed, float size) const;
         std::optional<std::size_t> FindPointed(render::Vec2 cursor) const;
 
         std::vector<blips::Blip> blips_;

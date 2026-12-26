@@ -1,5 +1,5 @@
-// What lies on the ground of the map: the border of the district that the player points at, and the territories of
-// the gangs.
+// What lies on the ground of the map: the route to the waypoint, the border of the district that the player points
+// at, and the territories of the gangs.
 
 #pragma once
 
@@ -22,6 +22,9 @@ namespace parallax::sa
         // Null for none. Costs nothing as long as it is the same one.
         void ShowBorder(const District* district);
 
+        // A line through these places; no places for no route.
+        void ShowRoute(std::vector<map::Vector> points);
+
         // Lets the territories that are under attack flash. Call once per frame.
         void Update();
 
@@ -42,6 +45,7 @@ namespace parallax::sa
         const map::HeightGrid* ground_ = nullptr;
         const District* bordered_ = nullptr;
         std::vector<map::Line> border_;
+        std::vector<map::Line> route_;
         std::vector<map::Line> territories_;
         std::vector<map::Line> attacked_;
         bool flash_ = false;

@@ -27,6 +27,8 @@ namespace parallax::sa::game_info
     {
         float x = 0.0f;
         float y = 0.0f;
+
+        bool operator==(const Place&) const = default;
     };
 
     // The waypoint is the game's own, the one that its stock map sets: the radar shows it, saves keep it, and
@@ -35,6 +37,8 @@ namespace parallax::sa::game_info
     // There is only one, so a new one replaces the old one. Returns false if the game has no room for it.
     bool SetWaypoint(Place place);
     void RemoveWaypoint();
+    // What the game calls it, in its language.
+    std::string WaypointName();
 
     // "420 m" or "1.25 km" for a length in meters. Feet and miles in the American version of the game, as in its
     // own texts.

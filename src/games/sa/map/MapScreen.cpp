@@ -187,14 +187,33 @@ namespace parallax::sa::map_screen
             return PlayerMark{*position, std::atan2(ahead->x - position->x, position->y - ahead->y)};
         }
 
+        // Finds the way again when the waypoint has changed.
+        void FollowWaypoint(State& state)
+        {
+            const std::optional<game_info::Place> goal =
+                game_info::MarksHidden() ? std::nullopt : game_info::Waypoint();
+            if (goal == state.goal)
+            {
+                return;
+            }
+            state.goal = goal;
+            state.way = {};
+            if (goal)
+            {
+                const game_info::Player player = game_info::FindPlayer();
+                state.way = FindWay(*state.scene, {player.x, player.y, player.z}, goal->x, goal->y);
+            }
+            state.overlay.ShowRoute(state.way.points);
+        }
+
         std::optional<render::Vec2> MarkWaypoint(const State& state, const Projection& projection)
         {
-            const std::optional<game_info::Place> place = game_info::Waypoint();
-            if (!place || game_info::MarksHidden())
+            if (!state.goal)
             {
                 return std::nullopt;
             }
-            return projection.Place(place->x, place->y, state.scene->heights.surface.At(place->x, place->y));
+            const auto [x, y] = *state.goal;
+            return projection.Place(x, y, state.scene->heights.surface.At(x, y));
         }
 
         // The district that the player points at; from afar, where only the names of counties are shown, the county.
@@ -218,11 +237,19 @@ namespace parallax::sa::map_screen
         std::optional<Card> DescribeTarget(const State& state)
         {
             const std::optional<MapMarks::Target> target = state.marks.Pointed();
+            // To the waypoint it is the length of the route, to other places the direct way.
+            const std::string wayLength = game_info::Distance(state.way.length);
             if (!target)
             {
-                return std::nullopt;
+                return state.onWaypoint ? std::optional(Card{game_info::WaypointName(),
+                                                             state.districts.NameAt(state.goal->x, state.goal->y), wayLength})
+                                        : std::nullopt;
             }
             const blips::Blip& blip = *target->blip;
+            if (state.onWaypoint)
+            {
+                return Card{blip.name, state.districts.NameAt(blip.x, blip.y), wayLength};
+            }
             const game_info::Player player = game_info::FindPlayer();
             return Card{blip.name, state.districts.NameAt(blip.x, blip.y),
                         game_info::Distance(std::hypot(blip.x - player.x, blip.y - player.y))};
@@ -285,6 +312,8 @@ namespace parallax::sa::map_screen
         state.mousePoints = false;
         state.press.reset();
         state.onWaypoint = false;
+        state.goal.reset();
+        state.way = {};
         const map::HeightGrid& ground = state.scene->heights.surface;
         state.districts.Read(ground);
         state.overlay.Read(state.districts, ground);
@@ -356,6 +385,7 @@ namespace parallax::sa::map_screen
         const map::Vector place = PlaceUnderCursor(state);
         const District* district = DistrictAt(state, place);
         state.overlay.ShowBorder(district);
+        FollowWaypoint(state);
         state.overlay.Update();
         state.renderer.Draw(device, *state.scene, state.overlay.Get(), camera);
         const float mapSeconds = SecondsBetween(now, Clock::now());
@@ -364,21 +394,36 @@ namespace parallax::sa::map_screen
         render::Painter painter(canvas);
         const Projection projection(camera, canvas);
 
-        const map::ScreenPoint pointed = Cursor(state);
-        render::Vec2 cursor{(pointed.x * 0.5f + 0.5f) * canvas.Width(), (0.5f - pointed.y * 0.5f) * canvas.Height()};
+        const map::ScreenPoint ring = Cursor(state);
+        render::Vec2 cursor{(ring.x * 0.5f + 0.5f) * canvas.Width(), (0.5f - ring.y * 0.5f) * canvas.Height()};
         const std::optional<PlayerMark> player = MarkPlayer(projection);
-        const std::optional<render::Vec2> waypoint = MarkWaypoint(state, projection);
-        state.onWaypoint = waypoint && IsOnWaypoint(cursor, *waypoint);
+        std::optional<render::Vec2> waypoint = MarkWaypoint(state, projection);
+        // At a mark the waypoint is a ring around its icon instead of a pin.
+        const bool atMark = state.goal && state.marks.At(state.goal->x, state.goal->y);
+        state.onWaypoint = waypoint && !atMark && IsOnWaypoint(cursor, *waypoint);
         // The player and the waypoint lie on top of the marks. While the mouse drags the map, it points at nothing.
         const bool covered = state.onWaypoint || (player && IsOnPlayer(cursor, player->position));
         const bool dragged = state.press && state.press->held;
         state.marks.Filter([&](const blips::Blip& blip) { return state.index.Shows(blip); });
         state.marks.Choose(ChosenPlace(state));
         state.marks.Update(projection, covered || dragged ? std::nullopt : std::optional(cursor), state.frameSeconds);
-        const std::optional<Card> card = DescribeTarget(state);
-        if (card)
+        const std::optional<MapMarks::Target> pointed = state.marks.Pointed();
+        std::optional<render::Vec2> waypointRing;
+        if (const auto mark = state.goal ? state.marks.At(state.goal->x, state.goal->y) : std::nullopt)
         {
-            cursor = state.marks.Pointed()->center; // the ring closes around the icon
+            waypoint.reset();
+            waypointRing = mark->center;
+            state.onWaypoint = pointed && pointed->blip == mark->blip;
+        }
+        const std::optional<Card> card = DescribeTarget(state);
+        // The ring closes around what it points at.
+        if (pointed)
+        {
+            cursor = pointed->center;
+        }
+        else if (state.onWaypoint)
+        {
+            cursor = WaypointCenter(*waypoint);
         }
         const std::vector<Prompt> prompts = Prompts(state);
         const View view{
@@ -388,6 +433,7 @@ namespace parallax::sa::map_screen
             .card = card,
             .player = player,
             .waypoint = waypoint,
+            .waypointRing = waypointRing,
             .cursor = cursor,
             .pointer = MouseOnIndex(state) ? std::optional(MouseOnCanvas(state)) : std::nullopt,
             .prompts = prompts,

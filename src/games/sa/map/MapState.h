@@ -10,10 +10,12 @@
 #include "core/map/Renderer.h"
 #include "core/map/Scene.h"
 #include "games/sa/map/Districts.h"
+#include "games/sa/map/GameInfo.h"
 #include "games/sa/map/MapIndex.h"
 #include "games/sa/map/MapMarks.h"
 #include "games/sa/map/MapNames.h"
 #include "games/sa/map/MapOverlay.h"
+#include "games/sa/map/MapRoute.h"
 
 namespace parallax::sa::map_screen
 {
@@ -50,7 +52,9 @@ namespace parallax::sa::map_screen
         int mouseY = 0;
         bool mousePoints = false; // the ring is at the mouse, not in the middle
         std::optional<Press> press;
-        bool onWaypoint = false; // the ring is on the pin of the waypoint
+        bool onWaypoint = false; // the ring is on the waypoint
+        std::optional<game_info::Place> goal; // of the way: the waypoint when it was found
+        Way way;
         // The player's own Frame Limiter setting while the map keeps the limiter off.
         std::optional<bool> savedLimiter;
     };

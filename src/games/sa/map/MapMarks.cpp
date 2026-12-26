@@ -172,16 +172,30 @@ namespace parallax::sa
         return found;
     }
 
+    MapMarks::Target MapMarks::TargetOf(const Placed& placed, float size) const
+    {
+        const Blip& blip = blips_[placed.index];
+        const float height = HasTip(blip) ? map_icons::kSignHeight * size : 0.0f;
+        return {&blip, {placed.place.x, placed.place.y - height}};
+    }
+
     std::optional<MapMarks::Target> MapMarks::Pointed() const
     {
-        if (!pointed_)
+        return pointed_ ? std::optional(TargetOf(placed_[*pointed_], kPointedSize)) : std::nullopt;
+    }
+
+    std::optional<MapMarks::Target> MapMarks::At(float x, float y) const
+    {
+        const auto found = std::ranges::find_if(placed_, [&](const Placed& placed)
+                                                { return marks_[placed.index].shown &&
+                                                         std::abs(blips_[placed.index].x - x) < 1.0f &&
+                                                         std::abs(blips_[placed.index].y - y) < 1.0f; });
+        if (found == placed_.end())
         {
             return std::nullopt;
         }
-        const Placed& placed = placed_[*pointed_];
-        const Blip& blip = blips_[placed.index];
-        const float height = HasTip(blip) ? map_icons::kSignHeight * kPointedSize : 0.0f;
-        return Target{&blip, {placed.place.x, placed.place.y - height}};
+        const bool pointed = pointed_ && found == placed_.begin() + static_cast<std::ptrdiff_t>(*pointed_);
+        return TargetOf(*found, pointed ? kPointedSize : marks_[found->index].grown);
     }
 
     void MapMarks::AddAreas(std::vector<render::Rect>& areas) const

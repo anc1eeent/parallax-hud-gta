@@ -21,6 +21,9 @@ namespace parallax::sa
         // The gangs' own colors, a little lighter than on the radar: 0xAARRGGBB.
         constexpr std::array<std::uint32_t, 3> kGangColors{0xE0B45AD6, 0xE04CB04A, 0xE0E9BE34};
         constexpr std::uint32_t kAttackColor = 0xFFE5342F;
+        // The color of the waypoint's pin, on a dark line that sets it off from white roads.
+        constexpr std::uint32_t kRouteColor = 0xFF27DCC0;
+        constexpr std::uint32_t kRouteShade = 0xB0123A3C;
 
         // How much of a pixel, whose near side is at `at`, lies between two coordinates; all in pixels.
         float Covered(float from, float to, int at)
@@ -36,6 +39,7 @@ namespace parallax::sa
         ground_ = &ground;
         bordered_ = nullptr;
         border_.clear();
+        route_.clear();
         const std::vector<Territory> territories = ReadTerritories();
         territories_ = Outline(territories, false);
         attacked_ = Outline(territories, true);
@@ -128,6 +132,21 @@ namespace parallax::sa
         CollectLines();
     }
 
+    void MapOverlay::ShowRoute(std::vector<map::Vector> points)
+    {
+        if (points.empty() && route_.empty())
+        {
+            return;
+        }
+        route_.clear();
+        if (!points.empty())
+        {
+            route_.push_back({points, false, kRouteShade, 8.0f, 0.0f});
+            route_.push_back({std::move(points), false, kRouteColor, 5.0f, 0.0f});
+        }
+        CollectLines();
+    }
+
     void MapOverlay::Update()
     {
         if (attacked_.empty())
@@ -154,6 +173,7 @@ namespace parallax::sa
             lines.insert(lines.end(), attacked_.begin(), attacked_.end());
         }
         lines.insert(lines.end(), border_.begin(), border_.end());
+        lines.insert(lines.end(), route_.begin(), route_.end());
         ++overlay_.linesVersion;
     }
 }

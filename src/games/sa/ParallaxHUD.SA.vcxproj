@@ -142,6 +142,7 @@
     <ClCompile Include="map\MapMarks.cpp" />
     <ClCompile Include="map\MapNames.cpp" />
     <ClCompile Include="map\MapOverlay.cpp" />
+    <ClCompile Include="map\MapRoute.cpp" />
     <ClCompile Include="map\MapScreen.cpp" />
     <ClCompile Include="map\MapTools.cpp" />
     <ClCompile Include="map\MapView.cpp" />
@@ -204,6 +205,7 @@
     <ClInclude Include="map\MapMarks.h" />
     <ClInclude Include="map\MapNames.h" />
     <ClInclude Include="map\MapOverlay.h" />
+    <ClInclude Include="map\MapRoute.h" />
     <ClInclude Include="map\MapScreen.h" />
     <ClInclude Include="map\MapState.h" />
     <ClInclude Include="map\MapTools.h" />

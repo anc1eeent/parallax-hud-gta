@@ -5,6 +5,7 @@
 #include <CLocalisation.h>
 #include <CMenuManager.h>
 #include <CRadar.h>
+#include <CText.h>
 #include <CTheScripts.h>
 #include <CWorld.h>
 #include <common.h>
@@ -64,6 +65,11 @@ namespace parallax::sa::game_info
             CRadar::ClearBlip(FrontEndMenuManager.m_nTargetBlipIndex);
             FrontEndMenuManager.m_nTargetBlipIndex = 0;
         }
+    }
+
+    std::string WaypointName()
+    {
+        return localization::FromGame(TheText.Get("LG_49")); // from the legend of the stock map
     }
 
     std::string Distance(float meters)
