@@ -1,0 +1,49 @@
+// Everything that the map screen keeps while it is open. Its drawing (MapScreen.cpp) and its controls
+// (MapControls.cpp) share it.
+
+#pragma once
+
+#include <chrono>
+#include <optional>
+
+#include "core/map/Camera.h"
+#include "core/map/Renderer.h"
+#include "core/map/Scene.h"
+#include "games/sa/map/MapMarks.h"
+
+namespace parallax::sa::map_screen
+{
+    using Clock = std::chrono::steady_clock;
+
+    // How far the camera is from the player when the map opens.
+    inline constexpr float kOpeningDistance = 1500.0f;
+
+    // The left button is down.
+    struct Press
+    {
+        int x = 0;
+        int y = 0;
+        std::optional<map::Vector> held; // the place of the map that the mouse drags
+    };
+
+    struct State
+    {
+        std::optional<map::Scene> scene;
+        bool failed = false; // the scene file is there but can't be used
+        bool open = false;
+        map::Renderer renderer;
+        map::CameraMotion motion;
+        map::Matrix lastCamera{}; // of the frame before
+        MapMarks marks;
+        Clock::time_point openedAt;
+        Clock::time_point drawnAt;
+        float frameSeconds = 0.0f;
+        int mouseX = 0;
+        int mouseY = 0;
+        bool mousePoints = false; // the ring is at the mouse, not in the middle
+        std::optional<Press> press;
+        bool onWaypoint = false; // the ring is on the pin of the waypoint
+        // The player's own Frame Limiter setting while the map keeps the limiter off.
+        std::optional<bool> savedLimiter;
+    };
+}
