@@ -136,10 +136,16 @@ namespace parallax::sa::map_screen
             static constexpr Text kSet{"SET WAYPOINT", "PLACER UN REPÈRE", "WEGPUNKT SETZEN", "IMPOSTA TAPPA", "FIJAR DESTINO"};
             static constexpr Text kRemove{"REMOVE WAYPOINT", "RETIRER LE REPÈRE", "WEGPUNKT ENTFERNEN", "RIMUOVI TAPPA",
                                           "QUITAR DESTINO"};
+            static constexpr Text kIndex{"INDEX", "INDEX", "INDEX", "INDICE", "ÍNDICE"};
+            static constexpr Text kSelect{"SELECT", "CHOISIR", "AUSWÄHLEN", "SELEZIONA", "SELECCIONAR"};
             static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS"};
 
             const bool flat = state.motion.IsFlat();
             std::vector<Prompt> prompts;
+            if (!state.marks.All().empty())
+            {
+                prompts.push_back({kIndex, "TAB"});
+            }
             if (!game_info::MarksHidden())
             {
                 prompts.push_back({kCenter, "C"});
@@ -149,7 +155,11 @@ namespace parallax::sa::map_screen
             {
                 prompts.push_back({kTurn, "Q / E"});
             }
-            if (!game_info::MarksHidden())
+            if (state.index.IsOpen() && !state.index.Place())
+            {
+                prompts.push_back({kSelect, "ENTER"});
+            }
+            else if (!game_info::MarksHidden())
             {
                 prompts.push_back({state.onWaypoint ? kRemove : kSet, "ENTER"});
             }
@@ -185,6 +195,16 @@ namespace parallax::sa::map_screen
                 return std::nullopt;
             }
             return projection.Place(place->x, place->y, state.scene->heights.ground.At(place->x, place->y));
+        }
+
+        // The place that is highlighted in the index. The ring stays on it until the player moves the map or points at
+        // something else with the mouse.
+        const blips::Blip* ChosenPlace(const State& state)
+        {
+            const blips::Blip* place = state.index.Place();
+            const bool mouseOnMap = state.mousePoints && !MouseOnIndex(state);
+            const map::View& target = state.motion.Target();
+            return place && !mouseOnMap && std::hypot(target.x - place->x, target.y - place->y) < 1.0f ? place : nullptr;
         }
 
         // What the ring points at.
@@ -242,6 +262,7 @@ namespace parallax::sa::map_screen
         {
             return false;
         }
+        const game_info::Player player = game_info::FindPlayer();
         if (game_info::MarksHidden())
         {
             // The stock map opens in the middle then, because the player's place would tell nothing.
@@ -249,7 +270,6 @@ namespace parallax::sa::map_screen
         }
         else
         {
-            const game_info::Player player = game_info::FindPlayer();
             state.motion.JumpTo(player.x, player.y, kOpeningDistance, state.scene->heights);
         }
         state.open = true;
@@ -259,6 +279,7 @@ namespace parallax::sa::map_screen
         state.press.reset();
         state.onWaypoint = false;
         state.marks.Read(state.scene->heights.ground);
+        state.index.Fill(state.marks.All(), player.x, player.y);
         state.openedAt = state.drawnAt = Clock::now();
         state.frameSeconds = 0.0f;
         LiftFrameLimiter(state);
@@ -284,6 +305,12 @@ namespace parallax::sa::map_screen
     bool IsOpen()
     {
         return Current().open;
+    }
+
+    bool GoBack()
+    {
+        State& state = Current();
+        return state.open && LeaveList(state);
     }
 
     void HandleInput()
@@ -331,6 +358,8 @@ namespace parallax::sa::map_screen
         // The player and the waypoint lie on top of the marks. While the mouse drags the map, it points at nothing.
         const bool covered = state.onWaypoint || (player && IsOnPlayer(cursor, player->position));
         const bool dragged = state.press && state.press->held;
+        state.marks.Filter([&](const blips::Blip& blip) { return state.index.Shows(blip); });
+        state.marks.Choose(ChosenPlace(state));
         state.marks.Update(projection, covered || dragged ? std::nullopt : std::optional(cursor), state.frameSeconds);
         const std::optional<Card> card = DescribeTarget(state);
         if (card)
@@ -346,11 +375,17 @@ namespace parallax::sa::map_screen
             .player = player,
             .waypoint = waypoint,
             .cursor = cursor,
+            .pointer = MouseOnIndex(state) ? std::optional(MouseOnCanvas(state)) : std::nullopt,
             .prompts = prompts,
+            .indexOpened = state.index.Opened(),
+            .indexWidth = MapIndex::kPanelWidth,
         };
         state.marks.Draw(painter, state.lastCamera == camera.combined);
         state.lastCamera = camera.combined;
-        map_screen::Draw(painter, view);
+        DrawPlaces(painter, view);
+        DrawFrame(painter, view);
+        state.index.Draw(painter, state.frameSeconds);
+        DrawPointer(painter, view);
 
         const float fade = 1.0f - SecondsBetween(state.openedAt, now) / kFadeInSeconds;
         painter.FillRect({0.0f, 0.0f, canvas.Width(), canvas.Height()}, kShade.Faded(fade));

@@ -108,6 +108,125 @@ namespace parallax::sa::map_screen
             PlaySound(game_info::SetWaypoint(place) ? AE_FRONTEND_SELECT : AE_FRONTEND_ERROR);
         }
 
+        // --- The index ------------------------------------------------------------------------------
+
+        // Flies to the place that is highlighted now.
+        void FollowIndex(State& state)
+        {
+            constexpr float kPlaceDistance = 1100.0f;
+            if (const blips::Blip* place = state.index.Place())
+            {
+                state.motion.FlyTo(place->x, place->y, std::min(state.motion.Target().distance, kPlaceDistance));
+            }
+        }
+
+        void ActOnIndex(State& state, bool acted, eAudioEvents sound)
+        {
+            if (acted)
+            {
+                PlaySound(sound);
+                FollowIndex(state);
+            }
+        }
+
+        // Goes into the highlighted list, or sets the waypoint at the highlighted place.
+        void EnterIndex(State& state)
+        {
+            if (state.index.Enter())
+            {
+                ActOnIndex(state, true, AE_FRONTEND_SELECT);
+            }
+            else if (state.index.Place())
+            {
+                ToggleWaypoint(state);
+            }
+        }
+
+        void HandleIndexKeys(State& state)
+        {
+            if (input::Pressed(VK_TAB) && !input::IsDown(VK_MENU)) // Alt+Tab means another window
+            {
+                const bool opened = state.index.Open();
+                if (!opened)
+                {
+                    state.index.Close();
+                }
+                ActOnIndex(state, true, opened ? AE_FRONTEND_SELECT : AE_FRONTEND_BACK);
+                state.mousePoints = false;
+            }
+            if (!state.index.IsOpen())
+            {
+                return;
+            }
+            const int step = (input::PressedOrRepeated(VK_DOWN) ? 1 : 0) - (input::PressedOrRepeated(VK_UP) ? 1 : 0);
+            const bool enter = input::Pressed(VK_RETURN) || input::Pressed(VK_RIGHT);
+            const bool back = input::Pressed(VK_LEFT);
+            if (step != 0 || enter || back)
+            {
+                state.mousePoints = false;
+            }
+            ActOnIndex(state, step != 0 && state.index.Move(step), AE_FRONTEND_HIGHLIGHT);
+            if (enter)
+            {
+                EnterIndex(state);
+            }
+            ActOnIndex(state, back && state.index.Back(), AE_FRONTEND_BACK);
+        }
+
+        void HandleIndexPad(State& state)
+        {
+            const CPad* pad = CPad::GetPad(0);
+            const CControllerState& now = pad->NewState;
+            const CControllerState& before = pad->OldState;
+            const auto pressed = [&](short CControllerState::*button) { return now.*button != 0 && before.*button == 0; };
+
+            const bool right = pressed(&CControllerState::DPadRight);
+            const bool left = pressed(&CControllerState::DPadLeft);
+            const bool choose = pressed(&CControllerState::ButtonCross);
+            const int step = (pressed(&CControllerState::DPadDown) ? 1 : 0) - (pressed(&CControllerState::DPadUp) ? 1 : 0);
+            if (right || left || choose || step != 0)
+            {
+                state.mousePoints = false;
+            }
+            if (!state.index.IsOpen())
+            {
+                ActOnIndex(state, right && state.index.Open(), AE_FRONTEND_SELECT);
+                return;
+            }
+            ActOnIndex(state, step != 0 && state.index.Move(step), AE_FRONTEND_HIGHLIGHT);
+            if (right || choose)
+            {
+                EnterIndex(state);
+            }
+            ActOnIndex(state, left && state.index.Back(), AE_FRONTEND_BACK);
+        }
+
+        // A click counts when the button goes down: nothing in the index can be dragged.
+        void HandleIndexMouse(State& state, int wheel)
+        {
+            if (wheel != 0)
+            {
+                state.index.Scroll(wheel);
+            }
+            if (!input::Pressed(VK_LBUTTON))
+            {
+                return;
+            }
+            switch (state.index.ClickAt(MouseOnCanvas(state)))
+            {
+            case MapIndex::Click::Nothing:
+                break;
+            case MapIndex::Click::Changed:
+                ActOnIndex(state, true, AE_FRONTEND_SELECT);
+                break;
+            case MapIndex::Click::Chosen:
+                ToggleWaypoint(state);
+                break;
+            }
+        }
+
+        // --- The map --------------------------------------------------------------------------------
+
         void HandleKeyboard(State& state)
         {
             constexpr std::array kMoveKeys{static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('S'),
@@ -116,9 +235,10 @@ namespace parallax::sa::map_screen
             {
                 state.mousePoints = false;
             }
-            Move(state,
-                 Direction(input::IsDown('D') || input::IsDown(VK_RIGHT), input::IsDown('A') || input::IsDown(VK_LEFT)),
-                 Direction(input::IsDown('W') || input::IsDown(VK_UP), input::IsDown('S') || input::IsDown(VK_DOWN)));
+            const bool arrows = !state.index.IsOpen(); // or they belong to its lists
+            const auto held = [arrows](int letter, int arrow)
+            { return input::IsDown(letter) || (arrows && input::IsDown(arrow)); };
+            Move(state, Direction(held('D', VK_RIGHT), held('A', VK_LEFT)), Direction(held('W', VK_UP), held('S', VK_DOWN)));
             Turn(state, Direction(input::IsDown('E'), input::IsDown('Q')));
 
             const float away =
@@ -134,7 +254,7 @@ namespace parallax::sa::map_screen
             {
                 CenterOnPlayer(state);
             }
-            if (input::Pressed(VK_RETURN))
+            if (input::Pressed(VK_RETURN) && !state.index.IsOpen())
             {
                 ToggleWaypoint(state);
             }
@@ -156,6 +276,14 @@ namespace parallax::sa::map_screen
             if (moved || input::Pressed(VK_LBUTTON))
             {
                 state.mousePoints = true;
+            }
+            const CMouseControllerState& mouse = CPad::NewMouseControllerState;
+            const int wheel = (mouse.wheelDown != 0 ? 1 : 0) - (mouse.wheelUp != 0 ? 1 : 0);
+            state.index.Point(state.mousePoints ? std::optional(MouseOnCanvas(state)) : std::nullopt);
+            if (!state.press && MouseOnIndex(state))
+            {
+                HandleIndexMouse(state, wheel);
+                return;
             }
             if (input::Pressed(VK_LBUTTON))
             {
@@ -181,7 +309,8 @@ namespace parallax::sa::map_screen
                     }
                     // Losing the window's focus also ends the press, but it isn't a click. Neither is a click on the
                     // bar, which hides the map.
-                    else if (input::Released(VK_LBUTTON) && static_cast<float>(y) > kBarHeight * pixelsPerUnit)
+                    else if (input::Released(VK_LBUTTON) &&
+                             (state.index.IsOpen() || static_cast<float>(y) > kBarHeight * pixelsPerUnit))
                     {
                         ToggleWaypoint(state);
                     }
@@ -194,8 +323,7 @@ namespace parallax::sa::map_screen
                 state.motion.Turn(static_cast<float>(movedX) / pixelsPerUnit * kTurnPerUnit);
             }
 
-            const CMouseControllerState& mouse = CPad::NewMouseControllerState;
-            Zoom(state, Direction(mouse.wheelDown != 0, mouse.wheelUp != 0) * kZoomPerNotch);
+            Zoom(state, static_cast<float>(wheel) * kZoomPerNotch);
         }
 
         // The left stick moves the map, the right one turns and zooms it, and the triggers zoom too. The buttons are
@@ -238,9 +366,20 @@ namespace parallax::sa::map_screen
         return SCREEN_WIDTH / SCREEN_HEIGHT;
     }
 
+    render::Vec2 MouseOnCanvas(const State& state)
+    {
+        const float scale = render::Canvas(SCREEN_WIDTH, SCREEN_HEIGHT).Scale();
+        return {static_cast<float>(state.mouseX) / scale, static_cast<float>(state.mouseY) / scale};
+    }
+
+    bool MouseOnIndex(const State& state)
+    {
+        return state.mousePoints && state.index.Covers(MouseOnCanvas(state));
+    }
+
     map::ScreenPoint Cursor(const State& state)
     {
-        if (!state.mousePoints)
+        if (!state.mousePoints || MouseOnIndex(state))
         {
             return {};
         }
@@ -258,7 +397,20 @@ namespace parallax::sa::map_screen
     void HandleControls(State& state)
     {
         HandleMouse(state);
+        HandleIndexKeys(state);
+        HandleIndexPad(state);
         HandleKeyboard(state);
         HandleGamepad(state);
+    }
+
+    bool LeaveList(State& state)
+    {
+        if (!state.index.Back())
+        {
+            return false;
+        }
+        state.mousePoints = false;
+        FollowIndex(state);
+        return true;
     }
 }

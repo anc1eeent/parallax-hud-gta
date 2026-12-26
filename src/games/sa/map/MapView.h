@@ -39,7 +39,11 @@ namespace parallax::sa::map_screen
         std::optional<PlayerMark> player;
         std::optional<render::Vec2> waypoint;
         render::Vec2 cursor; // the middle of the ring
+        std::optional<render::Vec2> pointer; // the tip of an arrow, while the mouse is over the index
         std::span<const widgets::Prompt> prompts; // from top to bottom
+        // How far the index covers the left side: the bar makes way for it, from 0 to 1.
+        float indexOpened = 0.0f;
+        float indexWidth = 0.0f;
     };
 
     // The dark bar at the top hides the map behind it.
@@ -49,6 +53,9 @@ namespace parallax::sa::map_screen
     bool IsOnWaypoint(render::Vec2 cursor, render::Vec2 waypoint);
     bool IsOnPlayer(render::Vec2 cursor, render::Vec2 player);
 
-    // Draws everything that lies over the map.
-    void Draw(render::Painter& painter, const View& view);
+    // From the back to the front: the player and the waypoint, the texts around the map, and what the player points
+    // with. The marks of the game go before the first one, the index between the last two.
+    void DrawPlaces(render::Painter& painter, const View& view);
+    void DrawFrame(render::Painter& painter, const View& view);
+    void DrawPointer(render::Painter& painter, const View& view);
 }

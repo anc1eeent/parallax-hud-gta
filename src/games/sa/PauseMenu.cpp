@@ -448,6 +448,10 @@ namespace parallax::sa::pause_menu
                 return;
             }
             PlaySound(AE_FRONTEND_BACK);
+            if (map_screen::GoBack())
+            {
+                return;
+            }
             map_screen::Close();
             RememberMouse(menu);
         }

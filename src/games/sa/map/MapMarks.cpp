@@ -26,7 +26,7 @@ namespace parallax::sa
         constexpr float kSamePlace = 8.0f;
         constexpr float kPitch = map_icons::kWidth + 5.0f; // of icons in a row
 
-        // Seen from far above, shops are small squares even where they have room.
+        // Seen from far above, shops among all the other marks are small squares even where they have room.
         constexpr float kShopsAppear = 4200.0f; // the camera's distance
         constexpr float kShopsStay = 4600.0f;
 
@@ -56,22 +56,45 @@ namespace parallax::sa
                 blip.z = height;
             }
         }
+        marks_.assign(blips_.size(), {});
         FindRoom();
         fresh_ = true;
         placed_.clear();
         pointed_.reset();
+        chosen_ = nullptr;
+    }
+
+    void MapMarks::Filter(const std::function<bool(const Blip&)>& shown)
+    {
+        bool changed = false;
+        filtered_ = false;
+        for (std::size_t i = 0; i < blips_.size(); ++i)
+        {
+            const bool now = shown(blips_[i]);
+            changed = changed || now != marks_[i].shown;
+            filtered_ = filtered_ || !now;
+            marks_[i].shown = now;
+        }
+        if (changed)
+        {
+            FindRoom();
+        }
     }
 
     void MapMarks::FindRoom()
     {
         // The blips are sorted by importance, so only the ones before count.
-        marks_.assign(blips_.size(), {});
         for (std::size_t i = 0; i < blips_.size(); ++i)
         {
             Mark& mark = marks_[i];
             mark.apart = std::numeric_limits<float>::max();
+            mark.aside = 0;
             for (std::size_t j = 0; j < i; ++j)
             {
+                if (!marks_[j].shown)
+                {
+                    continue;
+                }
                 const float distance = std::hypot(blips_[i].x - blips_[j].x, blips_[i].y - blips_[j].y);
                 if (distance < kSamePlace)
                 {
@@ -96,22 +119,35 @@ namespace parallax::sa
         {
             const Blip& blip = blips_[i];
             Mark& mark = marks_[i];
-            const bool shop = blip.section >= Section::AmmuNation;
+            const bool shop = blip.section >= Section::AmmuNation && !filtered_;
             mark.icon = !HasTip(blip) || (mark.apart * unitsPerMeter > (mark.icon ? kRoomToStay : kRoomToAppear) &&
                                           (!shop || projection.Distance() < (mark.icon ? kShopsStay : kShopsAppear)));
             mark.grown = std::clamp(mark.grown + (mark.icon ? step : -step), 0.0f, 1.0f);
+            mark.opacity = std::clamp(mark.opacity + (mark.shown ? step : -step), 0.0f, 1.0f);
 
             std::optional<Vec2> place = projection.Place(blip.x, blip.y, blip.z, kMargin);
-            if (!place)
+            if (!place || mark.opacity == 0.0f)
             {
                 continue;
             }
             place->x += static_cast<float>(mark.aside) * kPitch * mark.grown;
-            placed_.push_back({i, *place, mark.grown});
+            placed_.push_back({i, *place});
         }
         std::ranges::sort(placed_, {}, [](const Placed& placed) { return placed.place.y; });
 
-        pointed_ = cursor ? FindPointed(*cursor) : std::nullopt;
+        pointed_.reset();
+        if (chosen_)
+        {
+            const auto chosen = std::ranges::find(placed_, chosen_, [&](const Placed& placed) { return &blips_[placed.index]; });
+            if (chosen != placed_.end())
+            {
+                pointed_ = static_cast<std::size_t>(chosen - placed_.begin());
+            }
+        }
+        else if (cursor)
+        {
+            pointed_ = FindPointed(*cursor);
+        }
     }
 
     std::optional<std::size_t> MapMarks::FindPointed(Vec2 cursor) const
@@ -121,9 +157,10 @@ namespace parallax::sa
         for (std::size_t i = 0; i < placed_.size(); ++i)
         {
             const Placed& placed = placed_[i];
-            const float height = HasTip(blips_[placed.index]) ? map_icons::kSignHeight * placed.grown : 0.0f;
+            const Mark& mark = marks_[placed.index];
+            const float height = HasTip(blips_[placed.index]) ? map_icons::kSignHeight * mark.grown : 0.0f;
             const float distance = std::hypot(cursor.x - placed.place.x, cursor.y - (placed.place.y - height));
-            if (distance < std::lerp(kSquareReach, kIconReach, placed.grown) && distance < nearest)
+            if (mark.shown && distance < std::lerp(kSquareReach, kIconReach, mark.grown) && distance < nearest)
             {
                 nearest = distance;
                 found = i;
@@ -151,15 +188,16 @@ namespace parallax::sa
         for (const Placed& placed : placed_)
         {
             const Blip& blip = blips_[placed.index];
-            if (placed.grown < 1.0f && marks_[placed.index].aside == 0)
+            const Mark& mark = marks_[placed.index];
+            if (mark.grown < 1.0f && mark.aside == 0)
             {
                 icons.push_back({placed.place, Shape::SmallSquare, kSquareColor, map_icons::kNoSign, 1.0f,
-                                 1.0f - placed.grown});
+                                 (1.0f - mark.grown) * mark.opacity});
             }
-            if (placed.grown > 0.0f)
+            if (mark.grown > 0.0f)
             {
-                icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, std::lerp(0.4f, 1.0f, placed.grown),
-                                 std::min(placed.grown * 2.0f, 1.0f)});
+                icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, std::lerp(0.4f, 1.0f, mark.grown),
+                                 std::min(mark.grown * 2.0f, 1.0f) * mark.opacity});
             }
         }
         if (pointed_)

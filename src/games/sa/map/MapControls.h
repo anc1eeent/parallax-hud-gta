@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/map/Camera.h"
+#include "core/render/Geometry.h"
 
 namespace parallax::sa::map_screen
 {
@@ -14,7 +15,15 @@ namespace parallax::sa::map_screen
     // The width of the screen divided by its height.
     float Aspect();
 
-    // Where the ring is: at the mouse, or in the middle of the screen while keys or a gamepad move the map.
+    // Goes back from a list of the index to the one before, and closes the index after the first one. Returns false if
+    // it is closed already.
+    bool LeaveList(State& state);
+
+    render::Vec2 MouseOnCanvas(const State& state);
+    // The mouse has something to do with the index and not with the map.
+    bool MouseOnIndex(const State& state);
+
+    // Where the ring is: at the mouse, or in the middle of the screen while keys, a gamepad or the index move the map.
     map::ScreenPoint Cursor(const State& state);
 
     // The place on the map that the ring points at.

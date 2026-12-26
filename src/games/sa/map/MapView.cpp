@@ -4,7 +4,8 @@
 #include <array>
 #include <cmath>
 #include <numbers>
-#include <string_view>
+#include <string>
+#include <utility>
 
 #include "core/render/Color.h"
 #include "games/sa/Fonts.h"
@@ -71,34 +72,37 @@ namespace parallax::sa::map_screen
         {
             static constexpr Text kTitle{"MAP", "CARTE", "KARTE", "MAPPA", "MAPA"};
 
+            const float opacity = 1.0f - view.indexOpened;
             const float width = painter.GetCanvas().Width();
-            painter.FillRect({0.0f, 0.0f, width, kBarHeight}, kDark.WithAlpha(228));
-            painter.FillRect({0.0f, kBarHeight - 2.0f, width, kBarHeight}, kWhite.WithAlpha(26));
+            painter.FillRect({0.0f, 0.0f, width, kBarHeight}, kDark.WithAlpha(228).Faded(opacity));
+            painter.FillRect({0.0f, kBarHeight - 2.0f, width, kBarHeight}, kWhite.WithAlpha(26).Faded(opacity));
 
             const Rect row{kSideMargin, 22.0f, width - kSideMargin, 78.0f};
-            painter.DrawStringInRect(row, view.time, {fonts::Text(), kTimeSize, kWhite, 0.0f}, TextAlign::Left);
+            painter.DrawStringInRect(row, view.time, {fonts::Text(), kTimeSize, kWhite.Faded(opacity), 0.0f}, TextAlign::Left);
 
-            const TextStyle title{fonts::Heading(), kTitleSize, kGold, 0.03f};
+            const TextStyle title{fonts::Heading(), kTitleSize, kGold.Faded(opacity), 0.03f};
             painter.DrawStringInRect(row, Tr(kTitle), title);
             const float half = painter.MeasureString(Tr(kTitle), title) * 0.5f;
-            painter.FillRect({width * 0.5f - half, kTitleLineTop, width * 0.5f + half, kTitleLineTop + 3.0f}, kGold);
+            painter.FillRect({width * 0.5f - half, kTitleLineTop, width * 0.5f + half, kTitleLineTop + 3.0f},
+                             kGold.Faded(opacity));
 
             painter.DrawOutlinedString({width - kPromptRight, kMoneyTop}, view.money,
                                        {fonts::HeadingBold(), kMoneySize, kWhite, 0.03f}, kOutline, TextAlign::Right);
         }
 
-        void DrawPlace(Painter& painter, std::string_view place)
+        void DrawPlace(Painter& painter, const View& view)
         {
-            if (place.empty())
+            if (view.place.empty())
             {
                 return;
             }
             const TextStyle style{fonts::TextMedium(), kPlaceSize, kWhite, 0.0f};
-            const float width = painter.MeasureString(place, style) + kPlacePadding * 2.0f;
-            const Rect box = painter.GetCanvas().Place(render::Anchor::BottomLeft, {kSideMargin, -kPlaceBottom},
+            const float width = painter.MeasureString(view.place, style) + kPlacePadding * 2.0f;
+            const Rect box = painter.GetCanvas().Place(render::Anchor::BottomLeft,
+                                                       {kSideMargin + view.indexWidth * view.indexOpened, -kPlaceBottom},
                                                        {width, kPlaceHeight});
             painter.FillRoundedRect(box, 6.0f, kPlaceFill);
-            painter.DrawStringInRect(box, place, style);
+            painter.DrawStringInRect(box, view.place, style);
         }
 
         void DrawPromptColumn(Painter& painter, std::span<const widgets::Prompt> prompts)
@@ -151,6 +155,22 @@ namespace parallax::sa::map_screen
 
             painter.DrawOutlinedString({ring.x, ring.y + kDistanceTop}, card.distance,
                                        {fonts::HeadingBold(), kDistanceSize, kWhite, 0.02f}, kOutline, TextAlign::Center);
+        }
+
+        // A mouse pointer: an arrow with its tip at the top left, white in a dark outline.
+        void DrawArrow(Painter& painter, Vec2 tip)
+        {
+            constexpr std::array<Vec2, 4> kOutside{{{-3.0f, -5.0f}, {-3.0f, 30.0f}, {8.0f, 23.0f}, {23.5f, 21.0f}}};
+            constexpr std::array<Vec2, 4> kInside{{{0.0f, 0.0f}, {0.0f, 24.0f}, {7.0f, 19.4f}, {17.0f, 18.0f}}};
+            for (const auto& [corners, color] : {std::pair(kOutside, kDark), std::pair(kInside, kWhite)})
+            {
+                std::array<Vec2, 4> placed = corners;
+                for (Vec2& corner : placed)
+                {
+                    corner = {tip.x + corner.x, tip.y + corner.y};
+                }
+                painter.FillPolygon(placed, color);
+            }
         }
 
         void FillDisk(Painter& painter, Vec2 center, float radius, Color color)
@@ -214,7 +234,7 @@ namespace parallax::sa::map_screen
         return std::hypot(cursor.x - player.x, cursor.y - player.y) <= kPlayerRadius;
     }
 
-    void Draw(Painter& painter, const View& view)
+    void DrawPlaces(Painter& painter, const View& view)
     {
         if (view.player)
         {
@@ -224,13 +244,25 @@ namespace parallax::sa::map_screen
         {
             DrawWaypoint(painter, *view.waypoint);
         }
+    }
+
+    void DrawFrame(Painter& painter, const View& view)
+    {
         DrawBar(painter, view);
-        DrawPlace(painter, view.place);
+        DrawPlace(painter, view);
         DrawPromptColumn(painter, view.prompts);
+    }
+
+    void DrawPointer(Painter& painter, const View& view)
+    {
         if (view.card)
         {
             DrawCard(painter, view.cursor, *view.card);
         }
-        DrawCursor(painter, view.cursor); // over everything, so the mouse never gets lost
+        DrawCursor(painter, view.cursor);
+        if (view.pointer)
+        {
+            DrawArrow(painter, *view.pointer);
+        }
     }
 }

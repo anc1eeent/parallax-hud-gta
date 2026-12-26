@@ -694,6 +694,10 @@ def chevron(c):
     stroke(c, 2.6, (9, 5), (16, 12), (9, 19))
 
 
+def back_chevron(c):
+    stroke(c, 2.6, (15, 5), (8, 12), (15, 19))
+
+
 def pin(c):
     """The pin of a destination."""
     c.move_to(12, 22.6)
@@ -771,6 +775,7 @@ SIGNS = {
     66: car,
     67: chevron,
     68: pin,
+    69: back_chevron,
 }
 
 

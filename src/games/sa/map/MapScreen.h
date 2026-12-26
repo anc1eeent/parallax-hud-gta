@@ -9,6 +9,8 @@
 //   Keyboard   W A S D, arrows    + and -    Q and E       T                    C                   Enter
 //   Mouse      drag, left button  wheel      drag, right                                            click
 //   Gamepad    left stick         triggers   right stick   press right stick    press left stick    Square
+//
+// At the left is an index of everything on the map; see MapIndex.h for its keys.
 
 #pragma once
 
@@ -26,7 +28,11 @@ namespace parallax::sa::map_screen
 
     bool IsOpen();
 
-    // Call both once per frame while the map is open. Leaving the map is up to the menu.
+    // The key or button for "back" was pressed. Returns true if the map has used it itself, to leave a list of its
+    // index. Otherwise it is the menu's turn to close the map.
+    bool GoBack();
+
+    // Call both once per frame while the map is open, but not the first one when "back" was pressed.
     void HandleInput();
     void Draw();
 }

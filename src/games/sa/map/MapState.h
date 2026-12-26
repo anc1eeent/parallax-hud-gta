@@ -9,6 +9,7 @@
 #include "core/map/Camera.h"
 #include "core/map/Renderer.h"
 #include "core/map/Scene.h"
+#include "games/sa/map/MapIndex.h"
 #include "games/sa/map/MapMarks.h"
 
 namespace parallax::sa::map_screen
@@ -35,6 +36,7 @@ namespace parallax::sa::map_screen
         map::CameraMotion motion;
         map::Matrix lastCamera{}; // of the frame before
         MapMarks marks;
+        MapIndex index;
         Clock::time_point openedAt;
         Clock::time_point drawnAt;
         float frameSeconds = 0.0f;

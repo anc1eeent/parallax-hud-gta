@@ -34,6 +34,7 @@ namespace parallax::sa::map_icons
         kCar,
         kChevron,
         kPin,
+        kBackChevron,
     };
 
     // The size of the shapes with a tip, without their outline.
