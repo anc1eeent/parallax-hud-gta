@@ -72,6 +72,10 @@ Two things that don't work:
 | Whole state in view | About 400 thousand triangles |
 | A city from 1 km | About 200 thousand triangles |
 | Light | One gray picture, 4096 x 4096, with the relief, the soft shade beside buildings and their shadows |
+| Exact ground | The part `SURF`: a height for every 8 meters. Marks, borders and the route stand on it |
+| Roads | The part `ROAD`: 2,142 junctions and 2,948 roads, for the route to the waypoint |
+
+Both parts are at the end of the file and may be missing. Without `ROAD` the route is a straight line, without `SURF` things stand on the smoother ground that the camera uses. What the game adds to the scene is in [map-contents.md](map-contents.md).
 
 ## Making it
 

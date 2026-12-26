@@ -97,7 +97,7 @@ Picked up in the version that first needs it:
 - Pinning the plugin-sdk version for reproducible builds: it is a submodule in `third_party` ✓
 - clang-format configuration.
 - Unit tests for game-independent code.
-- Settings file `ParallaxHUD.json`.
+- Settings file for the options that the game doesn't have: `ParallaxHUD/settings.json` ✓
 - Dear ImGui debug overlay.
 
 ## Backlog
