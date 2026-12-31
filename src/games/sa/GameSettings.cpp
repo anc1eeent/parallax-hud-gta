@@ -557,6 +557,48 @@ namespace parallax::sa::game_settings
             },
         };
 
+        // In the order of mod_settings::Autosaves.
+        constexpr std::array<Text, 5> kAutosaveTimes{
+            kOff,
+            Text{"After Missions", "Après les missions", "Nach Missionen", "Dopo le missioni", "Tras las misiones",
+                 "Після місій", "После миссий", "Após as missões", "Görevlerden Sonra"},
+            localization::Same("5 min", "5 хв", "5 мин", "5 min", "5 dk"),
+            localization::Same("10 min", "10 хв", "10 мин", "10 min", "10 dk"),
+            localization::Same("30 min", "30 хв", "30 мин", "30 min", "30 dk"),
+        };
+
+        constexpr std::array kSavingOptions{
+            Option{
+                .label = {"Autosave", "Sauvegarde auto", "Autosave", "Salvataggio auto", "Autoguardado",
+                          "Автозбереження", "Автосохранение", "Salvamento automático", "Otomatik Kayıt"},
+                .description = {
+                    "Saves by itself after each mission, and with a time also that often. It waits until you stand in "
+                    "the street and nothing is going on, and has its own place in Load Game.",
+                    "Sauvegarde automatiquement après chaque mission et, avec une durée, aussi à cet intervalle. Attend "
+                    "que vous soyez à pied dans la rue, au calme, et a sa propre place dans Charger une partie.",
+                    "Speichert nach jeder Mission von selbst, und mit einer Zeit auch in diesem Abstand. Wartet, bis du "
+                    "auf der Straße stehst und nichts los ist, und hat einen eigenen Platz in Spiel laden.",
+                    "Salva da solo dopo ogni missione e, con un tempo, anche a quell'intervallo. Aspetta che tu sia a "
+                    "piedi in strada e che sia tutto tranquillo, e ha un posto suo in Carica partita.",
+                    "Guarda solo tras cada misión y, con un tiempo, también con esa frecuencia. Espera a que estés a "
+                    "pie en la calle y no pase nada, y tiene su propio lugar en Cargar partida.",
+                    "Гра зберігається сама після кожної місії, а з вибраним часом ще й так часто. Чекає, доки ви "
+                    "стоятимете на вулиці й нічого не відбуватиметься, і має своє місце в Завантажити гру.",
+                    "Игра сохраняется сама после каждой миссии, а с выбранным временем ещё и так часто. Ждёт, пока вы "
+                    "будете стоять на улице и ничего не будет происходить, и имеет своё место в Загрузить игру.",
+                    "Salva sozinho após cada missão e, com um tempo, também nesse intervalo. Espera você estar a pé na "
+                    "rua, sem nada acontecendo, e tem um lugar próprio em Carregar jogo.",
+                    "Her görevden sonra, süre seçilirse ayrıca o aralıkla kendiliğinden kaydeder. Sokakta ayakta "
+                    "durmanızı ve ortalığın sakin olmasını bekler; Oyun Yükle'de kendi yeri vardır.",
+                },
+                .kind = Kind::Choice,
+                .choices = kAutosaveTimes,
+                .get = [] { return static_cast<int>(mod_settings::Autosave()); },
+                .set = [](int value) { mod_settings::SetAutosave(static_cast<mod_settings::Autosaves>(value)); },
+                .restore = [] { mod_settings::SetAutosave(mod_settings::Autosaves::Off); },
+            },
+        };
+
         constexpr std::array kDisplaySections{
             Section{{"SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA", "ЕКРАН", "ЭКРАН", "TELA",
                      "EKRAN"}, kScreenOptions},
@@ -564,6 +606,8 @@ namespace parallax::sa::game_settings
                      "ИНТЕРФЕЙС", "INTERFACE", "ARAYÜZ"}, kHudOptions},
             Section{{"GALLERY", "GALERIE", "GALERIE", "GALLERIA", "GALERÍA", "ГАЛЕРЕЯ", "ГАЛЕРЕЯ",
                      "GALERIA", "GALERİ"}, kGalleryOptions},
+            Section{{"SAVING", "SAUVEGARDE", "SPEICHERN", "SALVATAGGIO", "GUARDADO", "ЗБЕРЕЖЕННЯ", "СОХРАНЕНИЕ",
+                     "SALVAMENTO", "KAYIT"}, kSavingOptions},
         };
 
         // --- Graphics ---------------------------------------------------------------------------

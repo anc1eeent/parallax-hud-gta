@@ -234,6 +234,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
     </ClCompile>
+    <ClCompile Include="Autosave.cpp" />
     <ClCompile Include="Brief.cpp" />
     <ClCompile Include="BriefPage.cpp" />
     <ClCompile Include="Brightness.cpp" />
@@ -344,6 +345,7 @@
     <ClInclude Include="..\..\core\SafeFile.h" />
     <ClInclude Include="..\..\core\Version.h" />
     <ClInclude Include="..\..\core\Watch.h" />
+    <ClInclude Include="Autosave.h" />
     <ClInclude Include="Brief.h" />
     <ClInclude Include="BriefPage.h" />
     <ClInclude Include="Brightness.h" />

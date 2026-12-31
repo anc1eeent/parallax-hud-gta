@@ -1,5 +1,5 @@
-// The Load Game screen: all save slots on the left; the selected save's town, mission and time on the right. In a
-// safehouse the same screen is the Save Game screen.
+// The Load Game screen: all save slots on the left, with the autosave if there is one; the selected save's town, mission
+// and time on the right. In a safehouse the same screen is the Save Game screen.
 //
 // The screen shows the saves, moves the selection, asks the questions and deletes saves. Its host (StartScreen.cpp or
 // PauseMenu.cpp) decides when it is drawn and does the loading and saving. While it is open over the start screen, the
@@ -47,7 +47,7 @@ namespace parallax::sa::load_screen
         };
 
         Kind kind = Kind::Back;
-        int slot = 0; // 1-8, for Load and Save
+        int slot = 0; // for Load and Save, see startup::SaveSlot
     };
 
     // What was pressed in this frame, on the keyboard or on the gamepad.

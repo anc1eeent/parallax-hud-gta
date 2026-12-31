@@ -20,6 +20,7 @@
 #include "core/render/Pixels.h"
 #include "games/sa/FrameCapture.h"
 #include "games/sa/GameLoop.h"
+#include "games/sa/GameStart.h"
 #include "games/sa/Panorama.h"
 #include "games/sa/SaveInfo.h"
 #include "games/sa/Scenes.h"
@@ -30,7 +31,7 @@ namespace parallax::sa::save_pictures
     {
         using Clock = std::chrono::steady_clock;
 
-        constexpr int kSlotCount = 8;
+        constexpr int kSlotCount = game_start::kAutosaveSlot; // the last one
         constexpr int kPictureHeight = 540;
 
         // Moving the panorama stops the game for a moment, so it waits until the selection rests on a save.

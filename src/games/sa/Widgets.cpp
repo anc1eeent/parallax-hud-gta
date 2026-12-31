@@ -229,6 +229,52 @@ namespace parallax::sa::widgets
         painter.FillRect({bar.left, bar.top, bar.left + width * share, bar.bottom}, kWhite.Faded(opacity));
     }
 
+    namespace
+    {
+        constexpr localization::Text kSaved{"Game saved", "Partie sauvegardée", "Spiel gespeichert", "Partita salvata",
+                              "Partida guardada", "Гру збережено", "Игра сохранена", "Jogo salvo", "Oyun kaydedildi"};
+        constexpr float kSavedDisc = 40.0f;
+        constexpr float kSavedGap = 18.0f;
+
+        TextStyle SavedStyle(float opacity)
+        {
+            return {fonts::TextMedium(), 29.0f, kWhite.Faded(opacity), 0.0f};
+        }
+    }
+
+    float SavedWidth(const Painter& painter)
+    {
+        return kSavedDisc + kSavedGap + painter.MeasureString(localization::Tr(kSaved), SavedStyle(1.0f));
+    }
+
+    void DrawSaved(Painter& painter, render::Vec2 topLeft, float opacity, bool overWorld)
+    {
+        const Rect disc = Rect::FromSize(topLeft.x, topLeft.y, kSavedDisc, kSavedDisc);
+        painter.FillRoundedRect(disc, kSavedDisc * 0.5f, Color::FromHex(0xA6DB72).Faded(opacity));
+        const auto line = [&](render::Vec2 a, render::Vec2 b, render::Vec2 c, render::Vec2 d)
+        {
+            const std::array<render::Vec2, 4> corners{{{disc.left + a.x, disc.top + a.y},
+                                                       {disc.left + b.x, disc.top + b.y},
+                                                       {disc.left + c.x, disc.top + c.y},
+                                                       {disc.left + d.x, disc.top + d.y}}};
+            painter.FillPolygon(corners, kInk.Faded(opacity));
+        };
+        line({9.6f, 21.4f}, {12.4f, 18.6f}, {18.4f, 24.6f}, {17.0f, 28.8f});
+        line({15.6f, 27.4f}, {27.6f, 13.2f}, {30.6f, 15.8f}, {17.0f, 28.8f + 2.0f});
+        const TextStyle style = SavedStyle(opacity);
+        const std::string_view text = localization::Tr(kSaved);
+        const float left = disc.right + kSavedGap;
+        if (overWorld && style.font)
+        {
+            const float top = (disc.top + disc.bottom - style.font->CapHeight(style.size)) * 0.5f;
+            painter.DrawOutlinedString({left, top}, text, style,
+                                       {render::colors::kBlack.WithAlpha(120).Faded(opacity), 1.5f});
+            return;
+        }
+        painter.DrawStringInRect({left, disc.top, left + SavedWidth(painter), disc.bottom}, text, style,
+                                 TextAlign::Left);
+    }
+
     std::vector<std::string> BreakLines(const Painter& painter, float width, std::string_view text, const TextStyle& style)
     {
         std::vector<std::string> lines;

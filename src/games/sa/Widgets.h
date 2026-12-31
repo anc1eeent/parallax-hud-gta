@@ -90,6 +90,11 @@ namespace parallax::sa::widgets
     void DrawProgress(render::Painter& painter, render::Vec2 bottomLeft, float width, const localization::Text& label,
                       float share, float opacity);
 
+    // "Game saved", with a check mark on a green disc before it. Over the world the letters get a dark line around
+    // them.
+    float SavedWidth(const render::Painter& painter);
+    void DrawSaved(render::Painter& painter, render::Vec2 topLeft, float opacity, bool overWorld);
+
     // The style with a smaller size if the text is wider than `width`, down to about half of it. The size goes down in
     // steps, because every size needs letters of its own in video memory.
     render::TextStyle Fitting(const render::Painter& painter, std::string_view text, render::TextStyle style, float width);

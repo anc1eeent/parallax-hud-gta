@@ -34,6 +34,20 @@ namespace parallax::sa::mod_settings
     Buttons ButtonIcons();
     void SetButtonIcons(Buttons buttons);
 
+    // When the game is saved by itself.
+    enum class Autosaves
+    {
+        Off,
+        AfterMissions,
+        // After missions, and when so much time has passed since the last one.
+        Every5Minutes,
+        Every10Minutes,
+        Every30Minutes,
+    };
+    Autosaves Autosave();
+    void SetAutosave(Autosaves when);
+    int AutosaveMinutes(); // 0 without a time
+
     // Behind the start menu is a living town. Otherwise it has a plain background, and the game doesn't load a town for it.
     bool Panorama();
     void SetPanorama(bool on);

@@ -47,7 +47,7 @@ The pause menu is a side panel over a blurred frame of the game, and Load Game s
 
 Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian, Brazilian Portuguese and Turkish: Settings, Language, **Menu Language**.
 
-CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
+CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. If you like, the game also saves itself after missions, into a place of its own: Settings, Display, **Autosave**. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
 
 A new HUD and a minimap come in version 0.3: see the [roadmap](docs/ROADMAP.md). Vice City and GTA III follow San Andreas.
 

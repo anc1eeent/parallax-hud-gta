@@ -17,6 +17,7 @@
 #include "core/render/Canvas.h"
 #include "core/render/Color.h"
 #include "games/sa/Fonts.h"
+#include "games/sa/GameStart.h"
 #include "games/sa/Localization.h"
 #include "games/sa/Missions.h"
 #include "games/sa/SaveInfo.h"
@@ -85,6 +86,9 @@ namespace parallax::sa::load_screen
         };
         Saving gSaving = Saving::NotYet;
 
+        constexpr Text kAutosave{"Autosave", "Sauvegarde auto", "Autosave", "Salvataggio auto", "Autoguardado",
+                                 "Автозбереження", "Автосохранение", "Salvamento automático", "Otomatik Kayıt"};
+
         std::string_view TownName(City city)
         {
             static constexpr Text kCountryside{"Countryside", "Campagne", "Auf dem Land", "Campagna", "Campo",
@@ -106,12 +110,33 @@ namespace parallax::sa::load_screen
             return Tr(kCountryside);
         }
 
+        // The player can't save over the autosave.
+        bool IsListed(const SaveSlot& save)
+        {
+            return gHost != Host::SavePoint || save.slot != game_start::kAutosaveSlot;
+        }
+
         // The save in a row of the list, or nullptr for an empty slot. The saves come first, the most
         // recent one at the top.
         const SaveSlot* SaveInRow(int row)
         {
-            const std::vector<SaveSlot>& saves = startup::Saves();
-            return row < static_cast<int>(saves.size()) ? &saves[row] : nullptr;
+            for (const SaveSlot& save : startup::Saves())
+            {
+                if (IsListed(save) && row-- == 0)
+                {
+                    return &save;
+                }
+            }
+            return nullptr;
+        }
+
+        // The game's slots, and one more row while there is an autosave.
+        int RowCount()
+        {
+            const bool withAutosave =
+                gHost != Host::SavePoint &&
+                std::ranges::contains(startup::Saves(), game_start::kAutosaveSlot, &SaveSlot::slot);
+            return kSlotCount + (withAutosave ? 1 : 0);
         }
 
         // The save slot (1-8) of a row. The empty rows at the end stand for the free slots in their order.
@@ -122,7 +147,7 @@ namespace parallax::sa::load_screen
                 return save->slot;
             }
             const std::vector<SaveSlot>& saves = startup::Saves();
-            int free = row - static_cast<int>(saves.size());
+            int free = row - static_cast<int>(std::ranges::count_if(saves, &IsListed));
             for (int slot = 1; slot <= kSlotCount; ++slot)
             {
                 if (std::ranges::find(saves, slot, &SaveSlot::slot) == saves.end() && free-- == 0)
@@ -139,10 +164,14 @@ namespace parallax::sa::load_screen
             return std::format("{}-{:02}-{:02}  {:02}:{:02}", date.year, date.month, date.day, date.hour, date.minute);
         }
 
-        // "Tagging Up Turf (2%)"
+        // "Tagging Up Turf (2%)", or "Autosave  ·  Tagging Up Turf (2%)"
         std::string Title(const SaveSlot& save)
         {
-            const std::string name = Name(save);
+            std::string name = Name(save);
+            if (save.slot == game_start::kAutosaveSlot && name != Tr(kAutosave))
+            {
+                name = std::format("{}  ·  {}", Tr(kAutosave), name);
+            }
             return save.info && save.info->progress ? std::format("{} ({}%)", name, *save.info->progress) : name;
         }
 
@@ -170,7 +199,8 @@ namespace parallax::sa::load_screen
         {
             static constexpr Text kEmpty{"Empty Slot", "Emplacement vide", "Leerer Platz", "Slot vuoto", "Ranura vacía",
                                          "Порожньо", "Пусто", "Espaço vazio", "Boş Yuva"};
-            for (int i = 0; i < kSlotCount; ++i)
+            const int rows = RowCount();
+            for (int i = 0; i < rows; ++i)
             {
                 const Rect row = Rect::FromSize(kMargin, kContentTop + i * kRowPitch, width, kRowHeight);
                 const bool selected = i == gRow;
@@ -190,19 +220,22 @@ namespace parallax::sa::load_screen
                     ink = ink.WithAlpha(gHost == Host::SavePoint ? 200 : 130); // to save, an empty slot is as good as any
                 }
                 ink = ink.Faded(opacity);
-                painter.DrawStringInRect({row.left + kRowPadding, row.top, row.right, row.bottom},
-                                         save ? Title(*save) : std::string(Tr(kEmpty)),
-                                         {fonts::Text(), 29.0f, ink, 0.0f}, TextAlign::Left);
-
+                const std::string title = save ? Title(*save) : std::string(Tr(kEmpty));
+                render::TextStyle style{fonts::Text(), 29.0f, ink, 0.0f};
                 if (save && save->info && save->info->date)
                 {
-                    painter.DrawStringInRect({row.left, row.top, row.left + width * kSolidPart, row.bottom},
-                                             DateText(*save->info->date),
-                                             {fonts::Text(), 26.0f, ink, 0.0f}, TextAlign::Right);
+                    const render::TextStyle dateStyle{fonts::Text(), 26.0f, ink, 0.0f};
+                    const std::string date = DateText(*save->info->date);
+                    painter.DrawStringInRect({row.left, row.top, row.left + width * kSolidPart, row.bottom}, date,
+                                             dateStyle, TextAlign::Right);
+                    const float room = width * kSolidPart - painter.MeasureString(date, dateStyle) - kRowPadding * 2.0f;
+                    style = widgets::Fitting(painter, title, style, room);
                 }
+                painter.DrawStringInRect({row.left + kRowPadding, row.top, row.right, row.bottom}, title, style,
+                                         TextAlign::Left);
             }
-            painter.DrawString({kMargin, kContentTop + kSlotCount * kRowPitch + 30.0f},
-                               std::format("{} / {}", gRow + 1, kSlotCount),
+            painter.DrawString({kMargin, kContentTop + rows * kRowPitch + 30.0f},
+                               std::format("{} / {}", gRow + 1, rows),
                                {fonts::Text(), 24.0f, kWhite.WithAlpha(190).Faded(opacity), 0.0f});
         }
 
@@ -314,9 +347,6 @@ namespace parallax::sa::load_screen
             {
                 return;
             }
-            static constexpr Text kSaved{"Game saved", "Partie sauvegardée", "Spiel gespeichert", "Partita salvata",
-                                         "Partida guardada", "Гру збережено", "Игра сохранена", "Jogo salvo",
-                                         "Oyun kaydedildi"};
             static constexpr Text kFailed{
                 "The game couldn't be saved. Is there room on the disk? Try another slot.",
                 "Impossible de sauvegarder. Reste-t-il de la place sur le disque\u00A0? Essayez un autre emplacement.",
@@ -328,27 +358,13 @@ namespace parallax::sa::load_screen
                 "Não foi possível salvar o jogo. Há espaço no disco? Tente outro espaço.",
                 "Oyun kaydedilemedi. Diskte yer var mı? Başka bir yuva deneyin."};
             constexpr float kTop = kContentTop + kSlotCount * kRowPitch + 74.0f;
-            constexpr float kSize = 40.0f;
-            const render::TextStyle style{fonts::TextMedium(), 29.0f,
-                                          (gSaving == Saving::Done ? kWhite : kWarning).Faded(opacity), 0.0f};
             if (gSaving == Saving::Failed)
             {
-                widgets::DrawParagraph(painter, {kMargin, kTop + 10.0f}, width, Tr(kFailed), style, 40.0f);
+                widgets::DrawParagraph(painter, {kMargin, kTop + 10.0f}, width, Tr(kFailed),
+                                       {fonts::TextMedium(), 29.0f, kWarning.Faded(opacity), 0.0f}, 40.0f);
                 return;
             }
-            // A green disc with a check mark in it.
-            const Rect disc = Rect::FromSize(kMargin, kTop, kSize, kSize);
-            painter.FillRoundedRect(disc, kSize * 0.5f, Color::FromHex(0xA6DB72).Faded(opacity));
-            const auto line = [&](render::Vec2 a, render::Vec2 b, render::Vec2 c, render::Vec2 d)
-            {
-                const std::array<render::Vec2, 4> corners{{{disc.left + a.x, disc.top + a.y}, {disc.left + b.x, disc.top + b.y},
-                                                           {disc.left + c.x, disc.top + c.y}, {disc.left + d.x, disc.top + d.y}}};
-                painter.FillPolygon(corners, widgets::kInk.Faded(opacity));
-            };
-            line({9.6f, 21.4f}, {12.4f, 18.6f}, {18.4f, 24.6f}, {17.0f, 28.8f});
-            line({15.6f, 27.4f}, {27.6f, 13.2f}, {30.6f, 15.8f}, {17.0f, 28.8f + 2.0f});
-            painter.DrawStringInRect({disc.right + 18.0f, disc.top, kMargin + width, disc.bottom}, Tr(kSaved), style,
-                                     TextAlign::Left);
+            widgets::DrawSaved(painter, {kMargin, kTop}, opacity, false);
         }
 
         // --- Questions ----------------------------------------------------------------------------
@@ -496,6 +512,7 @@ namespace parallax::sa::load_screen
             {
                 gDamagedSlot = 0;
             }
+            gRow = std::min(gRow, RowCount() - 1); // the row of an autosave goes with it
         }
     }
 
@@ -575,11 +592,11 @@ namespace parallax::sa::load_screen
         }
         if (keys.up)
         {
-            gRow = (gRow - 1 + kSlotCount) % kSlotCount;
+            gRow = (gRow - 1 + RowCount()) % RowCount();
         }
         if (keys.down)
         {
-            gRow = (gRow + 1) % kSlotCount;
+            gRow = (gRow + 1) % RowCount();
         }
         const SaveSlot* save = SaveInRow(gRow);
         if (save && gHost == Host::StartScreen)
@@ -658,7 +675,8 @@ namespace parallax::sa::load_screen
                                     "Сохранение", "Jogo salvo", "Kayıt"};
         if (!save.info || save.info->name.empty())
         {
-            return std::format("{} {}", Tr(kSave), save.slot);
+            return save.slot == game_start::kAutosaveSlot ? std::string(Tr(kAutosave))
+                                                          : std::format("{} {}", Tr(kSave), save.slot);
         }
         return missions::Name(save.info->name);
     }
