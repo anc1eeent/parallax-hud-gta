@@ -18,4 +18,8 @@ namespace parallax
 
     // The folder of another mod that is loaded, by the name of its file, such as L"modloader.asi". Empty if it isn't loaded.
     std::filesystem::path DirectoryOf(const wchar_t* file);
+
+    // Windows is ending the program and lets every library destroy what it still has. Other mods may be gone already, and
+    // what belongs to the video card must not be freed any more: that would go through them.
+    bool ProgramEnds();
 }

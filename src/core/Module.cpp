@@ -56,4 +56,15 @@ namespace parallax
         const HMODULE module = GetModuleHandleW(file);
         return module ? FolderOf(module) : std::filesystem::path{};
     }
+
+    bool ProgramEnds()
+    {
+        using Asks = BOOLEAN(NTAPI*)();
+        static const auto asks = []
+        {
+            const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+            return ntdll ? reinterpret_cast<Asks>(GetProcAddress(ntdll, "RtlDllShutdownInProgress")) : nullptr;
+        }();
+        return asks && asks();
+    }
 }

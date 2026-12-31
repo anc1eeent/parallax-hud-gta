@@ -15,6 +15,7 @@
 #include <map>
 
 #include "core/Log.h"
+#include "core/Module.h"
 
 namespace parallax::render
 {
@@ -150,7 +151,7 @@ namespace parallax::render
 
         ~Atlas()
         {
-            if (raster)
+            if (raster && !ProgramEnds())
             {
                 RwRasterDestroy(raster);
             }
