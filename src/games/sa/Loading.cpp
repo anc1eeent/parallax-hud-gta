@@ -5,9 +5,10 @@
 #include <CDraw.h>
 #include <CLoadingScreen.h>
 #include <CMenuManager.h>
+#include <CPlayerPed.h>
 #include <CScene.h>
-#include <CStreaming.h>
 #include <RenderWare.h>
+#include <common.h>
 #include <extensions/Screen.h>
 
 #include <algorithm>
@@ -108,11 +109,9 @@ namespace parallax::sa::loading
             float from = 0.0f;
             float to = 1.0f;
             float shown = 0.0f; // follows, so that the line doesn't jump
-            bool isFirstWorld = false; // it counts its own steps
+            bool isFirstWorld = false; // made from nothing, without a world before it
             int chunks = 0;
             int allChunks = kChunksOfFirstWorld;
-            unsigned int waiting = 0; // models that were asked for, at the last step
-            unsigned int loaded = 0;
 
             float opacity = 1.0f;
             Clock::time_point drawnAt;
@@ -221,10 +220,23 @@ namespace parallax::sa::loading
             state.framesMs += cost;
         }
 
+        // Mods with effects of their own draw them in every frame that is shown, and they expect a whole world. While the
+        // game takes a world apart and loads the next one, the player has no model for a moment, and HeatDistortion.asi
+        // then crashes. So the last frame stays on the screen until the new world is there.
+        bool CanShowFrame()
+        {
+            if (Current()->phase != Phase::World || !Current()->isFirstWorld)
+            {
+                return false;
+            }
+            const CPlayerPed* player = FindPlayerPed();
+            return !player || player->m_pRwObject; // new clothes take the model away for a moment too
+        }
+
         // Called from the functions of the game that load something.
         void Step()
         {
-            if (Current()->phase == Phase::World && Clock::now() >= Current()->nextFrameAt)
+            if (Clock::now() >= Current()->nextFrameAt && CanShowFrame())
             {
                 ShowFrame();
             }
@@ -313,9 +325,6 @@ namespace parallax::sa::loading
                 Enter(Phase::World);
             }
             Current()->isFirstWorld = false;
-            BeginStage(0.08f, 0.98f);
-            Current()->waiting = CStreaming::ms_numModelsRequested;
-            ShowFrame();
         }
 
         void OnWorldReady()
@@ -328,20 +337,6 @@ namespace parallax::sa::loading
             Current()->to = 1.0f;
             Reach(1.0f);
             Enter(Phase::Black);
-        }
-
-        // The game has asked for all the models around the player at once, and now they come in.
-        void CountModels()
-        {
-            constexpr unsigned int kFewest = 120; // the first small requests aren't the whole of it
-            State& state = *Current();
-            const unsigned int waiting = CStreaming::ms_numModelsRequested;
-            if (waiting < state.waiting)
-            {
-                state.loaded += state.waiting - waiting;
-            }
-            state.waiting = waiting;
-            Reach(static_cast<float>(state.loaded) / static_cast<float>(std::max(kFewest, state.loaded + waiting)));
         }
 
         // Follows the game's own fade out of the black. Returns false when nothing of the loading screen is left.
@@ -406,14 +401,7 @@ namespace parallax::sa::loading
             const bool result = LoadingChannelHook().ccall<bool>(channel);
             if (Current() && Current()->phase == Phase::World)
             {
-                Guarded(kDrawing, []
-                {
-                    if (!Current()->isFirstWorld)
-                    {
-                        CountModels();
-                    }
-                    Step();
-                });
+                Guarded(kDrawing, &Step);
             }
             return result;
         }
