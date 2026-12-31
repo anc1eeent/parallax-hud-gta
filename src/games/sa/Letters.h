@@ -17,6 +17,7 @@ namespace parallax::sa::localization
     {
         Game,    // the five languages of the game
         SanLtd,  // the Russian translation of SanLtd Team, and what is built on it
+        Turkish, // the Turkish translations, which put their letters in the place of accented ones
         Unknown, // some other translation
     };
 
@@ -27,6 +28,12 @@ namespace parallax::sa::localization
     // A text of the game in UTF-8. Unknown letters are read as the game's own.
     std::string Decode(std::string_view text, Letters letters);
 
+    enum class Alphabet
+    {
+        Any,
+        Turkish, // i and ı are two letters: their capitals are İ and I
+    };
+
     // Capital letters, including accented and Cyrillic ones (é -> É, ж -> Ж). Text is UTF-8.
-    std::string Upper(std::string_view text);
+    std::string Upper(std::string_view text, Alphabet alphabet = Alphabet::Any);
 }

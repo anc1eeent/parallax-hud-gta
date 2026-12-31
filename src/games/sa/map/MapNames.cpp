@@ -104,7 +104,8 @@ namespace parallax::sa
             {
                 continue;
             }
-            const std::string text = district.kind == Kind::County ? localization::Upper(district.name) : district.name;
+            const std::string text =
+                district.kind == Kind::County ? localization::Capitals(district.name) : district.name;
             names_.push_back({&district, text, ground.At(district.middleX, district.middleY)});
         }
         std::ranges::stable_sort(names_, std::ranges::greater{}, [](const Name& name) { return name.district->size; });

@@ -32,7 +32,7 @@ namespace parallax::sa::mod_settings
         };
 
         // How the file names the languages, in the order of Menus. The first one isn't written.
-        constexpr std::array<std::string_view, 5> kLanguages{"", "en", "uk", "ru", "pt"};
+        constexpr std::array<std::string_view, 6> kLanguages{"", "en", "uk", "ru", "pt", "tr"};
         // The same for the gamepads, in the order of Buttons.
         constexpr std::array<std::string_view, 3> kButtons{"", "xbox", "playstation"};
 

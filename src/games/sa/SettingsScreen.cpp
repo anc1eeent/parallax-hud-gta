@@ -228,7 +228,7 @@ namespace parallax::sa::settings_screen
         void DrawHeader(Painter& painter, float opacity)
         {
             static constexpr Text kSettings{"SETTINGS", "PARAMÈTRES", "EINSTELLUNGEN", "IMPOSTAZIONI", "AJUSTES",
-                                            "НАЛАШТУВАННЯ", "НАСТРОЙКИ", "CONFIGURAÇÕES"};
+                                            "НАЛАШТУВАННЯ", "НАСТРОЙКИ", "CONFIGURAÇÕES", "AYARLAR"};
             painter.DrawString({kMargin, kHeaderTop}, Tr(kSettings),
                                {fonts::Heading(), kHeaderSize, kWhite.Faded(opacity), 0.02f});
         }
@@ -379,7 +379,7 @@ namespace parallax::sa::settings_screen
 
             // Long names (German ones, say) wrap onto a second line; the rest moves down with them.
             float y = widgets::DrawParagraph(painter, {left, kContentTop + 10.0f}, width,
-                                             localization::Upper(Tr(option.label)),
+                                             localization::Capitals(Tr(option.label)),
                                              {fonts::Heading(), kPanelTitleSize, kWhite.Faded(opacity), 0.03f},
                                              kPanelTitleLineHeight);
             const float underline = y + 2.0f;
@@ -402,13 +402,15 @@ namespace parallax::sa::settings_screen
         {
             static constexpr Text kRestoreAll{"RESTORE ALL", "TOUT RÉINITIALISER", "ALLES ZURÜCKSETZEN",
                                               "RIPRISTINA TUTTO", "RESTABLECER TODO", "СКИНУТИ ВСЕ", "СБРОСИТЬ ВСЁ",
-                                              "RESTAURAR TUDO"};
+                                              "RESTAURAR TUDO", "TÜMÜNÜ SIFIRLA"};
             static constexpr Text kRestoreDefaults{"RESTORE DEFAULTS", "VALEURS PAR DÉFAUT", "STANDARDWERTE",
                                                    "VALORI PREDEFINITI", "VALORES PREDETERMINADOS",
-                                                   "СКИНУТИ ВКЛАДКУ", "СБРОСИТЬ ВКЛАДКУ", "RESTAURAR PADRÕES"};
+                                                   "СКИНУТИ ВКЛАДКУ", "СБРОСИТЬ ВКЛАДКУ", "RESTAURAR PADRÕES",
+                                                   "VARSAYILANLARI YÜKLE"};
             static constexpr Text kApply{"APPLY", "APPLIQUER", "ÜBERNEHMEN", "APPLICA", "APLICAR", "ЗАСТОСУВАТИ",
-                                         "ПРИМЕНИТЬ", "APLICAR"};
-            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+                                         "ПРИМЕНИТЬ", "APLICAR", "UYGULA"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                        "GERİ"};
             static constexpr std::array<Prompt, 3> kNormal{{
                 {kRestoreAll, "R", Button::Y},
                 {kRestoreDefaults, "DEL", Button::X},
@@ -442,11 +444,13 @@ namespace parallax::sa::settings_screen
             static constexpr Text kTab{"Restore this tab's defaults?", "Réinitialiser cet onglet\u00A0?",
                                        "Diesen Tab zurücksetzen?", "Ripristinare questa scheda?",
                                        "¿Restablecer esta pestaña?", "Скинути налаштування цієї вкладки?",
-                                       "Сбросить настройки этой вкладки?", "Restaurar os padrões desta aba?"};
+                                       "Сбросить настройки этой вкладки?", "Restaurar os padrões desta aba?",
+                                       "Bu sekmenin varsayılanları geri yüklensin mi?"};
             static constexpr Text kAll{"Restore all settings?", "Réinitialiser tous les paramètres\u00A0?",
                                        "Alle Einstellungen zurücksetzen?", "Ripristinare tutte le impostazioni?",
                                        "¿Restablecer todos los ajustes?", "Скинути всі налаштування?",
-                                       "Сбросить все настройки?", "Restaurar todas as configurações?"};
+                                       "Сбросить все настройки?", "Restaurar todas as configurações?",
+                                       "Tüm ayarlar sıfırlansın mı?"};
             static constexpr Text kTabText{"Only the settings on this tab will change.",
                                            "Seuls les paramètres de cet onglet changeront.",
                                            "Nur die Einstellungen in diesem Tab ändern sich.",
@@ -454,7 +458,8 @@ namespace parallax::sa::settings_screen
                                            "Solo cambiarán los ajustes de esta pestaña.",
                                            "Зміняться лише налаштування на цій вкладці.",
                                            "Изменятся только настройки на этой вкладке.",
-                                           "Só as configurações desta aba vão mudar."};
+                                           "Só as configurações desta aba vão mudar.",
+                                           "Yalnızca bu sekmedeki ayarlar değişecek."};
             static constexpr Text kAllText{"Your keys, picture, sound and the rest go back to how they were at first.",
                                            "Touches, image, son et le reste reviendront à leur état d'origine.",
                                            "Tasten, Bild, Ton und alles andere sind dann wieder wie am Anfang.",
@@ -463,7 +468,8 @@ namespace parallax::sa::settings_screen
                                            "Клавіші, зображення, звук і решта стануть такими, як були спочатку.",
                                            "Клавиши, изображение, звук и остальное станут такими, как были сначала.",
                                            "Suas teclas, a imagem, o som e o resto voltam a ser como eram no "
-                                           "início."};
+                                           "início.",
+                                           "Tuşlarınız, görüntü, ses ve diğer tüm ayarlar ilk hâline dönecek."};
             const bool all = Current().confirm == Confirm::RestoreAll;
             widgets::DrawQuestion(painter, all ? kAll : kTab, Tr(all ? kAllText : kTabText), widgets::YesOrNo(), opacity);
         }

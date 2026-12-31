@@ -8,7 +8,7 @@ namespace parallax::sa::localization
 {
     namespace
     {
-        // Both tables begin at this byte.
+        // All tables begin at this byte.
         constexpr unsigned char kFirst = 0x80;
 
         // The game's fonts number accented letters in their own way.
@@ -16,6 +16,14 @@ namespace parallax::sa::localization
             "À", "Á", "Â", "Ä", "Æ", "Ç", "È", "É", "Ê", "Ë", "Ì", "Í", "Î", "Ï", "Ò", "Ó",
             "Ô", "Ö", "Ù", "Ú", "Û", "Ü", "ß", "à", "á", "â", "ä", "æ", "ç", "è", "é", "ê",
             "ë", "ì", "í", "î", "ï", "ò", "ó", "ô", "ö", "ù", "ú", "û", "ü", "Ñ", "ñ", "¿",
+        };
+
+        // Turkish letters stand where the game has accented ones that Turkish doesn't need. Some letters have
+        // two places, because the texts use both. Found by sdksahintr-lab.
+        constexpr std::array<std::string_view, 48> kTurkish{
+            "À", "Ş", "Â", "Ä", "Æ", "Ç", "È", "ş", "Ê", "Ë", "Ì", "İ", "Î", "İ", "Ò", "Ğ",
+            "Ô", "Ö", "Ù", "Ú", "Û", "Ü", "ß", "à", "ş", "â", "ä", "æ", "ç", "è", "é", "ê",
+            "ë", "ı", "ı", "i", "i", "ò", "ğ", "ô", "ö", "ù", "ú", "û", "ü", "Ñ", "ñ", "¿",
         };
 
         // Only the letters that no Latin one looks like have a place of their own. The texts never use Ъ (0x90); it is
@@ -112,6 +120,45 @@ namespace parallax::sa::localization
             return result;
         }
 
+        // Some of their texts have a few letters in the code page of Windows for Turkish (1254), above the table.
+        std::string_view FromWindowsTurkish(char letter)
+        {
+            switch (static_cast<unsigned char>(letter))
+            {
+            case 0xC7: return "Ç";
+            case 0xD0: return "Ğ";
+            case 0xD6: return "Ö";
+            case 0xDC: return "Ü";
+            case 0xDD: return "İ";
+            case 0xDE: return "Ş";
+            case 0xE7: return "ç";
+            case 0xF0: return "ğ";
+            case 0xF6: return "ö";
+            case 0xFC: return "ü";
+            case 0xFD: return "ı";
+            case 0xFE: return "ş";
+            default: return {};
+            }
+        }
+
+        std::string DecodeTurkish(std::string_view text)
+        {
+            std::string result;
+            result.reserve(text.size() * 2);
+            for (const char letter : text)
+            {
+                if (const std::string_view known = FromWindowsTurkish(letter); !known.empty())
+                {
+                    result += known;
+                }
+                else
+                {
+                    Append(result, letter, kTurkish);
+                }
+            }
+            return result;
+        }
+
         // The capital of a letter of two bytes in UTF-8, or the letter itself if it has none here.
         std::array<unsigned char, 2> Capital(unsigned char lead, unsigned char next)
         {
@@ -123,6 +170,9 @@ namespace parallax::sa::localization
             {
             case 0xC3: // à..þ are 0x20 above À..Þ. ÷ is not a letter, and ß and ÿ have no capital in Latin-1.
                 return next >= 0xA0 && next <= 0xBE && next != 0xB7 ? letter(lead, next - 0x20) : letter(lead, next);
+            case 0xC4: // ğ
+            case 0xC5: // ş
+                return next == 0x9F ? letter(lead, 0x9E) : letter(lead, next);
             case 0xD0: // а..п
                 return next >= 0xB0 ? letter(lead, next - 0x20) : letter(lead, next);
             case 0xD1: // р..я, then ѐ..џ with ё, є, і and ї
@@ -151,6 +201,10 @@ namespace parallax::sa::localization
         {
             return DecodeSanLtd(text);
         }
+        if (letters == Letters::Turkish)
+        {
+            return DecodeTurkish(text);
+        }
         std::string result;
         result.reserve(text.size());
         for (const char letter : text)
@@ -160,14 +214,24 @@ namespace parallax::sa::localization
         return result;
     }
 
-    std::string Upper(std::string_view text)
+    std::string Upper(std::string_view text, Alphabet alphabet)
     {
+        constexpr std::string_view kDotless = "ı"; // the only letter here whose capital is shorter than itself
         std::string result;
         result.reserve(text.size());
         for (std::size_t i = 0; i < text.size(); ++i)
         {
             const auto byte = static_cast<unsigned char>(text[i]);
-            if (byte >= 'a' && byte <= 'z')
+            if (byte == 'i' && alphabet == Alphabet::Turkish)
+            {
+                result += "İ";
+            }
+            else if (text.substr(i).starts_with(kDotless))
+            {
+                result += 'I';
+                ++i;
+            }
+            else if (byte >= 'a' && byte <= 'z')
             {
                 result += static_cast<char>(byte - 'a' + 'A');
             }

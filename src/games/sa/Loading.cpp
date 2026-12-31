@@ -432,7 +432,8 @@ namespace parallax::sa::loading
                     "El juego no ha podido cargar esta partida y empieza una nueva. Puede que el archivo esté dañado.",
                     "Гра не змогла завантажити це збереження й починає нову гру. Можливо, файл пошкоджено.",
                     "Игра не смогла загрузить это сохранение и начинает новую игру. Возможно, файл повреждён.",
-                    "O jogo não conseguiu carregar este jogo salvo e começa um novo. O arquivo pode estar danificado."};
+                    "O jogo não conseguiu carregar este jogo salvo e começa um novo. O arquivo pode estar danificado.",
+                    "Oyun bu kaydı yükleyemedi, yeni bir oyun başlatılıyor. Dosya bozulmuş olabilir."};
                 if (Current()->text != Tr(kFailed))
                 {
                     log::Error("The game couldn't load the save ({}), so it starts a new game", key);
@@ -498,10 +499,10 @@ namespace parallax::sa::loading
         if (state.save && state.save->info)
         {
             const save::Info& info = *state.save->info;
-            state.place = localization::Upper(load_screen::PlaceAndTime(info));
+            state.place = localization::Capitals(load_screen::PlaceAndTime(info));
             state.text = missions::Summary(info.name);
         }
-        state.title = localization::Upper(load_screen::Name(state.save.value_or(startup::SaveSlot{slot, {}})));
+        state.title = localization::Capitals(load_screen::Name(state.save.value_or(startup::SaveSlot{slot, {}})));
         state.wantsPicture = PanoramaFits(slot);
         Appear();
     }
@@ -512,7 +513,7 @@ namespace parallax::sa::loading
         State& state = Begin(arrival);
         const missions::Mission first = missions::First();
         state.place = Tr(kPlace);
-        state.title = localization::Upper(first.name);
+        state.title = localization::Capitals(first.name);
         state.text = first.summary;
         state.wantsPicture = panorama::IsActive() && panorama::Current().scene.city == scenes::City::LosSantos;
         Appear();
@@ -521,11 +522,12 @@ namespace parallax::sa::loading
     void ShowPanorama(Arrival arrival)
     {
         static constexpr Text kTitle{"LOADING", "CHARGEMENT", "LADEN", "CARICAMENTO", "CARGANDO", "ЗАВАНТАЖЕННЯ", "ЗАГРУЗКА",
-                                     "CARREGANDO"};
+                                     "CARREGANDO", "YÜKLENİYOR"};
         static constexpr Text kText{"The world behind the start screen.", "Le monde derrière l'écran d'accueil.",
                                     "Die Welt hinter dem Startbildschirm.", "Il mondo dietro la schermata iniziale.",
                                     "El mundo detrás de la pantalla de inicio.", "Світ за стартовим екраном.",
-                                    "Мир за стартовым экраном.", "O mundo por trás da tela inicial."};
+                                    "Мир за стартовым экраном.", "O mundo por trás da tela inicial.",
+                                    "Başlangıç ekranının arkasındaki dünya."};
         State& state = Begin(arrival);
         state.title = Tr(kTitle);
         state.text = Tr(kText);

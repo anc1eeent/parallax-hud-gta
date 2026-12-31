@@ -110,21 +110,22 @@ namespace parallax::sa::pause_menu
         };
 
         constexpr std::array<Item, 6> kMainItems{{
-            {{{"Map", "Carte", "Karte", "Mappa", "Mapa", "Карта", "Карта", "Mapa"}, Icon::Map}, Action::OpenMap, 2},
+            {{{"Map", "Carte", "Karte", "Mappa", "Mapa", "Карта", "Карта", "Mapa",
+               "Harita"}, Icon::Map}, Action::OpenMap, 2},
             {{{"Game", "Partie", "Spiel", "Partita", "Partida", "Гра", "Игра",
-               "Jogo"}, Icon::Game}, Action::OpenGame, 1},
+               "Jogo", "Oyun"}, Icon::Game}, Action::OpenGame, 1},
             {{{"Brief", "Briefing", "Briefing", "Briefing", "Informe", "Брифінг",
-               "Брифинг", "Resumo"}, Icon::Brief}, Action::OpenBrief, 4},
+               "Брифинг", "Resumo", "Özet"}, Icon::Brief}, Action::OpenBrief, 4},
             {{{"Stats", "Statistiques", "Statistiken", "Statistiche", "Estadísticas", "Статистика",
-               "Статистика", "Estatísticas"}, Icon::Stats},
+               "Статистика", "Estatísticas", "İstatistikler"}, Icon::Stats},
              Action::OpenStats,
              3},
             {{{"Settings", "Paramètres", "Einstellungen", "Impostazioni", "Ajustes", "Налаштування",
-               "Настройки", "Configurações"}, Icon::Settings},
+               "Настройки", "Configurações", "Ayarlar"}, Icon::Settings},
              Action::OpenSettings,
              5},
             {{{"Quit Game", "Quitter le jeu", "Spiel beenden", "Esci dal gioco", "Salir del juego", "Вийти з гри",
-               "Выйти из игры", "Sair do jogo"}, Icon::Quit},
+               "Выйти из игры", "Sair do jogo", "Oyundan Çık"}, Icon::Quit},
              Action::QuitGame,
              6},
         }};
@@ -135,15 +136,15 @@ namespace parallax::sa::pause_menu
                       kMultiplayerItems[1].action == Action::OpenSettings &&
                       kMultiplayerItems[2].action == Action::QuitGame);
 
-        constexpr Text kGameHeading{"Game", "Partie", "Spiel", "Partita", "Partida", "Гра", "Игра", "Jogo"};
+        constexpr Text kGameHeading{"Game", "Partie", "Spiel", "Partita", "Partida", "Гра", "Игра", "Jogo", "Oyun"};
         // Saves are deleted on the Load Game screen.
         constexpr std::array<Item, 2> kGameItems{{
             {{{"Load Game", "Charger une partie", "Spiel laden", "Carica partita", "Cargar partida",
-               "Завантажити гру", "Загрузить игру", "Carregar jogo"}, {}},
+               "Завантажити гру", "Загрузить игру", "Carregar jogo", "Oyun Yükle"}, {}},
              Action::LoadGame,
              1},
             {{{"New Game", "Nouvelle partie", "Neues Spiel", "Nuova partita", "Nueva partida", "Нова гра",
-               "Новая игра", "Novo jogo"}, {}},
+               "Новая игра", "Novo jogo", "Yeni Oyun"}, {}},
              Action::NewGame,
              0},
         }};
@@ -691,10 +692,11 @@ namespace parallax::sa::pause_menu
         std::span<const Prompt> CurrentPrompts()
         {
             static constexpr Text kSelect{"SELECT", "CHOISIR", "AUSWÄHLEN", "SELEZIONA", "SELECCIONAR", "ВИБРАТИ",
-                                          "ВЫБРАТЬ", "SELECIONAR"};
+                                          "ВЫБРАТЬ", "SELECIONAR", "SEÇ"};
             static constexpr Text kResume{"RESUME", "REPRENDRE", "FORTSETZEN", "RIPRENDI", "REANUDAR", "ПРОДОВЖИТИ",
-                                          "ПРОДОЛЖИТЬ", "RETOMAR"};
-            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+                                          "ПРОДОЛЖИТЬ", "RETOMAR", "DEVAM ET"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                        "GERİ"};
             static constexpr std::array<Prompt, 2> kMain{{{kSelect, "ENTER", Button::A}, {kResume, "ESC", Button::B}}};
             static constexpr std::array<Prompt, 2> kPage{{{kSelect, "ENTER", Button::A}, {kBack, "BACKSPACE", Button::B}}};
             if (gState.question != Question::None)
@@ -712,14 +714,15 @@ namespace parallax::sa::pause_menu
         {
             static constexpr Text kNewGame{"Start a new game?", "Commencer une nouvelle partie\u00A0?", "Neues Spiel starten?",
                                            "Iniziare una nuova partita?", "¿Empezar una partida nueva?", "Почати нову гру?",
-                                           "Начать новую игру?", "Começar um novo jogo?"};
+                                           "Начать новую игру?", "Começar um novo jogo?",
+                                           "Yeni bir oyuna başlansın mı?"};
             static constexpr Text kQuit{"Quit to Desktop?", "Quitter vers le bureau\u00A0?", "Zum Desktop beenden?",
                                         "Uscire al desktop?", "¿Salir al escritorio?", "Вийти з гри?", "Выйти из игры?",
-                                        "Sair para a área de trabalho?"};
+                                        "Sair para a área de trabalho?", "Masaüstüne çıkılsın mı?"};
             static constexpr Text kLeavesServer{"You will leave the server.", "Vous quitterez le serveur.",
                                                 "Du verlässt damit den Server.", "Lascerai il server.",
                                                 "Abandonarás el servidor.", "Ви покинете сервер.", "Вы покинете сервер.",
-                                                "Você vai sair do servidor."};
+                                                "Você vai sair do servidor.", "Sunucudan ayrılacaksınız."};
             switch (gState.question)
             {
             case Question::NewGame:

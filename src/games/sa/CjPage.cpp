@@ -125,16 +125,18 @@ namespace parallax::sa::cj_page
 
         std::vector<Line> ReadRows()
         {
-            static constexpr Text kMoney{"Money", "Argent", "Geld", "Denaro", "Dinero", "Гроші", "Деньги", "Dinheiro"};
+            static constexpr Text kMoney{"Money", "Argent", "Geld", "Denaro", "Dinero", "Гроші", "Деньги", "Dinheiro",
+                                         "Para"};
             static constexpr Text kArmor{"Armor", "Gilet pare-balles", "Schutzweste", "Giubbotto", "Chaleco", "Бронежилет", "Бронежилет",
-                                         "Colete"};
+                                         "Colete", "Zırh"};
             static constexpr Text kWeapon{"Current Weapon", "Arme actuelle", "Aktuelle Waffe", "Arma in uso", "Arma actual",
-                                          "Зброя в руках", "Оружие в руках", "Arma atual"};
+                                          "Зброя в руках", "Оружие в руках", "Arma atual", "Mevcut Silah"};
             static constexpr Text kTerritories{"Territories Held", "Territoires contrôlés", "Eigene Reviere",
                                                "Territori controllati", "Territorios controlados", "Території під контролем",
-                                               "Территории под контролем", "Territórios dominados"};
+                                               "Территории под контролем", "Territórios dominados",
+                                               "Kontrol Edilen Bölgeler"};
             static constexpr Text kGirlfriends{"Girlfriends", "Petites amies", "Freundinnen", "Fidanzate", "Novias", "Дівчата",
-                                               "Девушки", "Namoradas"};
+                                               "Девушки", "Namoradas", "Kız Arkadaşlar"};
             const auto number = [](int id) { return std::to_string(std::lround(CStats::GetStatValue(static_cast<unsigned short>(id)))); };
             const auto line = [](const Text& label, std::string value) { return Line{0, std::string(Tr(label)), std::move(value), {}}; };
 
@@ -153,10 +155,10 @@ namespace parallax::sa::cj_page
 
         void DrawLabels(Painter& painter, const Rect& row, const Line& line)
         {
-            const std::string value = localization::Upper(line.value);
+            const std::string value = localization::Capitals(line.value);
             const TextStyle valueStyle{fonts::HeadingBold(), kLabelSize, kWhite, 0.02f};
             painter.DrawStringInRect(row, value, valueStyle, TextAlign::Right);
-            const std::string label = localization::Upper(line.label);
+            const std::string label = localization::Capitals(line.label);
             const TextStyle labelStyle{fonts::Heading(), kLabelSize, kWhite, 0.026f};
             const float room = row.Width() - painter.MeasureString(value, valueStyle) - 20.0f;
             painter.DrawStringInRect(row, label, widgets::Fitting(painter, label, labelStyle, room), TextAlign::Left);
@@ -239,8 +241,10 @@ namespace parallax::sa::cj_page
 
     std::span<const Prompt> Prompts()
     {
-        static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR", "ОБЕРТАТИ", "ПОВОРАЧИВАТЬ", "GIRAR"};
-        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+        static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR", "ОБЕРТАТИ", "ПОВОРАЧИВАТЬ", "GIRAR",
+                                    "DÖNDÜR"};
+        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                    "GERİ"};
         static constexpr std::array<Prompt, 2> kPrompts{{{kTurn, "Z / X", Button::RightStick}, {kBack, "BACKSPACE", Button::B}}};
         const std::span<const Prompt> all = kPrompts;
         return player_model::Exists() ? all : all.subspan(1);

@@ -27,12 +27,15 @@ namespace parallax::render
             int count;
         };
 
-        // The characters baked into every atlas, as far as the font has them: printable ASCII, Latin-1, the
-        // typographic marks UI text uses, the arrows shown on key prompts, and Cyrillic for translated games.
-        // tools/fonts/cyrillic_fonts.py has the same list.
+        // The characters baked into every atlas, as far as the font has them: printable ASCII, Latin-1,
+        // Turkish, the typographic marks UI text uses, the arrows shown on key prompts, and Cyrillic for translated
+        // games. tools/fonts/cyrillic_fonts.py has the same list without the Turkish letters.
         constexpr std::array kRanges{
             CodepointRange{0x0020, 0x7F - 0x20}, // ASCII
             CodepointRange{0x00A0, 0x100 - 0xA0}, // Latin-1 Supplement
+            CodepointRange{0x011E, 2},            // Turkish g with a breve
+            CodepointRange{0x0130, 2},            // Turkish I with a dot, i without one
+            CodepointRange{0x015E, 2},            // Turkish s with a cedilla
             CodepointRange{0x0400, 0x460 - 0x400}, // Cyrillic
             CodepointRange{0x0490, 2},            // Ukrainian ghe with upturn
             CodepointRange{0x2013, 2},            // en and em dash

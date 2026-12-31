@@ -37,20 +37,21 @@ namespace parallax::sa
         // From the top of the column to its bottom.
         constexpr std::array kHeadings{
             Heading{Section::Personal, map_icons::kArrow, {"PERSONAL", "PERSONNEL", "PERSÖNLICH", "PERSONALE", "PERSONAL",
-                                                           "ОСОБИСТЕ", "ЛИЧНОЕ", "PESSOAL"}},
+                                                           "ОСОБИСТЕ", "ЛИЧНОЕ", "PESSOAL", "KİŞİSEL"}},
             Heading{Section::Missions, map_icons::kBook, {"MISSIONS", "MISSIONS", "MISSIONEN", "MISSIONI", "MISIONES",
-                                                          "МІСІЇ", "МИССИИ", "MISSÕES"}},
+                                                          "МІСІЇ", "МИССИИ", "MISSÕES", "GÖREVLER"}},
             Heading{Section::Activities, 54, {"ACTIVITIES", "ACTIVITÉS", "AKTIVITÄTEN", "ATTIVITÀ", "ACTIVIDADES",
-                                              "РОЗВАГИ", "РАЗВЛЕЧЕНИЯ", "ATIVIDADES"}},
+                                              "РОЗВАГИ", "РАЗВЛЕЧЕНИЯ", "ATIVIDADES", "ETKİNLİKLER"}},
             Heading{Section::Vehicles, map_icons::kCar, {"VEHICLES", "VÉHICULES", "FAHRZEUGE", "VEICOLI", "VEHÍCULOS",
-                                                         "ТРАНСПОРТ", "ТРАНСПОРТ", "VEÍCULOS"}},
+                                                         "ТРАНСПОРТ", "ТРАНСПОРТ", "VEÍCULOS", "ARAÇLAR"}},
             Heading{Section::AmmuNation, 6, localization::Same("AMMU-NATION")},
-            Heading{Section::Style, 45, {"STYLE", "STYLE", "STIL", "STILE", "ESTILO", "СТИЛЬ", "СТИЛЬ", "ESTILO"}},
+            Heading{Section::Style, 45, {"STYLE", "STYLE", "STIL", "STILE", "ESTILO", "СТИЛЬ", "СТИЛЬ", "ESTILO",
+                                         "TARZ"}},
             Heading{Section::Food, 50,
                     {"FOOD & DRINK", "MANGER ET BOIRE", "ESSEN & TRINKEN", "CIBO E BEVANDE", "COMIDA Y BEBIDA",
-                     "ЇЖА ТА НАПОЇ", "ЕДА И НАПИТКИ", "COMIDA E BEBIDA"}},
+                     "ЇЖА ТА НАПОЇ", "ЕДА И НАПИТКИ", "COMIDA E BEBIDA", "YİYECEK VE İÇECEK"}},
             Heading{Section::Services, 22, {"SERVICES", "SERVICES", "DIENSTE", "SERVIZI", "SERVICIOS", "ПОСЛУГИ",
-                                            "УСЛУГИ", "SERVIÇOS"}},
+                                            "УСЛУГИ", "SERVIÇOS", "HİZMETLER"}},
         };
         static_assert(kHeadings.size() == static_cast<std::size_t>(Section::Count));
 
@@ -467,7 +468,7 @@ namespace parallax::sa
             const TextStyle name{fonts::HeadingBold(), 34.0f, kWhite.Faded(opened_), 0.02f};
             map_icons::DrawSign(painter, {kListLeft + 9.0f, middle}, map_icons::kBackChevron, 0.95f, kWhite.Faded(opened_));
             painter.DrawStringInRect({kListLeft + 27.0f, middle - 24.0f, kListRight, middle + 24.0f},
-                                     localization::Upper(CurrentKind()->places.front().blip->name), name, TextAlign::Left);
+                                     localization::Capitals(CurrentKind()->places.front().blip->name), name, TextAlign::Left);
         }
 
         const std::size_t count = RowCount();

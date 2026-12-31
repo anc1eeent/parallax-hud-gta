@@ -151,9 +151,9 @@ namespace parallax::sa::blips
         void DescribeOnline(const tRadarTrace& trace, Blip& blip)
         {
             static constexpr localization::Text kPlayer{"Player", "Joueur", "Spieler", "Giocatore", "Jugador",
-                                                        "Гравець", "Игрок", "Jogador"};
+                                                        "Гравець", "Игрок", "Jogador", "Oyuncu"};
             static constexpr localization::Text kVehicle{"Vehicle", "Véhicule", "Fahrzeug", "Veicolo", "Vehículo",
-                                                         "Транспорт", "Транспорт", "Veículo"};
+                                                         "Транспорт", "Транспорт", "Veículo", "Araç"};
             if (trace.m_nBlipType == BLIP_CHAR)
             {
                 blip.name = localization::Tr(kPlayer);

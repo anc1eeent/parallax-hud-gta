@@ -11,7 +11,7 @@ namespace parallax::sa::mod_settings
     // All of them in one line, for the log.
     std::string Describe();
 
-    // The language of the mod's own texts. The game's own setting doesn't know the last three.
+    // The language of the mod's own texts. The game's own setting doesn't know the last four.
     enum class Menus
     {
         LikeGame,
@@ -19,6 +19,7 @@ namespace parallax::sa::mod_settings
         Ukrainian,
         Russian,
         Portuguese,
+        Turkish,
     };
     Menus MenuLanguage();
     void SetMenuLanguage(Menus language);

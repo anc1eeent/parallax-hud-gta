@@ -72,6 +72,11 @@ namespace parallax::sa::translations
             static const std::optional<Translation> portuguese = Load("pt.json");
             return portuguese ? &*portuguese : nullptr;
         }
+        if (language == localization::Language::Turkish)
+        {
+            static const std::optional<Translation> turkish = Load("tr.json");
+            return turkish ? &*turkish : nullptr;
+        }
         return nullptr;
     }
 }

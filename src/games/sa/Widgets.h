@@ -71,6 +71,7 @@ namespace parallax::sa::widgets
         "Усе після останнього збереження буде втрачено.",
         "Всё после последнего сохранения будет потеряно.",
         "Tudo o que aconteceu desde o último jogo salvo será perdido.",
+        "Son kaydınızdan bu yana yapılan her şey kaybolacak.",
     };
 
     // The white bar behind the selected item of a list: solid on the left, then fading out. `solidPart` is

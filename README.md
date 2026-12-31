@@ -45,7 +45,7 @@ The pause menu is a side panel over a blurred frame of the game, and Load Game s
   <img src="docs/images/settings-controls.jpg" alt="The Controls tab: a keyboard and a mouse with the keys in use marked by color" width="49%">
 </p>
 
-Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian and Brazilian Portuguese: Settings, Language, **Menu Language**.
+Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian, Brazilian Portuguese and Turkish: Settings, Language, **Menu Language**.
 
 CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
 

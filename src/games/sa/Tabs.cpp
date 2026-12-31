@@ -58,9 +58,10 @@ namespace parallax::sa::tabs
 
         constexpr std::array<Text, kTabCount> kTitles{{
             localization::Same("CJ", "СІДЖЕЙ", "СИ-ДЖЕЙ"),
-            {"MAP", "CARTE", "KARTE", "MAPPA", "MAPA", "КАРТА", "КАРТА", "MAPA"},
-            {"BRIEF", "BRIEFING", "BRIEFING", "BRIEFING", "INFORME", "БРИФІНГ", "БРИФИНГ", "RESUMO"},
-            {"STATS", "STATS", "STATISTIK", "STATISTICHE", "ESTADÍSTICAS", "СТАТИСТИКА", "СТАТИСТИКА", "ESTATÍSTICAS"},
+            {"MAP", "CARTE", "KARTE", "MAPPA", "MAPA", "КАРТА", "КАРТА", "MAPA", "HARİTA"},
+            {"BRIEF", "BRIEFING", "BRIEFING", "BRIEFING", "INFORME", "БРИФІНГ", "БРИФИНГ", "RESUMO", "ÖZET"},
+            {"STATS", "STATS", "STATISTIK", "STATISTICHE", "ESTADÍSTICAS", "СТАТИСТИКА", "СТАТИСТИКА", "ESTATÍSTICAS",
+             "İSTATİSTİKLER"},
         }};
 
         constexpr widgets::Prompt kPrevious{{}, "Q", gamepad::Button::LB};

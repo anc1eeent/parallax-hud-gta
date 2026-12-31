@@ -135,7 +135,7 @@ namespace parallax::sa::widgets
         painter.FillRect({0.0f, top, canvas.Width(), top + 2.0f}, kWhite.WithAlpha(40).Faded(opacity));
 
         float y = top + kTitleTop;
-        painter.DrawString({kMargin, y}, localization::Upper(localization::Tr(title)),
+        painter.DrawString({kMargin, y}, localization::Capitals(localization::Tr(title)),
                            {fonts::HeadingBold(), kTitleSize, kWhite.Faded(opacity), 0.01f});
         y += 58.0f;
         DrawUnderline(painter, kMargin, kMargin + 620.0f, y, opacity);
@@ -148,8 +148,8 @@ namespace parallax::sa::widgets
     std::span<const Prompt> YesOrNo()
     {
         using localization::Text;
-        static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ", "ТАК", "ДА", "SIM"};
-        static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO", "НІ", "НЕТ", "NÃO"};
+        static constexpr Text kYes{"YES", "OUI", "JA", "SÌ", "SÍ", "ТАК", "ДА", "SIM", "EVET"};
+        static constexpr Text kNo{"NO", "NON", "NEIN", "NO", "NO", "НІ", "НЕТ", "NÃO", "HAYIR"};
         static constexpr std::array<Prompt, 2> kAnswers{{
             {kYes, "ENTER", gamepad::Button::A},
             {kNo, "BACKSPACE", gamepad::Button::B},
