@@ -166,7 +166,16 @@ namespace parallax::sa::map_icons
             const auto [anchor, signCenter] = kShapes[shape];
             pieces.push_back(Piece(sheet, sheet.ShapeArea(static_cast<int>(shape)), icon.place, {-anchor.x, -anchor.y},
                                    icon.size, icon.color.Faded(icon.opacity), still));
-            if (icon.sign > kNoSign && icon.sign < kSignCount)
+            if (icon.picture)
+            {
+                // It lies between the icons before and after it, so those before go first.
+                painter.DrawImagePieces(*sheet.image, pieces);
+                pieces.clear();
+                const Vec2 center{icon.place.x + (signCenter.x - anchor.x) * icon.size,
+                                  icon.place.y + (signCenter.y - anchor.y) * icon.size};
+                DrawPicture(painter, center, icon.picture, icon.size, icon.opacity);
+            }
+            else if (icon.sign > kNoSign && icon.sign < kSignCount)
             {
                 constexpr float kHalf = kSignSide * 0.5f;
                 pieces.push_back(Piece(sheet, sheet.Sign(icon.sign), icon.place,
@@ -187,5 +196,13 @@ namespace parallax::sa::map_icons
         constexpr float kHalf = kSignSide * 0.5f;
         const ImagePiece piece = Piece(sheet, sheet.Sign(sign), center, {-kHalf, -kHalf}, size, color, true);
         painter.DrawImagePieces(*sheet.image, {&piece, 1});
+    }
+
+    void DrawPicture(Painter& painter, Vec2 center, RwTexture* picture, float size, float opacity)
+    {
+        constexpr float kSide = 21.0f; // these pictures fill their square, and signs have a margin
+        const float half = kSide * 0.5f * size;
+        painter.DrawRaster({center.x - half, center.y - half, center.x + half, center.y + half}, picture->raster,
+                           render::colors::kWhite.Faded(opacity));
     }
 }

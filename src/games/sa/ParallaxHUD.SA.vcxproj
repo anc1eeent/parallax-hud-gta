@@ -267,6 +267,7 @@
     <ClCompile Include="LoadScreen.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="map\Blips.cpp" />
+    <ClCompile Include="map\CleoBlips.cpp" />
     <ClCompile Include="map\BugReport.cpp" />
     <ClCompile Include="map\Districts.cpp" />
     <ClCompile Include="map\Fog.cpp" />
@@ -375,6 +376,7 @@
     <ClInclude Include="LoadingView.h" />
     <ClInclude Include="LoadScreen.h" />
     <ClInclude Include="map\Blips.h" />
+    <ClInclude Include="map\CleoBlips.h" />
     <ClInclude Include="map\BugReport.h" />
     <ClInclude Include="map\Districts.h" />
     <ClInclude Include="map\Fog.h" />

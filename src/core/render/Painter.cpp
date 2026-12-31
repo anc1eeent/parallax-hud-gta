@@ -191,8 +191,18 @@ namespace parallax::render
         }
         Rect uv;
         RwRaster* texture = image.Texture(uv);
+        DrawTexture(rect, texture, uv, tint);
+    }
+
+    void Painter::DrawRaster(const Rect& rect, RwRaster* raster, Color tint)
+    {
+        DrawTexture(rect, raster, {0.0f, 0.0f, 1.0f, 1.0f}, tint);
+    }
+
+    void Painter::DrawTexture(const Rect& rect, RwRaster* texture, const Rect& uv, Color tint)
+    {
         const Rect pixels = canvas_.ToScreen(rect);
-        if (!texture || pixels.Width() <= 0.0f || pixels.Height() <= 0.0f)
+        if (!texture || tint.a == 0 || pixels.Width() <= 0.0f || pixels.Height() <= 0.0f)
         {
             return;
         }

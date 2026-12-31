@@ -104,7 +104,7 @@ namespace parallax::sa
 
         bool SameKind(const Blip& a, const Blip& b)
         {
-            return a.sprite == b.sprite && a.name == b.name;
+            return a.sprite == b.sprite && a.picture == b.picture && a.name == b.name;
         }
 
         bool Contains(const Rect& rect, Vec2 point)
@@ -138,7 +138,11 @@ namespace parallax::sa
                 continue;
             }
             // Kinds always have the same order, so the player learns where they are.
-            std::ranges::stable_sort(chapter.kinds, {}, [](const Kind& kind) { return kind.places.front().blip->sprite; });
+            std::ranges::stable_sort(chapter.kinds, {}, [](const Kind& kind)
+                                     {
+                                         const Blip& blip = *kind.places.front().blip;
+                                         return std::pair(blip.picture != nullptr, blip.sprite); // those of scripts last
+                                     });
             for (Kind& kind : chapter.kinds)
             {
                 std::ranges::sort(kind.places, {}, [&](const Entry& entry)
@@ -499,8 +503,15 @@ namespace parallax::sa
             const Rect icon = Rect::FromSize(area.left + 15.0f, middle - kRowIcon * 0.5f, kRowIcon, kRowIcon);
             painter.FillRoundedRect(icon.Inset(-1.5f), 8.0f, render::colors::kBlack.Faded(opened_));
             painter.FillRoundedRect(icon, 6.5f, row.blip->color.Faded(opened_));
-            map_icons::DrawSign(painter, {(icon.left + icon.right) * 0.5f, middle}, row.blip->sprite, 0.96f,
-                                kPanel.Faded(opened_));
+            const Vec2 center{(icon.left + icon.right) * 0.5f, middle};
+            if (row.blip->picture)
+            {
+                map_icons::DrawPicture(painter, center, row.blip->picture, 0.96f, opened_);
+            }
+            else
+            {
+                map_icons::DrawSign(painter, center, row.blip->sprite, 0.96f, kPanel.Faded(opened_));
+            }
 
             const Color ink = (marked ? kPanel : kWhite).Faded(opened_);
             const TextStyle label{fonts::TextMedium(), 27.0f, ink, 0.0f};

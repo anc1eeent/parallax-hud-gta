@@ -93,6 +93,9 @@ namespace parallax::render
         // the whole picture, so colors::kWhite.Faded(0.5f) draws it half transparent.
         void DrawImage(const Rect& rect, const Image& image, Color tint = colors::kWhite);
 
+        // The same for a picture of the game or of another mod.
+        void DrawRaster(const Rect& rect, RwRaster* raster, Color tint = colors::kWhite);
+
         // Many parts of one picture, in one draw call: later ones lie on top of earlier ones. They may lie between
         // two pixels of the screen, so what moves does it smoothly.
         void DrawImagePieces(const Image& image, std::span<const ImagePiece> pieces);
@@ -118,6 +121,9 @@ namespace parallax::render
     private:
         // The render states a Painter changes, in the same order as the list in Painter.cpp.
         static constexpr int kSavedStateCount = 13;
+
+        // A picture stretched over `rect`; `uv` is the part of it that is used.
+        void DrawTexture(const Rect& rect, RwRaster* texture, const Rect& uv, Color tint);
 
         void FillScreenRect(const Rect& pixels, Color topLeft, Color topRight, Color bottomRight, Color bottomLeft);
 

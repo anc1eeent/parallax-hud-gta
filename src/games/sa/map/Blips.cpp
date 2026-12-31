@@ -14,11 +14,13 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <string_view>
 #include <tuple>
 
 #include "games/sa/Localization.h"
 #include "games/sa/ModSettings.h"
 #include "games/sa/Multiplayer.h"
+#include "games/sa/map/CleoBlips.h"
 
 namespace parallax::sa::blips
 {
@@ -237,12 +239,118 @@ namespace parallax::sa::blips
 
         // Shops and the like appear when the player has been near, or has seen most of the state. Without the fog
         // nothing on the map is a secret.
-        bool IsDiscovered(const tRadarTrace& trace, const CVector& place)
+        bool IsDiscovered(bool shortRange, const CVector& place)
         {
             constexpr int kMostOfTheState = 80; // of 100 squares
-            return !trace.m_bShortRange || !mod_settings::MapFog() || multiplayer::IsActive() ||
+            return !shortRange || !mod_settings::MapFog() || multiplayer::IsActive() ||
                    CTheZones::TotalNumberExploredTerritories > kMostOfTheState ||
                    CTheZones::GetCurrentZoneLockedOrUnlocked(place.x, place.y);
+        }
+
+        void Describe(const Kind& kind, int sprite, Blip& blip)
+        {
+            blip.sprite = sprite;
+            blip.section = kind.section;
+            blip.shape = kind.shape;
+            blip.color = Color::FromHex(kind.color);
+            blip.name = LegendText(kind.name);
+        }
+
+        // "radar_gas_station" becomes "Gas Station": better than no name for a picture that nobody here knows.
+        std::string NameFromFile(std::string_view file)
+        {
+            if (constexpr std::string_view kPrefix = "radar_"; file.starts_with(kPrefix))
+            {
+                file.remove_prefix(kPrefix.size());
+            }
+            std::string name;
+            bool starts = true;
+            for (const char letter : file)
+            {
+                if (letter == '_' || letter == '-' || letter == ' ')
+                {
+                    starts = true;
+                    continue;
+                }
+                if (starts && !name.empty())
+                {
+                    name += ' ';
+                }
+                name += starts && letter >= 'a' && letter <= 'z' ? static_cast<char>(letter - 'a' + 'A') : letter;
+                starts = false;
+            }
+            return name.empty() ? LegendText(56) : name;
+        }
+
+        // A mark with a picture of its own.
+        void DescribePicture(const cleo_blips::Mark& mark, Blip& blip)
+        {
+            using localization::Same;
+            using localization::Text;
+            struct Known
+            {
+                std::string_view file;
+                Section section;
+                Shape shape;
+                std::uint32_t color;
+                Text name;
+            };
+            // The pictures of More Radar Icons.
+            static constexpr std::array kKnown{
+                Known{"radar_store", Section::Food, Shape::Square, kPaleBlue, Same("24/7", "24/7", "24/7", "24/7", "24/7 Market")},
+                Known{"radar_donuts", Section::Food, Shape::Square, kPaleBlue,
+                      {"Donuts", "Donuts", "Donuts", "Ciambelle", "Rosquillas", "Пончики", "Пончики", "Rosquinhas",
+                       "Donut Dükkanı"}},
+                Known{"radar_train", Section::Vehicles, Shape::Square, kPeach,
+                      {"Train Station", "Gare", "Bahnhof", "Stazione", "Estación de tren", "Вокзал", "Вокзал",
+                       "Estação de trem", "Tren İstasyonu"}},
+                Known{"radar_intrack", Section::Activities, Shape::Crest, kPeriwinkle,
+                      Same("Inside Track", "Inside Track", "Inside Track", "Inside Track", "At Yarışı")},
+                Known{"radar_casino", Section::Activities, Shape::Crest, kPeriwinkle,
+                      {"Casino", "Casino", "Casino", "Casinò", "Casino", "Казино", "Казино", "Cassino", "Kumarhane"}},
+                Known{"radar_datenude", Section::Activities, Shape::Crest, kPeriwinkle,
+                      {"Strip Club", "Club de strip-tease", "Stripclub", "Strip club", "Club de striptease",
+                       "Стриптиз-клуб", "Стриптиз-клуб", "Clube de strip-tease", "Striptiz Kulübü"}},
+            };
+            blip.picture = mark.texture;
+            if (const auto known = std::ranges::find(kKnown, mark.textureName, &Known::file); known != kKnown.end())
+            {
+                blip.section = known->section;
+                blip.shape = known->shape;
+                blip.color = Color::FromHex(known->color);
+                blip.name = localization::Tr(known->name);
+                return;
+            }
+            blip.section = Section::Services;
+            blip.shape = Shape::Square;
+            blip.color = render::Mix(mark.color, render::colors::kWhite, 0.25f);
+            blip.name = NameFromFile(mark.textureName);
+        }
+
+        void AddCleoMarks(std::vector<Blip>& blips)
+        {
+            for (const cleo_blips::Mark& mark : cleo_blips::Read())
+            {
+                // Without a height it is far below the map, which puts it on the ground.
+                constexpr float kOnTheGround = -1000.0f;
+                const CVector place{mark.x, mark.y, mark.z.value_or(kOnTheGround)};
+                if ((!mark.texture && kKinds[mark.sprite].name == 0) || !IsDiscovered(mark.shortRange, place))
+                {
+                    continue;
+                }
+                Blip& blip = blips.emplace_back();
+                blip.x = place.x;
+                blip.y = place.y;
+                blip.z = place.z;
+                if (mark.texture)
+                {
+                    DescribePicture(mark, blip);
+                }
+                else
+                {
+                    Describe(kKinds[mark.sprite], mark.sprite, blip);
+                }
+            }
         }
     }
 
@@ -261,7 +369,7 @@ namespace parallax::sa::blips
                 continue;
             }
             std::optional<CVector> place = PlaceOfTarget(trace);
-            if (!place || !IsDiscovered(trace, *place))
+            if (!place || !IsDiscovered(trace.m_bShortRange, *place))
             {
                 continue;
             }
@@ -277,11 +385,7 @@ namespace parallax::sa::blips
             const Kind& kind = kKinds[trace.m_nRadarSprite];
             if (kind.name != 0)
             {
-                blip.sprite = trace.m_nRadarSprite;
-                blip.section = kind.section;
-                blip.shape = kind.shape;
-                blip.color = Color::FromHex(kind.color);
-                blip.name = LegendText(kind.name);
+                Describe(kind, trace.m_nRadarSprite, blip);
             }
             else
             {
@@ -294,9 +398,13 @@ namespace parallax::sa::blips
                 }
             }
         }
+        AddCleoMarks(blips);
         // What a mission wants comes before everything else, and the small marks come last.
         std::ranges::stable_sort(blips, {}, [](const Blip& blip)
-                                 { return std::tuple(blip.IsSmall(), blip.sprite != 0, blip.section); });
+                                 {
+                                     const bool colorOnly = blip.sprite == 0 && !blip.picture;
+                                     return std::tuple(blip.IsSmall(), !colorOnly, blip.section);
+                                 });
         return blips;
     }
 }
