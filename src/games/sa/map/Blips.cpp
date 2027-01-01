@@ -7,7 +7,6 @@
 #include <CRadar.h>
 #include <CTheScripts.h>
 #include <CTheZones.h>
-#include <CWorld.h>
 
 #include <algorithm>
 #include <array>
@@ -354,13 +353,13 @@ namespace parallax::sa::blips
                 }
             }
         }
-        // The places of More Radar Icons. The mod gives no height, so the ground at the place is taken.
+        // The places of More Radar Icons. The mod gives no height: MapMarks takes the ground of the map at the place.
         for (more_radar_icons::Place& place : more_radar_icons::Read())
         {
             Blip blip;
             blip.x = place.x;
             blip.y = place.y;
-            blip.z = CWorld::FindGroundZFor3DCoord(place.x, place.y, 1000.0f, nullptr, nullptr);
+            blip.onGround = true;
             blip.section = Section::Services;
             blip.shape = Shape::Square;
             blip.color = Color::FromHex(kWhite);

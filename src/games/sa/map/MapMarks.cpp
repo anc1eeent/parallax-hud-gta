@@ -53,7 +53,7 @@ namespace parallax::sa
             // Scripts sometimes give a height that means "on the ground".
             constexpr float kPlausible = 60.0f;
             const float height = ground.At(blip.x, blip.y);
-            if (std::abs(blip.z - height) > kPlausible)
+            if (blip.onGround || std::abs(blip.z - height) > kPlausible)
             {
                 blip.z = height;
             }

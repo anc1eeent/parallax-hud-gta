@@ -44,6 +44,8 @@ namespace parallax::sa::blips
         bool shopLike = false;
         // A safe house: still shown when the map is zoomed out, as the missions are.
         bool overview = false;
+        // Its height is the ground's, as the map's waypoint takes it. The mod's places have none.
+        bool onGround = false;
 
         bool IsSmall() const
         {
