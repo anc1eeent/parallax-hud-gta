@@ -710,6 +710,91 @@ def pin(c):
     hole(c, lambda: (circle(c, 12, 9, 2.9), c.fill()))
 
 
+def fuel_pump(c):
+    """A fuel pump with its hose."""
+    box(c, 5.2, 2.6, 9.2, 16.6, 1.6)
+    c.fill()
+    box(c, 3.6, 18.8, 12, 2.4, 1.0)
+    c.fill()
+    hole(c, lambda: (box(c, 7.2, 5.2, 5.2, 4.8, 1.0), c.fill()))
+    c.set_line_width(1.8)
+    c.move_to(14, 12)
+    c.line_to(16.9, 12)
+    c.line_to(16.9, 17)
+    c.line_to(20.2, 17)
+    c.line_to(20.2, 8.1)
+    c.line_to(16.6, 4.9)
+    c.stroke()
+
+
+def basketball(c):
+    """A basketball with its seams."""
+    circle(c, 12, 12, 10.5)
+    c.fill()
+
+    def seams():
+        c.set_line_width(1.3)
+        stroke(c, 1.3, (12, 1.5), (12, 22.5))
+        stroke(c, 1.3, (1.5, 12), (22.5, 12))
+        c.new_sub_path()
+        c.arc(-6, 12, 17, -0.6, 0.6)
+        c.stroke()
+        c.new_sub_path()
+        c.arc(30, 12, 17, math.pi - 0.6, math.pi + 0.6)
+        c.stroke()
+
+    hole(c, seams)
+
+
+def train(c):
+    """The front of a train."""
+    rounded_polygon(c, 2.2, (6, 2.4), (18, 2.4), (20.4, 6), (20.4, 17), (3.6, 17), (3.6, 6))
+    c.fill()
+    box(c, 2.6, 16.6, 18.8, 2.2, 1)
+    c.fill()
+    hole(c, lambda: (box(c, 6.2, 5.4, 4.6, 4.2, 0.8), c.fill(), box(c, 13.2, 5.4, 4.6, 4.2, 0.8), c.fill()))
+    for x in (7, 17):
+        circle(c, x, 20.8, 1.9)
+        c.fill()
+
+
+def clapperboard(c):
+    """A clapperboard with its stripes."""
+    box(c, 2.6, 9.6, 18.8, 12, 1.4)
+    c.fill()
+    box(c, 2.6, 4.2, 18.8, 4.8, 0.9)
+    c.fill()
+
+    def stripes():
+        for x in (5.6, 11.4, 17.2):
+            polygon(c, (x, 9), (x + 2.2, 9), (x + 4.6, 4.2), (x + 2.4, 4.2))
+            c.fill()
+
+    hole(c, stripes)
+
+
+def donut(c):
+    """A ring with a hole and sprinkles."""
+    circle(c, 12, 12, 10.2)
+    c.fill()
+
+    def inside():
+        circle(c, 12, 12, 3.8)
+        c.fill()
+        c.set_line_width(1.5)
+        for x, y in ((8.5, 7.4), (15.6, 8.0), (7.8, 14.6), (16.2, 15.6), (11.9, 17.9)):
+            stroke(c, 1.5, (x - 0.8, y - 0.8), (x + 0.8, y + 0.8))
+
+    hole(c, inside)
+
+
+def military_star(c):
+    """A star in a roundel, as on military vehicles."""
+    circle(c, 12, 12, 10.5)
+    c.fill()
+    hole(c, lambda: (star(c, 12, 12.4, 7), c.fill()))
+
+
 # By the numbers of the game's radar sprites. The ones that never lie on the map as places have no sign: the
 # white square, the player, the cursor, the north and the waypoint.
 SIGNS = {
@@ -776,6 +861,13 @@ SIGNS = {
     67: chevron,
     68: pin,
     69: back_chevron,
+    70: fuel_pump,
+    71: letters("24/7", 11, tracking=0.2),
+    72: basketball,
+    73: train,
+    74: clapperboard,
+    75: donut,
+    76: military_star,
 }
 
 

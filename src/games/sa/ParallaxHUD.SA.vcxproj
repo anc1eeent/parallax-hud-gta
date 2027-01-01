@@ -276,6 +276,7 @@
     <ClCompile Include="map\MapIcons.cpp" />
     <ClCompile Include="map\MapIndex.cpp" />
     <ClCompile Include="map\MapMarks.cpp" />
+    <ClCompile Include="map\MoreRadarIcons.cpp" />
     <ClCompile Include="map\MapNames.cpp" />
     <ClCompile Include="map\MapOverlay.cpp" />
     <ClCompile Include="map\MapRoute.cpp" />
@@ -383,6 +384,7 @@
     <ClInclude Include="map\MapBaking.h" />
     <ClInclude Include="map\MapControls.h" />
     <ClInclude Include="map\MapIcons.h" />
+    <ClInclude Include="map\MoreRadarIcons.h" />
     <ClInclude Include="map\MapIndex.h" />
     <ClInclude Include="map\MapMarks.h" />
     <ClInclude Include="map\MapNames.h" />

@@ -35,6 +35,13 @@ namespace parallax::sa::map_icons
         kChevron,
         kPin,
         kBackChevron,
+        kFuelPump,
+        kTwentyFourSeven,
+        kBasketball,
+        kTrain,
+        kClapperboard,
+        kDonut,
+        kMilitary,
     };
 
     // The size of the shapes with a tip, without their outline.

@@ -7,18 +7,22 @@
 #include <CRadar.h>
 #include <CTheScripts.h>
 #include <CTheZones.h>
+#include <CWorld.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <format>
 #include <optional>
+#include <string>
 #include <tuple>
 
 #include "games/sa/Localization.h"
 #include "games/sa/ModSettings.h"
 #include "games/sa/Multiplayer.h"
+#include "games/sa/map/MoreRadarIcons.h"
 
 namespace parallax::sa::blips
 {
@@ -43,6 +47,7 @@ namespace parallax::sa::blips
             Shape shape = Shape::Octagon;
             std::uint32_t color = kGold;
             int name = 0; // 0: such a mark never lies on the map
+            bool shopLike = false;
         };
 
         // By the number of the radar sprite.
@@ -93,6 +98,7 @@ namespace parallax::sa::blips
             activity(RADAR_SPRITE_RACE, 30);
             activity(RADAR_SPRITE_SCHOOL, 33);
             activity(RADAR_SPRITE_DATEDISCO, 45);
+            kinds[RADAR_SPRITE_DATEDISCO].shopLike = true; // clubs hide from afar as the bars and restaurants do
             activity(RADAR_SPRITE_TRUCK, 48);
             activity(RADAR_SPRITE_CASH, 51);
             activity(RADAR_SPRITE_FLAG, 52);
@@ -123,6 +129,58 @@ namespace parallax::sa::blips
             place(RADAR_SPRITE_POLICE, Section::Services, kWhite, 27);
             return kinds;
         }();
+
+        // The pictures of More Radar Icons, by the name of their texture. The map draws them as its own marks: a sign
+        // on a shape, in the color of their part of the index. Which sign fits which picture is a choice made here.
+        // The index shows the label, or the texture's own name where there is none.
+        struct PictureKind
+        {
+            const char* texture;
+            const char* label;
+            Section section;
+            Shape shape;
+            std::uint32_t color;
+            int sign; // a radar sprite of the game, or one of the map's own
+            bool shopLike = false;
+        };
+
+        constexpr PictureKind kPlainPlace{"", nullptr, Section::Services, Shape::Square, kWhite, map_icons::kPin};
+
+        constexpr std::array kPictureKinds{
+            PictureKind{"radar_datenude", "Strip Club", Section::Activities, Shape::Crest, kPeriwinkle,
+                        RADAR_SPRITE_DATEDISCO, true},
+            PictureKind{"radar_donuts", "Donut Shop", Section::Food, Shape::Square, kPaleBlue, map_icons::kDonut},
+            PictureKind{"radar_store", "24/7", Section::Food, Shape::Square, kPaleBlue, map_icons::kTwentyFourSeven},
+            PictureKind{"radar_train", "Train Station", Section::Vehicles, Shape::Square, kPeach, map_icons::kTrain},
+            PictureKind{"radar_intrack", "Horse Betting", Section::Activities, Shape::Crest, kPeriwinkle,
+                        RADAR_SPRITE_CASH},
+            PictureKind{"radar_casino", "Casino", Section::Activities, Shape::Crest, kPeriwinkle,
+                        RADAR_SPRITE_MAFIACASINO},
+            PictureKind{"radar_sexshop", "Sex Shop", Section::Style, Shape::Square, kPink, RADAR_SPRITE_GIRLFRIEND},
+            PictureKind{"radar_carbomb", "Car Bomb", Section::Services, Shape::Square, kWhite, RADAR_SPRITE_FIRE},
+            PictureKind{"radar_motel", "Motel", Section::Personal, Shape::Hexagon, kGreen, RADAR_SPRITE_PROPERTYG},
+            PictureKind{"radar_building", "Building", Section::Services, Shape::Square, kWhite, map_icons::kPin},
+            PictureKind{"radar_plandept", "Planning Department", Section::Services, Shape::Square, kWhite,
+                        map_icons::kBook},
+            PictureKind{"radar_triathlon", "Triathlon", Section::Activities, Shape::Crest, kPeriwinkle, RADAR_SPRITE_RACE},
+            PictureKind{"radar_cycling", "Cycle Race", Section::Activities, Shape::Crest, kPeriwinkle, RADAR_SPRITE_RACE},
+            PictureKind{"radar_factory", "Factory", Section::Services, Shape::Square, kWhite, map_icons::kPin},
+            PictureKind{"radar_military", "Military Base", Section::Services, Shape::Square, kWhite, map_icons::kMilitary},
+            PictureKind{"radar_film", "Movie Studio", Section::Activities, Shape::Crest, kPeriwinkle,
+                        map_icons::kClapperboard},
+            PictureKind{"radar_burglary", "Burglary", Section::Missions, Shape::Octagon, kGold, RADAR_SPRITE_QMARK},
+            PictureKind{"radar_studio", "Film Studio", Section::Activities, Shape::Crest, kPeriwinkle,
+                        map_icons::kClapperboard},
+            PictureKind{"radar_basketball", "Basketball Court", Section::Activities, Shape::Crest, kPeriwinkle,
+                        map_icons::kBasketball},
+        };
+
+        PictureKind PictureKindOf(const std::string& texture)
+        {
+            const auto found = std::ranges::find_if(kPictureKinds, [&](const PictureKind& kind)
+                                                    { return _stricmp(kind.texture, texture.c_str()) == 0; });
+            return found != kPictureKinds.end() ? *found : kPlainPlace;
+        }
 
         // The name of a mark without a sprite tells what kind of thing it is on.
         int NameOfColoredMark(const tRadarTrace& trace)
@@ -275,12 +333,14 @@ namespace parallax::sa::blips
             blip.y = place->y;
             blip.z = place->z;
             const Kind& kind = kKinds[trace.m_nRadarSprite];
+            blip.overview = trace.m_nRadarSprite == RADAR_SPRITE_SAVEGAME;
             if (kind.name != 0)
             {
                 blip.sprite = trace.m_nRadarSprite;
                 blip.section = kind.section;
                 blip.shape = kind.shape;
                 blip.color = Color::FromHex(kind.color);
+                blip.shopLike = kind.shopLike;
                 blip.name = LegendText(kind.name);
             }
             else
@@ -293,6 +353,43 @@ namespace parallax::sa::blips
                     DescribeOnline(trace, blip);
                 }
             }
+        }
+        // The places of More Radar Icons. The mod gives no height, so the ground at the place is taken.
+        for (more_radar_icons::Place& place : more_radar_icons::Read())
+        {
+            Blip blip;
+            blip.x = place.x;
+            blip.y = place.y;
+            blip.z = CWorld::FindGroundZFor3DCoord(place.x, place.y, 1000.0f, nullptr);
+            blip.section = Section::Services;
+            blip.shape = Shape::Square;
+            blip.color = Color::FromHex(kWhite);
+            blip.name = place.name.empty() ? LegendText(56) : std::move(place.name);
+            blip.overview = place.sprite == RADAR_SPRITE_SAVEGAME;
+            if (place.picture)
+            {
+                const PictureKind picture = PictureKindOf(blip.name);
+                blip.sprite = picture.sign;
+                blip.section = picture.section;
+                blip.shape = picture.shape;
+                blip.color = Color::FromHex(picture.color);
+                blip.shopLike = picture.shopLike;
+                if (picture.label)
+                {
+                    blip.name = picture.label;
+                }
+            }
+            else if (place.sprite > 0 && place.sprite < RADAR_SPRITE_COUNT && kKinds[place.sprite].name != 0)
+            {
+                const Kind& kind = kKinds[place.sprite];
+                blip.sprite = place.sprite;
+                blip.section = kind.section;
+                blip.shape = kind.shape;
+                blip.color = Color::FromHex(kind.color);
+                blip.shopLike = kind.shopLike;
+                blip.name = LegendText(kind.name);
+            }
+            blips.push_back(std::move(blip));
         }
         // What a mission wants comes before everything else, and the small marks come last.
         std::ranges::stable_sort(blips, {}, [](const Blip& blip)

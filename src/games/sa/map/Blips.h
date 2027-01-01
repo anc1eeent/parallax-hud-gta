@@ -40,6 +40,10 @@ namespace parallax::sa::blips
         // Of the icon. The players and vehicles of a server are many and stand close together: they are small, take no
         // room from other marks and aren't in the index.
         float size = 1.0f;
+        // Shops and the like hide from afar, as the bars and restaurants do.
+        bool shopLike = false;
+        // A safe house: still shown when the map is zoomed out, as the missions are.
+        bool overview = false;
 
         bool IsSmall() const
         {
