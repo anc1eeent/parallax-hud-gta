@@ -1056,19 +1056,18 @@ namespace parallax::sa::key_bindings
 
     int SchemeCount()
     {
-        return kReadyMadeCount + (OwnKeys() ? 1 : 0);
+        return kReadyMadeCount;
     }
 
     std::string SchemeName(int scheme)
     {
-        static constexpr std::array<Text, kReadyMadeCount + 1> kNames{{
+        static constexpr std::array<Text, kReadyMadeCount> kNames{{
             {"Default", "Par défaut", "Standard", "Predefinito", "Predeterminado", "Стандартна", "Стандартная",
              "Padrão"},
             {"Modern", "Moderne", "Modern", "Moderno", "Moderno", "Сучасна", "Современная", "Moderno"},
             {"Left-Handed", "Gaucher", "Linkshänder", "Mancino", "Zurdo", "Для шульги", "Для левши", "Canhoto"},
-            {"Custom", "Personnalisé", "Eigene", "Personalizzato", "Personalizado", "Власна", "Своя", "Personalizado"},
         }};
-        return std::string(Tr(kNames[std::clamp(scheme, 0, kReadyMadeCount)]));
+        return std::string(Tr(kNames[std::clamp(scheme, 0, kReadyMadeCount - 1)]));
     }
 
     int CurrentScheme()
@@ -1080,13 +1079,13 @@ namespace parallax::sa::key_bindings
         }
         // Keys changed outside the mod, on the stock page or by an older version, are the player's own too.
         RememberOwnKeys();
-        return kReadyMadeCount;
+        return 0;
     }
 
     void ApplyScheme(int scheme)
     {
         RememberOwnKeys();
-        WriteAll(scheme >= kReadyMadeCount && OwnKeys() ? *OwnKeys() : ReadyMade(scheme));
+        WriteAll(ReadyMade(std::clamp(scheme, 0, kReadyMadeCount - 1)));
     }
 
     void StartCapture()

@@ -17,7 +17,6 @@
 #include "games/sa/Brightness.h"
 #include "games/sa/KeyBindings.h"
 #include "games/sa/ModSettings.h"
-#include "games/sa/ModsTab.h"
 #include "games/sa/VideoSettings.h"
 
 namespace parallax::sa::game_settings
@@ -126,28 +125,6 @@ namespace parallax::sa::game_settings
             {"Very High", "Très élevée", "Sehr hoch", "Molto alta", "Muy alta", "Дуже високі", "Очень высокие",
              "Muito alta"},
         }};
-        // In the order of the game's languages (eLanguage), each in its own language.
-        constexpr std::array<Text, 5> kLanguages{
-            localization::Same("English"),  localization::Same("Français"), localization::Same("Deutsch"),
-            localization::Same("Italiano"), localization::Same("Español"),
-        };
-        // In the order of mod_settings::kMapHeights.
-        constexpr std::array<Text, mod_settings::kMapHeights.size()> kMapResolutions{
-            localization::Same("540p"),
-            localization::Same("720p"),
-            localization::Same("900p"),
-            Text{"Same as Screen", "Comme l'écran", "Wie der Bildschirm", "Come lo schermo", "Como la pantalla",
-                 "Як в екрана", "Как у экрана", "Igual à tela"},
-        };
-        // In the order of mod_settings::Menus.
-        constexpr std::array<Text, 5> kMenuLanguages{
-            Text{"Same as the Game", "Comme le jeu", "Wie das Spiel", "Come il gioco", "Como el juego", "Як у грі",
-                 "Как в игре", "Igual ao jogo"},
-            localization::Same("English"),
-            localization::Same("Українська"),
-            localization::Same("Русский"),
-            localization::Same("Português (Brasil)"),
-        };
 
         // In the order of mod_settings::Buttons.
         constexpr std::array<Text, 3> kButtonIcons{
@@ -387,39 +364,7 @@ namespace parallax::sa::game_settings
             },
         };
 
-        constexpr std::array kStartMenus{
-            Text{localization::Same("Panorama", "Панорама", "Панорама")},
-            Text{"Simple", "Simple", "Schlicht", "Semplice", "Sencillo", "Просте", "Простое", "Simples"},
-        };
-
         constexpr std::array kHudOptions{
-            Option{
-                .label = {"Start Menu", "Menu de démarrage", "Startmenü", "Menu iniziale", "Menú de inicio",
-                          "Стартове меню", "Стартовое меню", "Menu inicial"},
-                .description = {
-                    "What is behind the start menu: a living town, or a plain background. The plain one opens sooner "
-                    "and runs at more frames per second.",
-                    "Ce qu'il y a derrière le menu de démarrage\u00A0: une ville animée ou un fond uni. Le fond uni "
-                    "s'ouvre plus vite et tourne à plus d'images par seconde.",
-                    "Was hinter dem Startmenü liegt: eine belebte Stadt oder ein schlichter Hintergrund. Der schlichte "
-                    "öffnet sich schneller und läuft mit mehr Bildern pro Sekunde.",
-                    "Cosa c'è dietro il menu iniziale: una città viva o uno sfondo semplice. Quello semplice si apre "
-                    "prima e gira a più fotogrammi al secondo.",
-                    "Lo que hay detrás del menú de inicio: una ciudad viva o un fondo sencillo. El sencillo se abre "
-                    "antes y funciona a más fotogramas por segundo.",
-                    "Що видно за стартовим меню: живе місто чи просте тло. Просте відкривається швидше й дає більше "
-                    "кадрів за секунду.",
-                    "Что видно за стартовым меню: живой город или простой фон. Простое открывается быстрее и даёт "
-                    "больше кадров в секунду.",
-                    "O que fica atrás do menu inicial: uma cidade viva ou um fundo simples. O simples abre mais "
-                    "rápido e roda com mais quadros por segundo.",
-                },
-                .kind = Kind::Choice,
-                .choices = kStartMenus,
-                .get = [] { return mod_settings::Panorama() ? 0 : 1; },
-                .set = [](int value) { mod_settings::SetPanorama(value == 0); },
-                .restore = [] { mod_settings::SetPanorama(true); },
-            },
             Option{
                 .label = localization::Same("HUD"),
                 .description = {
@@ -673,37 +618,6 @@ namespace parallax::sa::game_settings
                 .set = [](int value) { FrontEndMenuManager.m_bPrefsVsync = value != 0; },
                 .restore = [] { FrontEndMenuManager.m_bPrefsVsync = true; },
             },
-            Option{
-                .label = {"Map Resolution", "Résolution de la carte", "Kartenauflösung", "Risoluzione della mappa",
-                          "Resolución del mapa", "Роздільність карти", "Разрешение карты", "Resolução do mapa"},
-                .description = {
-                    "Choose less if the 3D map is slow on your PC. The map gets softer, names and icons stay sharp.",
-                    "Réduisez-la si la carte 3D est lente sur votre PC. La carte devient plus floue, les noms et les "
-                    "icônes restent nets.",
-                    "Wähle weniger, wenn die 3D-Karte auf deinem PC langsam ist. Die Karte wird weicher, Namen und "
-                    "Symbole bleiben scharf.",
-                    "Riducila se la mappa 3D è lenta sul tuo PC. La mappa diventa più morbida, nomi e icone restano "
-                    "nitidi.",
-                    "Redúcela si el mapa 3D va lento en tu PC. El mapa se ve más suave; los nombres y los iconos siguen "
-                    "nítidos.",
-                    "Оберіть меншу, якщо 3D-карта на вашому ПК гальмує. Карта стане м'якшою, назви й значки лишаться "
-                    "чіткими.",
-                    "Выберите меньшее, если 3D-карта на вашем ПК тормозит. Карта станет мягче, названия и значки "
-                    "останутся чёткими.",
-                    "Escolha menos se o mapa 3D estiver lento no seu PC. O mapa fica mais suave, mas nomes e ícones "
-                    "continuam nítidos.",
-                },
-                .kind = Kind::Choice,
-                .choices = kMapResolutions,
-                .get = [] {
-                    const auto& heights = mod_settings::kMapHeights;
-                    return static_cast<int>(std::ranges::find(heights, mod_settings::MapHeight()) - heights.begin());
-                },
-                .set = [](int value) {
-                    mod_settings::SetMapHeight(mod_settings::kMapHeights[static_cast<std::size_t>(value)]);
-                },
-                .restore = [] { mod_settings::SetMapHeight(0); },
-            },
         };
 
         constexpr std::array kGraphicsSections{
@@ -765,7 +679,7 @@ namespace parallax::sa::game_settings
             localization::Same("Radio Los Santos"),
             localization::Same("Radio X"),
             localization::Same("CSR 103.9"),
-            localization::Same("K-Jah West"),
+            localization::Same("Non Stop Pop FM"),
             localization::Same("Master Sounds 98.3"),
             localization::Same("WCTR"),
             {"User Tracks", "Pistes perso", "Eigene Titel", "Brani personali", "Pistas propias", "Власна музика",
@@ -929,66 +843,6 @@ namespace parallax::sa::game_settings
                     kUserTrackOptions},
         };
 
-        // --- Language ---------------------------------------------------------------------------
-
-        constexpr std::array kLanguageOptions{
-            Option{
-                .label = {"Game Language", "Langue du jeu", "Sprache des Spiels", "Lingua del gioco",
-                          "Idioma del juego", "Мова гри", "Язык игры", "Idioma do jogo"},
-                .description = {
-                    "Language of the game's own texts and subtitles.",
-                    "Langue des textes et des sous-titres du jeu.",
-                    "Sprache der Texte und Untertitel des Spiels.",
-                    "Lingua dei testi e dei sottotitoli del gioco.",
-                    "Idioma de los textos y subtítulos del juego.",
-                    "Мова текстів і субтитрів самої гри.",
-                    "Язык текстов и субтитров самой игры.",
-                    "Idioma dos textos e legendas do próprio jogo.",
-                },
-                .kind = Kind::Choice,
-                .choices = kLanguages,
-                .get = [] { return static_cast<int>(FrontEndMenuManager.m_nPrefsLanguage); },
-                .set = [](int value) {
-                    // What the stock Language page does: reload the texts in the new language.
-                    FrontEndMenuManager.m_nPrefsLanguage = static_cast<char>(value);
-                    FrontEndMenuManager.m_bReinitLanguageSettings = true;
-                    FrontEndMenuManager.InitialiseChangedLanguageSettings(false);
-                },
-                // The game has no default language to go back to: Restore keeps it.
-            },
-            Option{
-                .label = {"Menu Language", "Langue des menus", "Sprache der Menüs", "Lingua dei menu",
-                          "Idioma de los menús", "Мова меню", "Язык меню", "Idioma do menu"},
-                .description = {
-                    "Language of these menus and of the map. The game itself has no Ukrainian, Russian or Portuguese, so "
-                    "its subtitles stay in the language above.",
-                    "Langue de ces menus et de la carte. Le jeu n'existe ni en ukrainien, ni en russe, ni en portugais\u00A0: "
-                    "ses sous-titres restent dans la langue ci-dessus.",
-                    "Sprache dieser Menüs und der Karte. Das Spiel selbst gibt es nicht auf Ukrainisch, Russisch "
-                    "oder Portugiesisch, seine Untertitel bleiben in der Sprache darüber.",
-                    "Lingua di questi menu e della mappa. Il gioco non esiste in ucraino, in russo o in portoghese, "
-                    "quindi i suoi sottotitoli restano nella lingua qui sopra.",
-                    "Idioma de estos menús y del mapa. El juego no está en ucraniano, ruso ni portugués, así que sus "
-                    "subtítulos siguen en el idioma de arriba.",
-                    "Мова цих меню й карти. У самій грі немає української, російської та португальської, тому "
-                    "субтитри лишаються мовою, вибраною вище.",
-                    "Язык этих меню и карты. В самой игре нет украинского, русского и португальского, поэтому "
-                    "субтитры остаются на языке, выбранном выше.",
-                    "Idioma destes menus e do mapa. O jogo em si não tem ucraniano, russo nem português, então as "
-                    "legendas continuam no idioma acima.",
-                },
-                .kind = Kind::Choice,
-                .choices = kMenuLanguages,
-                .get = [] { return static_cast<int>(mod_settings::MenuLanguage()); },
-                .set = [](int value) { mod_settings::SetMenuLanguage(static_cast<mod_settings::Menus>(value)); },
-                // Restore keeps this one too: nobody wants to look for it in another language.
-            },
-        };
-
-        constexpr std::array kLanguageSections{
-            Section{{"LANGUAGE", "LANGUE", "SPRACHE", "LINGUA", "IDIOMA", "МОВА", "ЯЗЫК", "IDIOMA"}, kLanguageOptions},
-        };
-
         constexpr std::array kTabs{
             Tab{.title = {"CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES", "КЕРУВАННЯ", "УПРАВЛЕНИЕ",
                           "CONTROLES"},
@@ -999,8 +853,6 @@ namespace parallax::sa::game_settings
             Tab{{"GRAPHICS", "GRAPHISMES", "GRAFIK", "GRAFICA", "GRÁFICOS", "ГРАФІКА", "ГРАФИКА",
                  "GRÁFICOS"}, kGraphicsSections},
             Tab{.title = localization::Same("AUDIO", "ЗВУК", "ЗВУК", "ÁUDIO"), .sections = kAudioSections, .playsRadio = true},
-            Tab{{"LANGUAGE", "LANGUE", "SPRACHE", "LINGUA", "IDIOMA", "МОВА", "ЯЗЫК", "IDIOMA"}, kLanguageSections},
-            Tab{.title = {"MODS", "MODS", "MODS", "MOD", "MODS", "МОДИ", "МОДЫ", "MODS"}, .page = Page::Mods},
         };
 
         // --- Saving -----------------------------------------------------------------------------
@@ -1028,7 +880,7 @@ namespace parallax::sa::game_settings
     std::span<const Tab> Tabs()
     {
         const std::span<const Tab> tabs = kTabs;
-        return mods_tab::IsAvailable() ? tabs : tabs.first(tabs.size() - 1);
+        return tabs;
     }
 
     void MarkChanged()
