@@ -360,7 +360,7 @@ namespace parallax::sa::blips
             Blip blip;
             blip.x = place.x;
             blip.y = place.y;
-            blip.z = CWorld::FindGroundZFor3DCoord(place.x, place.y, 1000.0f, nullptr);
+            blip.z = CWorld::FindGroundZFor3DCoord(place.x, place.y, 1000.0f, nullptr, nullptr);
             blip.section = Section::Services;
             blip.shape = Shape::Square;
             blip.color = Color::FromHex(kWhite);
