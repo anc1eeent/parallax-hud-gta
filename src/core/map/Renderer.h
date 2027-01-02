@@ -9,6 +9,7 @@
 
 #include "core/map/Camera.h"
 #include "core/map/Overlay.h"
+#include "core/map/PlainColors.h"
 #include "core/map/Scene.h"
 
 #include <chrono>
@@ -29,6 +30,7 @@ namespace parallax::map
         float opacity = 1.0f;
         float lineScale = 1.0f; // pixels for a unit of a line's width
         float buildings = 1.0f; // how opaque they are: in a small window the roads behind towers have to be seen
+        std::optional<PlainColors> plain; // for the simple look instead of the 3D one
     };
 
     // How things look, depending on where the map is drawn.
@@ -37,6 +39,7 @@ namespace parallax::map
         float distance = 0.0f;  // from which the whole screen would show everything as small as it is here
         float lineScale = 1.0f; // pixels for a unit of a line's width
         float buildings = 1.0f; // how opaque they are
+        std::optional<PlainColors> plain;
     };
 
     class Renderer
@@ -105,6 +108,7 @@ namespace parallax::map
             Matrix camera{};
             std::uint32_t linesVersion = 0;
             std::uint32_t coverVersion = 0;
+            std::optional<PlainColors> plain;
 
             bool operator==(const Content&) const = default;
         };

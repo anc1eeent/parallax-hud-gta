@@ -347,6 +347,7 @@
     <ClInclude Include="..\..\core\map\HeightGrid.h" />
     <ClInclude Include="..\..\core\map\Outline.h" />
     <ClInclude Include="..\..\core\map\Overlay.h" />
+    <ClInclude Include="..\..\core\map\PlainColors.h" />
     <ClInclude Include="..\..\core\map\Renderer.h" />
     <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />

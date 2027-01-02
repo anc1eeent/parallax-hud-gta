@@ -58,6 +58,7 @@ namespace parallax::map
             float opacity = 1.0f;
             Depth depth = Depth::Write;
             Area area = Area::Everywhere;
+            std::optional<std::uint32_t> color = std::nullopt; // instead of those in its corners: 0xRRGGBB
         };
 
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
@@ -130,16 +131,17 @@ namespace parallax::map
             }
         }
 
-        // The color of a layer comes from its corners. On flat things the light changes it.
+        // The color of a layer comes from its corners, unless it has one for everything. On flat things the light changes it.
         void SetSurface(IDirect3DDevice9* device, const Scene& scene, const Pass& pass)
         {
+            device->SetTextureStageState(0, D3DTSS_COLORARG1, pass.color ? D3DTA_TFACTOR : D3DTA_DIFFUSE);
             device->SetTexture(0, pass.lit ? scene.light.Get() : nullptr);
             // A half in the light map leaves the color as it is, more is brighter.
             device->SetTextureStageState(0, D3DTSS_COLOROP, pass.lit ? D3DTOP_MODULATE2X : D3DTOP_SELECTARG1);
 
             const bool transparent = pass.opacity < 1.0f || pass.layer == Layer::Tunnels;
             device->SetRenderState(D3DRS_ALPHABLENDENABLE, transparent);
-            device->SetRenderState(D3DRS_TEXTUREFACTOR, OpacityFactor(pass.opacity));
+            device->SetRenderState(D3DRS_TEXTUREFACTOR, OpacityFactor(pass.opacity) | pass.color.value_or(0));
             device->SetRenderState(D3DRS_ZWRITEENABLE, pass.depth == Depth::Write);
 
             device->SetRenderState(D3DRS_STENCILENABLE, pass.area != Area::Everywhere);
@@ -873,7 +875,8 @@ namespace parallax::map
     bool Renderer::DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
                                const Window* window)
     {
-        const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion};
+        const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion,
+                              window ? window->plain : std::nullopt};
         if (picture_ && picture_->content != content)
         {
             AdaptSmoothness();
@@ -907,7 +910,8 @@ namespace parallax::map
         const float smaller = window ? static_cast<float>(description.Height) / static_cast<float>(height) : 1.0f;
         const Look look{.distance = camera.distance * smaller,
                         .lineScale = window ? window->lineScale : static_cast<float>(height) / 1080.0f,
-                        .buildings = window ? window->buildings : 1.0f};
+                        .buildings = window ? window->buildings : 1.0f,
+                        .plain = content.plain};
 
         if (picture_->content != content)
         {
@@ -959,9 +963,9 @@ namespace parallax::map
         gpu_.Start(device);
         const bool stencil = HasStencil(device);
         device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | (stencil ? D3DCLEAR_STENCIL : 0),
-                      scene.waterColor, 1.0f, 0);
+                      look.plain ? 0xFF000000 | look.plain->water : scene.waterColor, 1.0f, 0);
         SetStates(device, camera);
-        SetCover(device, camera, cover_.Get());
+        SetCover(device, camera, look.plain ? nullptr : cover_.Get());
 
         std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> visible;
         std::array<std::vector<const Tile*>, static_cast<std::size_t>(Detail::Count)> clear; // not under the cover
@@ -998,16 +1002,52 @@ namespace parallax::map
                               : look.distance > kSimpleFrom ? Detail::Simple
                                                             : Detail::Full;
         const bool seeThrough = look.buildings < 1.0f;
+        stats_ = {};
+        const Area onLand = stencil ? Area::Land : Area::Everywhere;
+        if (look.plain)
+        {
+            // No building hides a road here, and neither does a hill.
+            const PlainColors& plain = *look.plain;
+            const float whole = stencil ? narrow : 0.0f;
+            const Pass passes[] = {
+                {.layer = Layer::Decks, .detail = detail, .color = plain.land},
+                {.layer = Layer::Ground, .detail = detail, .area = onLand, .color = plain.land},
+                {.layer = Layer::Cliffs, .detail = detail, .area = onLand, .color = plain.land},
+                {.layer = Layer::Water, .detail = detail, .color = plain.water},
+                {.layer = Layer::Sea, .detail = Detail::Simple, .color = plain.water},
+                {.layer = Layer::Roads, .shift = kHillShift, .opacity = whole, .depth = Depth::Test, .area = Area::OnLand,
+                 .color = plain.road},
+                {.layer = Layer::Highways, .shift = kHillShift, .opacity = whole, .depth = Depth::Test,
+                 .area = Area::OnLand, .color = plain.highway},
+                {.layer = Layer::Tracks, .shift = 0.7f, .opacity = thin, .color = plain.track},
+                {.layer = Layer::HighwayEdges, .shift = 0.8f, .opacity = thin, .color = plain.highwayEdge},
+                {.layer = Layer::Roads, .shift = 1.1f, .opacity = narrow, .color = plain.road},
+                {.layer = Layer::Highways, .shift = 1.4f, .opacity = narrow, .color = plain.highway},
+                {.layer = Layer::FarRoads, .detail = Detail::Far, .shift = 1.2f, .opacity = wide, .color = plain.road},
+                {.layer = Layer::FarHighways, .detail = Detail::Far, .shift = 1.5f, .opacity = wide, .color = plain.highway},
+                {.layer = Layer::Tunnels, .shift = 1.5f, .opacity = thin, .depth = Depth::Test, .color = plain.road},
+            };
+            for (const Pass& pass : passes)
+            {
+                if (pass.opacity > 0.0f)
+                {
+                    DrawLayer(device, scene, camera, look, pass, visible[static_cast<std::size_t>(pass.detail)], stats_);
+                }
+            }
+            device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+            DrawLines(device, camera, look, overlay.lines, stats_);
+            gpu_.Stop();
+            return;
+        }
 
         // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
         // meet, the road of one covers the edge of the other. Things with holes last.
         const Pass passes[] = {
             {.layer = Layer::Buildings, .detail = detail, .opacity = seeThrough ? 0.0f : 1.0f},
             {.layer = Layer::Decks, .detail = detail, .lit = true},
-            {.layer = Layer::Ground, .detail = detail, .lit = true,
-             .area = stencil ? Area::Land : Area::Everywhere},
+            {.layer = Layer::Ground, .detail = detail, .lit = true, .area = onLand},
             // The light lies over the map from above, so it would be smeared down a steep face.
-            {.layer = Layer::Cliffs, .detail = detail, .area = stencil ? Area::Land : Area::Everywhere},
+            {.layer = Layer::Cliffs, .detail = detail, .area = onLand},
             {.layer = Layer::Water, .detail = detail, .lit = true},
             {.layer = Layer::Sea, .detail = Detail::Simple, .lit = true},
             {.layer = Layer::Roads, .lit = true, .shift = kHillShift, .opacity = hidden, .depth = Depth::Test,
@@ -1025,7 +1065,6 @@ namespace parallax::map
             {.layer = Layer::Tunnels, .lit = true, .shift = 1.5f, .opacity = thin, .depth = Depth::Test},
             {.layer = Layer::Details, .shift = kDetailShift, .opacity = nearby},
         };
-        stats_ = {};
         for (const Pass& pass : passes)
         {
             if (pass.opacity > 0.0f)

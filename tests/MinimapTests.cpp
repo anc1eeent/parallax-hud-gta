@@ -3,12 +3,14 @@
 #include <cmath>
 #include <optional>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "core/Presence.h"
 #include "core/map/Camera.h"
 #include "core/map/Follow.h"
 #include "core/map/Guide.h"
+#include "core/map/PlainColors.h"
 
 using namespace parallax;
 using map::Vector;
@@ -135,6 +137,32 @@ TEST_CASE("a bend is a turn only at a junction")
 
     guide.Start(Stairs(), {});
     CHECK_FALSE(guide.NextTurn());
+}
+
+TEST_CASE("the simple map is light by day, dark at night and something between at dawn and at dusk")
+{
+    CHECK(map::Darkness(12.0f) == 0.0f);
+    CHECK(map::Darkness(7.0f) == doctest::Approx(0.0f));
+    CHECK(map::Darkness(19.5f) == doctest::Approx(0.0f));
+    for (const float night : {0.0f, 3.0f, 5.5f, 21.0f, 23.99f})
+    {
+        CHECK(map::Darkness(night) == 1.0f);
+    }
+    for (const auto& [earlier, later] : {std::pair(5.6f, 6.9f), std::pair(20.9f, 19.6f)}) // from dark to light
+    {
+        CHECK(map::Darkness(earlier) > map::Darkness(later));
+        CHECK(map::Darkness(earlier) < 1.0f);
+        CHECK(map::Darkness(later) > 0.0f);
+    }
+
+    const map::PlainColors light{.land = 0xFF8000, .water = 0x0000FF, .road = 0xFFFFFF};
+    const map::PlainColors dark{.land = 0x008000, .water = 0x000001, .road = 0x000000};
+    CHECK(Mix(light, dark, 0.0f) == light);
+    CHECK(Mix(light, dark, 1.0f) == dark);
+    const map::PlainColors middle = Mix(light, dark, 0.5f);
+    CHECK(middle.land == 0x808000);
+    CHECK(middle.water == 0x000080);
+    CHECK(middle.road == 0x808080);
 }
 
 TEST_CASE("a part of the HUD comes at once, stays a while and goes slowly")
