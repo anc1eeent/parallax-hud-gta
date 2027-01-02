@@ -18,11 +18,42 @@
 
 namespace parallax::map
 {
+    // A part of the screen for the map, in pixels.
+    struct Window
+    {
+        float left = 0.0f;
+        float top = 0.0f;
+        int width = 0;
+        int height = 0;
+        float radius = 0.0f; // of its corners
+        float opacity = 1.0f;
+        float lineScale = 1.0f; // pixels for a unit of a line's width
+        float buildings = 1.0f; // how opaque they are: in a small window the roads behind towers have to be seen
+    };
+
+    // How things look, depending on where the map is drawn.
+    struct Look
+    {
+        float distance = 0.0f;  // from which the whole screen would show everything as small as it is here
+        float lineScale = 1.0f; // pixels for a unit of a line's width
+        float buildings = 1.0f; // how opaque they are
+    };
+
     class Renderer
     {
     public:
+        // The name tells the maps apart in the log.
+        explicit Renderer(const char* name = "Map") : name_(name)
+        {
+        }
+
         // Fills the screen with the map and what the game adds to it. Call inside the game's 2D pass.
         void Draw(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
+
+        // The same in a window, while the game goes on around it. Things that would be too small there are left out.
+        // Returns false if this video card can't do it.
+        bool DrawWindow(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                        const Window& window);
 
         // Direct3D can't restart while something of the map lives in video memory. Call when the device is
         // lost, when it shuts down and when the map closes; the next Draw() makes it all again.
@@ -90,14 +121,19 @@ namespace parallax::map
             std::optional<Content> content;
         };
 
-        bool PreparePicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen);
+        bool DrawOn(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                    const Window* window);
+        bool PreparePicture(IDirect3DDevice9* device, D3DFORMAT format, UINT width, UINT height, bool reduced);
         ComPtr<IDirect3DDevice9> Direct3D() const;
         bool CheckDepth(IDirect3DDevice9* device, const Camera& camera);
-        bool DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
+        bool DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                         const Window* window);
         void AdaptSmoothness();
         void PrepareCover(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay);
-        void DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera);
+        void DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                       const Look& look);
 
+        const char* name_;
         Stats stats_;
         GpuClock gpu_;
         std::optional<Picture> picture_;

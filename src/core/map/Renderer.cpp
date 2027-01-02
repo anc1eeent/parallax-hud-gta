@@ -63,10 +63,10 @@ namespace parallax::map
         // Roads lie almost exactly on the ground, so the depth buffer can't tell which one is on top. A layer
         // with a shift is drawn in its place but compared as if it were nearer. The shift stays below the height
         // of a bridge, or the road under it would show through.
-        void SetShift(IDirect3DDevice9* device, const Camera& camera, float shift)
+        void SetShift(IDirect3DDevice9* device, const Camera& camera, const Look& look, float shift)
         {
             // The simplified ground of the far view follows the real one less exactly.
-            const float meters = shift * std::min(1.0f + camera.distance / 1500.0f, 2.4f);
+            const float meters = shift * std::min(1.0f + look.distance / 1500.0f, 2.4f);
             D3DMATRIX projection = ToDirect3D(camera.projection);
             projection.m[3][2] *= 1.0f + meters / camera.distance;
             device->SetTransform(D3DTS_PROJECTION, &projection);
@@ -148,11 +148,11 @@ namespace parallax::map
             device->SetRenderState(D3DRS_STENCILPASS, marks ? D3DSTENCILOP_REPLACE : D3DSTENCILOP_INCRSAT);
         }
 
-        void DrawLayer(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, const Pass& pass,
-                       std::span<const Tile* const> tiles, Renderer::Stats& stats)
+        void DrawLayer(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, const Look& look,
+                       const Pass& pass, std::span<const Tile* const> tiles, Renderer::Stats& stats)
         {
             SetSurface(device, scene, pass);
-            SetShift(device, camera, pass.shift);
+            SetShift(device, camera, look, pass.shift);
             const std::size_t layer = static_cast<std::size_t>(pass.layer);
             for (const Tile* tile : tiles)
             {
@@ -178,7 +178,8 @@ namespace parallax::map
 
         // The screen has the color of water before anything is drawn, so nobody sees a gap at the shore. Under a cover
         // that color would shine out, and this sheet below everything gives the cover to it as well.
-        void DrawBackground(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, Renderer::Stats& stats)
+        void DrawBackground(IDirect3DDevice9* device, const Scene& scene, const Camera& camera, const Look& look,
+                            Renderer::Stats& stats)
         {
             constexpr float kFar = 30000.0f;
             constexpr float kDepth = -200.0f;
@@ -190,7 +191,7 @@ namespace parallax::map
             device->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
             device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
             device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
-            SetShift(device, camera, 0.0f);
+            SetShift(device, camera, look, 0.0f);
             device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, corners, sizeof(Vertex));
             stats.triangles += 2;
             ++stats.drawCalls;
@@ -199,7 +200,7 @@ namespace parallax::map
         // The sheets of bars take their holes from a picture. Far away the bars of its smaller levels melt into an
         // even haze, so they never flicker. `nearby` is the opacity of fences.
         void DrawBars(IDirect3DDevice9* device, const Scene& scene, const std::vector<bool>& buried, const Camera& camera,
-                      float nearby, Renderer::Stats& stats)
+                      const Look& look, float nearby, Renderer::Stats& stats)
         {
             device->SetFVF(kBarFormat);
             device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
@@ -221,7 +222,7 @@ namespace parallax::map
                 {
                     continue;
                 }
-                SetShift(device, camera, isNearby ? kDetailShift : 0.4f);
+                SetShift(device, camera, look, isNearby ? kDetailShift : 0.4f);
                 device->SetRenderState(D3DRS_TEXTUREFACTOR, OpacityFactor(opacity));
                 device->SetStreamSource(0, tile.vertices.Get(), 0, sizeof(BarVertex));
                 device->SetIndices(tile.indices.Get());
@@ -408,7 +409,7 @@ namespace parallax::map
         }
 
         // Lines lie on top of roads. What is behind a building shines through it, so a line is never lost.
-        void DrawLines(IDirect3DDevice9* device, const Camera& camera, const std::vector<Line>& lines,
+        void DrawLines(IDirect3DDevice9* device, const Camera& camera, const Look& look, const std::vector<Line>& lines,
                        Renderer::Stats& stats)
         {
             D3DVIEWPORT9 viewport{};
@@ -427,16 +428,16 @@ namespace parallax::map
             device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
             device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
             device->SetRenderState(D3DRS_STENCILENABLE, FALSE);
-            SetShift(device, camera, 6.0f);
+            SetShift(device, camera, look, 6.0f);
             static std::vector<Vertex> vertices;
             static std::vector<std::uint16_t> indices;
             vertices.clear();
             indices.clear();
-            constexpr int kBehind = 90; // how opaque it is there, of 255
+            const int hidden = look.buildings < 1.0f ? 150 : 90; // how opaque it is there, of 255
             const auto draw = [&](bool behind)
             {
                 device->SetRenderState(D3DRS_ZFUNC, behind ? D3DCMP_GREATER : D3DCMP_LESSEQUAL);
-                device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(behind ? kBehind : 255, 0, 0, 0));
+                device->SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(behind ? hidden : 255, 0, 0, 0));
                 const UINT triangles = static_cast<UINT>(indices.size() / 3);
                 device->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, static_cast<UINT>(vertices.size()), triangles,
                                                indices.data(), D3DFMT_INDEX16, vertices.data(), sizeof(Vertex));
@@ -461,9 +462,100 @@ namespace parallax::map
                 {
                     drawAll();
                 }
-                MakeBand(line, camera, pixelsPerRadian, height / 1080.0f, vertices, indices);
+                MakeBand(line, camera, pixelsPerRadian, look.lineScale, vertices, indices);
             }
             drawAll();
+        }
+
+        // The states for a picture that is shown pixel by pixel. Its corners decide how opaque it is.
+        void SetPictureStates(IDirect3DDevice9* device, IDirect3DTexture9* picture)
+        {
+            constexpr std::pair<D3DRENDERSTATETYPE, DWORD> kStates[] = {
+                {D3DRS_ZENABLE, D3DZB_FALSE},        {D3DRS_ZWRITEENABLE, FALSE},
+                {D3DRS_SHADEMODE, D3DSHADE_GOURAUD}, {D3DRS_ALPHATESTENABLE, FALSE},
+                {D3DRS_SRCBLEND, D3DBLEND_SRCALPHA}, {D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA},
+                {D3DRS_BLENDOP, D3DBLENDOP_ADD},     {D3DRS_SEPARATEALPHABLENDENABLE, FALSE},
+                {D3DRS_CULLMODE, D3DCULL_NONE},      {D3DRS_FILLMODE, D3DFILL_SOLID},
+                {D3DRS_FOGENABLE, FALSE},            {D3DRS_STENCILENABLE, FALSE},
+                {D3DRS_SCISSORTESTENABLE, FALSE},    {D3DRS_CLIPPLANEENABLE, 0},
+                {D3DRS_COLORWRITEENABLE, 0x0F},      {D3DRS_SRGBWRITEENABLE, FALSE},
+                {D3DRS_WRAP0, 0},                    {D3DRS_MULTISAMPLEMASK, 0xFFFFFFFF},
+            };
+            for (const auto& [state, value] : kStates)
+            {
+                device->SetRenderState(state, value);
+            }
+            device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+            constexpr std::pair<D3DTEXTURESTAGESTATETYPE, DWORD> kStageStates[] = {
+                {D3DTSS_COLOROP, D3DTOP_SELECTARG1}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
+                {D3DTSS_ALPHAOP, D3DTOP_SELECTARG1}, {D3DTSS_ALPHAARG1, D3DTA_DIFFUSE},
+                {D3DTSS_TEXCOORDINDEX, 0},           {D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE},
+                {D3DTSS_RESULTARG, D3DTA_CURRENT},
+            };
+            for (const auto& [state, value] : kStageStates)
+            {
+                device->SetTextureStageState(0, state, value);
+            }
+            constexpr std::pair<D3DSAMPLERSTATETYPE, DWORD> kSamplerStates[] = {
+                {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP}, {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP},
+                {D3DSAMP_MAGFILTER, D3DTEXF_POINT},    {D3DSAMP_MINFILTER, D3DTEXF_POINT},
+                {D3DSAMP_MIPFILTER, D3DTEXF_NONE},     {D3DSAMP_SRGBTEXTURE, FALSE},
+            };
+            for (const auto& [state, value] : kSamplerStates)
+            {
+                device->SetSamplerState(0, state, value);
+            }
+            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+            device->SetVertexShader(nullptr);
+            device->SetPixelShader(nullptr);
+            device->SetTexture(0, picture);
+        }
+
+        // Shows a picture of the same size as the window, with round corners and soft edges.
+        void ShowWindow(IDirect3DDevice9* device, IDirect3DTexture9* picture, const Window& window)
+        {
+            struct Corner
+            {
+                float x, y, z, w;
+                std::uint32_t color;
+                float u, v;
+            };
+            const float width = static_cast<float>(window.width);
+            const float height = static_cast<float>(window.height);
+            const auto alpha = static_cast<std::uint32_t>(std::clamp(window.opacity, 0.0f, 1.0f) * 255.0f + 0.5f) << 24;
+            const auto corner = [&](float x, float y, std::uint32_t color)
+            { return Corner{window.left + x - 0.5f, window.top + y - 0.5f, 0.0f, 1.0f, color, x / width, y / height}; };
+
+            // Around the window: every point half a pixel inside its edge and half a pixel outside of it, where the
+            // picture has faded away.
+            constexpr int kSteps = 12; // of a corner
+            constexpr float kQuarter = 1.57079633f;
+            const float radius = std::clamp(window.radius, 1.0f, std::min(width, height) * 0.5f);
+            std::array<Corner, 4 * (kSteps + 1) + 2> inside; // the middle first, and the first point again at the end
+            std::array<Corner, 2 * (4 * (kSteps + 1) + 1)> edge;
+            inside[0] = corner(width * 0.5f, height * 0.5f, alpha);
+            for (int i = 0; i < 4 * (kSteps + 1); ++i)
+            {
+                const int quarter = i / (kSteps + 1); // top right, bottom right, bottom left, top left
+                const float angle = kQuarter * (static_cast<float>(quarter - 1) +
+                                                static_cast<float>(i % (kSteps + 1)) / static_cast<float>(kSteps));
+                const float middleX = quarter < 2 ? width - radius : radius;
+                const float middleY = quarter == 1 || quarter == 2 ? height - radius : radius;
+                const auto at = [&](float reach, std::uint32_t color)
+                { return corner(middleX + std::cos(angle) * reach, middleY + std::sin(angle) * reach, color); };
+                inside[static_cast<std::size_t>(i) + 1] = at(radius - 0.5f, alpha);
+                edge[static_cast<std::size_t>(i) * 2] = inside[static_cast<std::size_t>(i) + 1];
+                edge[static_cast<std::size_t>(i) * 2 + 1] = at(radius + 0.5f, 0);
+            }
+            inside.back() = inside[1];
+            edge[edge.size() - 2] = edge[0];
+            edge[edge.size() - 1] = edge[1];
+
+            SetPictureStates(device, picture);
+            device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+            device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, static_cast<UINT>(inside.size()) - 2, inside.data(), sizeof(Corner));
+            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, static_cast<UINT>(edge.size()) - 2, edge.data(), sizeof(Corner));
         }
 
         // Covers the whole target at one depth, and returns how many pixels of it are seen.
@@ -529,6 +621,12 @@ namespace parallax::map
             return std::format("samples: picture {}, depth {}; depth format {:#x}, comparison {}",
                                static_cast<int>(ofColor.MultiSampleType), static_cast<int>(ofDepth.MultiSampleType),
                                static_cast<std::uint32_t>(ofDepth.Format), function);
+        }
+
+        float ScreenHeight(IDirect3DDevice9* device)
+        {
+            D3DVIEWPORT9 viewport{};
+            return SUCCEEDED(device->GetViewport(&viewport)) ? static_cast<float>(viewport.Height) : 1080.0f;
         }
 
         bool HasStencil(IDirect3DDevice9* device)
@@ -607,11 +705,8 @@ namespace parallax::map
         }
     }
 
-    bool Renderer::PreparePicture(IDirect3DDevice9* device, const D3DSURFACE_DESC& screen)
+    bool Renderer::PreparePicture(IDirect3DDevice9* device, D3DFORMAT format, UINT width, UINT height, bool reduced)
     {
-        const bool reduced = mostRows_ > 0 && mostRows_ < screen.Height;
-        const UINT height = reduced ? mostRows_ : screen.Height;
-        const UINT width = reduced ? std::max(screen.Width * height / screen.Height, 1u) : screen.Width;
         if (picture_ && picture_->width == width && picture_->height == height)
         {
             return true;
@@ -629,19 +724,18 @@ namespace parallax::map
             picture.height = height;
             picture.samples = samples;
             const auto type = samples > 1 ? static_cast<D3DMULTISAMPLE_TYPE>(samples) : D3DMULTISAMPLE_NONE;
-            if (SUCCEEDED(device->CreateRenderTarget(width, height, screen.Format, type, 0, FALSE, &picture.color,
-                                                     nullptr)) &&
+            if (SUCCEEDED(device->CreateRenderTarget(width, height, format, type, 0, FALSE, &picture.color, nullptr)) &&
                 SUCCEEDED(device->CreateDepthStencilSurface(width, height, D3DFMT_D24S8, type, 0, TRUE, &picture.depth,
                                                             nullptr)) &&
-                SUCCEEDED(device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, screen.Format, D3DPOOL_DEFAULT,
+                SUCCEEDED(device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, format, D3DPOOL_DEFAULT,
                                                 &picture.result, nullptr)))
             {
-                log::Info("Map: drawn at {}x{}, {} samples for a pixel", width, height, samples);
+                log::Info("{}: drawn at {}x{}, {} samples for a pixel", name_, width, height, samples);
                 picture_ = std::move(picture);
                 return true;
             }
         }
-        log::Warning("Map: no surface for the picture on this video card");
+        log::Warning("{}: no surface for the picture on this video card", name_);
         pictureFailed_ = true;
         return false;
     }
@@ -665,8 +759,8 @@ namespace parallax::map
         if (picture_ && picture_->samples > 2 && gpu_.milliseconds > kSlowGpuMilliseconds &&
             gpu_.milliseconds > frameMilliseconds_ * kSlowGpuShare)
         {
-            log::Info("Map: {:.1f} ms on the video card with {} samples, trying fewer",
-                      gpu_.milliseconds, picture_->samples);
+            log::Info("{}: {:.1f} ms on the video card with {} samples, trying fewer", name_, gpu_.milliseconds,
+                      picture_->samples);
             mostSamples_ = picture_->samples / 2;
             picture_.reset();
             gpu_ = {};
@@ -763,18 +857,21 @@ namespace parallax::map
         const ComPtr<IDirect3DDevice9> direct = Direct3D();
         if (!passesBy_ && direct && direct.Get() != device)
         {
-            log::Info("Map: another mod changes the depth buffer ({}), so the map is drawn past it", DescribeDepth(device));
+            log::Info("{}: another mod changes the depth buffer ({}), so the map is drawn past it", name_,
+                      DescribeDepth(device));
             passesBy_ = true;
             return false; // and the depth buffer is tried again there
         }
-        log::Warning("Map: the depth buffer doesn't work ({}), so the land covers the buildings", DescribeDepth(device));
+        log::Warning("{}: the depth buffer doesn't work ({}), so the land covers the buildings", name_,
+                     DescribeDepth(device));
         depthChecked_ = true;
         return true;
     }
 
     // Draws the map into the picture if something has changed, and shows the picture. Returns false if that doesn't
     // work on this video card.
-    bool Renderer::DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
+    bool Renderer::DrawPicture(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                               const Window* window)
     {
         const Content content{camera.combined, overlay.linesVersion, overlay.coverVersion};
         if (picture_ && picture_->content != content)
@@ -785,10 +882,32 @@ namespace parallax::map
         D3DSURFACE_DESC description{};
         D3DVIEWPORT9 viewport{};
         if (FAILED(device->GetRenderTarget(0, &screen)) || FAILED(screen->GetDesc(&description)) ||
-            FAILED(device->GetViewport(&viewport)) || !PreparePicture(device, description))
+            FAILED(device->GetViewport(&viewport)))
         {
             return false;
         }
+        const bool reduced = !window && mostRows_ > 0 && mostRows_ < description.Height;
+        UINT width = description.Width;
+        UINT height = description.Height;
+        if (window)
+        {
+            width = static_cast<UINT>(window->width);
+            height = static_cast<UINT>(window->height);
+        }
+        else if (reduced)
+        {
+            height = mostRows_;
+            width = std::max(description.Width * height / description.Height, 1u);
+        }
+        if (width == 0 || height == 0 || !PreparePicture(device, description.Format, width, height, reduced))
+        {
+            return false;
+        }
+        // A reduced map still fills the screen, so it shows as much as one with all pixels.
+        const float smaller = window ? static_cast<float>(description.Height) / static_cast<float>(height) : 1.0f;
+        const Look look{.distance = camera.distance * smaller,
+                        .lineScale = window ? window->lineScale : static_cast<float>(height) / 1080.0f,
+                        .buildings = window ? window->buildings : 1.0f};
 
         if (picture_->content != content)
         {
@@ -800,7 +919,7 @@ namespace parallax::map
             const bool passBy = !depthChecked_ && !CheckDepth(device, camera);
             if (!passBy)
             {
-                DrawScene(device, scene, overlay, camera);
+                DrawScene(device, scene, overlay, camera, look);
             }
             device->SetRenderTarget(0, screen.Get());
             device->SetDepthStencilSurface(screenDepth.Get());
@@ -808,27 +927,34 @@ namespace parallax::map
             if (passBy)
             {
                 picture_.reset(); // Direct3D itself makes another one
-                return DrawPicture(Direct3D().Get(), scene, overlay, camera);
+                return DrawPicture(Direct3D().Get(), scene, overlay, camera, window);
             }
 
             ComPtr<IDirect3DSurface9> result;
             if (FAILED(picture_->result->GetSurfaceLevel(0, &result)) ||
                 FAILED(device->StretchRect(picture_->color.Get(), nullptr, result.Get(), nullptr, D3DTEXF_NONE)))
             {
-                log::Warning("Map: the picture couldn't be copied");
+                log::Warning("{}: the picture couldn't be copied", name_);
                 pictureFailed_ = true;
                 picture_.reset();
                 return false;
             }
             picture_->content = content;
         }
-        render::ShowPicture(device, picture_->result.Get(), static_cast<float>(description.Width),
-                            static_cast<float>(description.Height),
-                            picture_->width != description.Width || picture_->height != description.Height);
+        if (window)
+        {
+            ShowWindow(device, picture_->result.Get(), *window);
+        }
+        else
+        {
+            render::ShowPicture(device, picture_->result.Get(), static_cast<float>(description.Width),
+                                static_cast<float>(description.Height), reduced);
+        }
         return true;
     }
 
-    void Renderer::DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
+    void Renderer::DrawScene(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                             const Look& look)
     {
         gpu_.Start(device);
         const bool stencil = HasStencil(device);
@@ -854,8 +980,8 @@ namespace parallax::map
 
         // Thin things break up into flickering dots when they get narrower than a pixel, so each of them
         // fades out before that. From high above wide roads without edges take over.
-        const auto fadeOut = [&camera](float from, float to)
-        { return std::clamp((to - camera.distance) / (to - from), 0.0f, 1.0f); };
+        const auto fadeOut = [&look](float from, float to)
+        { return std::clamp((to - look.distance) / (to - from), 0.0f, 1.0f); };
         const float thin = fadeOut(800.0f, 1800.0f);
         const float lines = fadeOut(500.0f, 800.0f);
         const float stripes = fadeOut(1600.0f, 2800.0f);
@@ -868,14 +994,15 @@ namespace parallax::map
         const float hidden = stencil ? 0.4f * narrow : 0.0f;
         constexpr float kSimpleFrom = 1500.0f;
         constexpr float kFarFrom = 3600.0f;
-        const Detail detail = camera.distance > kFarFrom      ? Detail::Far
-                              : camera.distance > kSimpleFrom ? Detail::Simple
-                                                              : Detail::Full;
+        const Detail detail = look.distance > kFarFrom      ? Detail::Far
+                              : look.distance > kSimpleFrom ? Detail::Simple
+                                                            : Detail::Full;
+        const bool seeThrough = look.buildings < 1.0f;
 
         // Tall things first: what they hide is then skipped by the video card. Edges before roads: where roads
         // meet, the road of one covers the edge of the other. Things with holes last.
         const Pass passes[] = {
-            {.layer = Layer::Buildings, .detail = detail},
+            {.layer = Layer::Buildings, .detail = detail, .opacity = seeThrough ? 0.0f : 1.0f},
             {.layer = Layer::Decks, .detail = detail, .lit = true},
             {.layer = Layer::Ground, .detail = detail, .lit = true,
              .area = stencil ? Area::Land : Area::Everywhere},
@@ -907,26 +1034,49 @@ namespace parallax::map
                 const bool land = pass.layer == Layer::Ground || pass.layer == Layer::Cliffs || pass.layer == Layer::Water ||
                                   pass.layer == Layer::Sea;
                 const auto& tiles = land ? visible : clear;
-                DrawLayer(device, scene, camera, pass, tiles[static_cast<std::size_t>(pass.detail)], stats_);
+                DrawLayer(device, scene, camera, look, pass, tiles[static_cast<std::size_t>(pass.detail)], stats_);
             }
+        }
+        if (seeThrough)
+        {
+            // First only how far they are, so that nobody sees one wall of a building through another.
+            const auto& tiles = clear[static_cast<std::size_t>(detail)];
+            device->SetRenderState(D3DRS_COLORWRITEENABLE, 0);
+            DrawLayer(device, scene, camera, look, {.layer = Layer::Buildings, .detail = detail}, tiles, stats_);
+            device->SetRenderState(D3DRS_COLORWRITEENABLE, 0x0F);
+            DrawLayer(device, scene, camera, look,
+                      {.layer = Layer::Buildings, .detail = detail, .opacity = look.buildings, .depth = Depth::Test}, tiles,
+                      stats_);
         }
         if (cover_)
         {
-            DrawBackground(device, scene, camera, stats_);
+            DrawBackground(device, scene, camera, look, stats_);
         }
-        DrawBars(device, scene, buriedBars_, camera, nearby, stats_);
+        DrawBars(device, scene, buriedBars_, camera, look, nearby, stats_);
         SetCover(device, camera, nullptr);
-        DrawLines(device, camera, overlay.lines, stats_);
+        DrawLines(device, camera, look, overlay.lines, stats_);
         gpu_.Stop();
     }
 
     void Renderer::Draw(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera)
     {
+        DrawOn(device, scene, overlay, camera, nullptr);
+    }
+
+    bool Renderer::DrawWindow(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                              const Window& window)
+    {
+        return DrawOn(device, scene, overlay, camera, &window);
+    }
+
+    bool Renderer::DrawOn(IDirect3DDevice9* device, const Scene& scene, const Overlay& overlay, const Camera& camera,
+                          const Window* window)
+    {
         // Remembers every state of the device and puts it back, so RenderWare's own record stays true. Making the
         // record takes long, filling it again does not, so one is enough for all frames.
         if (FAILED(gameStates_ ? gameStates_->Capture() : device->CreateStateBlock(D3DSBT_ALL, &gameStates_)))
         {
-            return;
+            return false;
         }
         const ComPtr<IDirect3DDevice9> direct = passesBy_ ? Direct3D() : nullptr;
         if (direct)
@@ -934,10 +1084,13 @@ namespace parallax::map
             device = direct.Get();
         }
         PrepareCover(device, scene, overlay);
-        if (!DrawPicture(device, scene, overlay, camera))
+        const bool drawn = DrawPicture(device, scene, overlay, camera, window);
+        if (!drawn && !window)
         {
-            DrawScene(device, scene, overlay, camera);
+            DrawScene(device, scene, overlay, camera,
+                      {.distance = camera.distance, .lineScale = ScreenHeight(device) / 1080.0f});
         }
         gameStates_->Apply();
+        return drawn;
     }
 }
