@@ -20,6 +20,7 @@ namespace parallax::map
         std::uint32_t color = 0; // 0xAARRGGBB
         float width = 3.0f;      // for a screen with 1080 rows of pixels; larger screens get a wider line
         float glow = 0.0f;       // how far a soft light reaches beyond the line, on each side
+        float fadeIn = 0.0f;     // it appears over so many meters from its first point; one of its points should be there
     };
 
     // The cover lies over a square with this side, in meters, centered on the middle of the map. That is more than the

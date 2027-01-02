@@ -32,8 +32,8 @@ namespace parallax::map
         // Meters to the end.
         float Left() const;
 
-        // The route from the player on, at most this many meters of it.
-        std::vector<Vector> Ahead(float meters) const;
+        // The route from the player on, at most this many meters of it. One of its points is `stop` meters away.
+        std::vector<Vector> Ahead(float meters, float stop = 0.0f) const;
 
         struct Turn
         {

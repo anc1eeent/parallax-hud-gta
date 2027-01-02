@@ -104,6 +104,14 @@ TEST_CASE("a guide knows what is left of a route and how far away the player is"
     CHECK(ahead.back().y == doctest::Approx(150.0f));
     CHECK(guide.Ahead(10000.0f).back().y == doctest::Approx(300.0f));
 
+    // A stop is a point of its own, wherever the other points are.
+    const std::vector<Vector> stopped = guide.Ahead(50.0f, 30.0f);
+    REQUIRE(stopped.size() == 3);
+    CHECK(stopped[1].y == doctest::Approx(130.0f));
+    CHECK(stopped.back().y == doctest::Approx(150.0f));
+    CHECK(guide.Ahead(120.0f, 30.0f)[1].y == doctest::Approx(130.0f));
+    CHECK(guide.Ahead(20.0f, 30.0f).size() == 2); // behind the end of the part
+
     guide.Follow({100, 300, 0});
     CHECK(guide.Left() == doctest::Approx(0.0f));
     CHECK_FALSE(guide.NextTurn());

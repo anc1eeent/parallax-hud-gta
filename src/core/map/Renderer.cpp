@@ -326,11 +326,16 @@ namespace parallax::map
             const std::array<Edge, kBandEdges> edges{{{-half - glow, 0.0f}, {-half - 0.5f, dim}, {-half + 0.5f, 1.0f},
                                                       {half - 0.5f, 1.0f}, {half + 0.5f, dim}, {half + glow, 0.0f}}};
             std::array<std::uint32_t, kBandEdges> colors{};
-            for (std::size_t i = 0; i < edges.size(); ++i)
+            const auto setColors = [&](float opacity)
             {
-                const auto alpha = static_cast<std::uint32_t>(static_cast<float>(line.color >> 24) * edges[i].opacity);
-                colors[i] = (line.color & 0x00FFFFFF) | (alpha << 24);
-            }
+                for (std::size_t i = 0; i < edges.size(); ++i)
+                {
+                    const auto alpha =
+                        static_cast<std::uint32_t>(static_cast<float>(line.color >> 24) * edges[i].opacity * opacity);
+                    colors[i] = (line.color & 0x00FFFFFF) | (alpha << 24);
+                }
+            };
+            setColors(1.0f);
 
             // Where the points are on the screen, in pixels from its middle. Points that are closer to each other than
             // a pixel or two add nothing.
@@ -339,18 +344,25 @@ namespace parallax::map
                 const Vector* place;
                 float x, y;
                 float depth;
+                float along; // meters from the first point
             };
             static std::vector<Seen> seen;
             seen.clear();
             const float nearest = camera.distance * 0.05f;
+            float passed = 0.0f;
             for (std::size_t i = 0; i < line.points.size(); ++i)
             {
                 const Vector& p = line.points[i];
+                if (i > 0)
+                {
+                    const Vector& before = line.points[i - 1];
+                    passed += std::hypot(p.x - before.x, p.y - before.y, p.z - before.z);
+                }
                 const Vector way{p.x - camera.eye.x, p.y - camera.eye.y, p.z - camera.eye.z};
                 const auto along = [&way](const Vector& axis) { return way.x * axis.x + way.y * axis.y + way.z * axis.z; };
                 const float depth = std::max(along(camera.forward), nearest);
                 const Seen point{&p, along(camera.right) / depth * pixelsPerRadian,
-                                 along(camera.up) / depth * pixelsPerRadian, depth};
+                                 along(camera.up) / depth * pixelsPerRadian, depth, passed};
                 const bool last = !line.closed && i + 1 == line.points.size();
                 if (seen.empty() || last || std::hypot(point.x - seen.back().x, point.y - seen.back().y) > 1.5f)
                 {
@@ -387,6 +399,10 @@ namespace parallax::map
                 way = {way[0] / length, way[1] / length};
                 const float stretch = 1.0f / std::max(way[0] * second[0] + way[1] * second[1], 0.4f);
                 const float meters = here.depth / pixelsPerRadian * stretch; // for one pixel
+                if (line.fadeIn > 0.0f)
+                {
+                    setColors(std::min(here.along / line.fadeIn, 1.0f));
+                }
                 for (std::size_t j = 0; j < edges.size(); ++j)
                 {
                     const float x = way[0] * edges[j].offset * meters;

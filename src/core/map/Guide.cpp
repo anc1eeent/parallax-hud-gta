@@ -169,7 +169,7 @@ namespace parallax::map
         return Empty() ? 0.0f : along_.back() - passed_;
     }
 
-    std::vector<Vector> Guide::Ahead(float meters) const
+    std::vector<Vector> Guide::Ahead(float meters, float stop) const
     {
         std::vector<Vector> part;
         if (Empty())
@@ -178,16 +178,27 @@ namespace parallax::map
         }
         const float end = passed_ + meters;
         part.push_back(At(passed_));
+        bool stopped = stop <= 0.0f;
+        const auto stopBefore = [&](float along)
+        {
+            if (!stopped && along > passed_ + stop)
+            {
+                part.push_back(At(passed_ + stop));
+                stopped = true;
+            }
+        };
         std::size_t i = segment_ + 1;
         for (; i < points_.size() && along_[i] < end; ++i)
         {
             if (along_[i] > passed_)
             {
+                stopBefore(along_[i]);
                 part.push_back(points_[i]);
             }
         }
         if (i < points_.size())
         {
+            stopBefore(end);
             part.push_back(At(end));
         }
         return part;
