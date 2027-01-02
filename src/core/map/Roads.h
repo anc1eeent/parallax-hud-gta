@@ -18,6 +18,7 @@ namespace parallax::map
     {
         std::vector<Vector> points;
         float length = 0.0f; // meters
+        std::vector<Vector> junctions; // on the way, where the driver has a choice
     };
 
     class Roads

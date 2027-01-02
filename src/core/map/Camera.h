@@ -130,6 +130,12 @@ namespace parallax::map
     // its height. The camera stays above the obstacles.
     Camera MakeCamera(const View& view, float ground, float aspect, const Heights& heights);
 
+    // The same with the camera `climb` meters above its place, whatever stands there.
+    Camera MakeCamera(const View& view, float ground, float aspect, float climb);
+
+    // How far the camera has to climb to stay above the obstacles at its place.
+    float ClimbOver(const View& view, float ground, const Heights& heights);
+
     // A point as the screen shows it: x and y are between -w and w while it is in view.
     std::array<float, 4> Project(const Camera& camera, float x, float y, float z);
 

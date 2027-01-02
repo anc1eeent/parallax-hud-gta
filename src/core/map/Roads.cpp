@@ -5,6 +5,7 @@
 #include <functional>
 #include <limits>
 #include <queue>
+#include <ranges>
 #include <utility>
 
 namespace parallax::map
@@ -270,6 +271,15 @@ namespace parallax::map
             way.push_back(steps[junction].exit);
         }
         Append(route, way.back().road, way.back().forth, start, nullptr);
+        for (const Exit& exit : way | std::views::reverse)
+        {
+            const std::uint32_t junction = exit.forth ? roads_[exit.road].to : roads_[exit.road].from;
+            constexpr std::uint32_t kChoice = 3; // roads, with the one that led here
+            if (firstExit_[junction + 1] - firstExit_[junction] >= kChoice)
+            {
+                route.junctions.push_back(junctions_[junction]);
+            }
+        }
         for (auto exit = way.rbegin() + 1; exit != way.rend(); ++exit)
         {
             Append(route, exit->road, exit->forth, nullptr, nullptr);

@@ -206,7 +206,22 @@ namespace parallax::map
         }
     }
 
+    // The camera never passes through a tower or a hill: it climbs over them and keeps looking at the same place. The grid
+    // of obstacles has wide slopes around everything tall, so the climb starts early and goes smoothly.
+    float ClimbOver(const View& view, float ground, const Heights& heights)
+    {
+        const float back = std::sin(view.tilt) * view.distance;
+        const float height = ground + std::cos(view.tilt) * view.distance;
+        const float obstacle = heights.obstacles.At(view.x - std::sin(view.turn) * back, view.y - std::cos(view.turn) * back);
+        return std::max(obstacle + kClearance - height, 0.0f);
+    }
+
     Camera MakeCamera(const View& view, float ground, float aspect, const Heights& heights)
+    {
+        return MakeCamera(view, ground, aspect, ClimbOver(view, ground, heights));
+    }
+
+    Camera MakeCamera(const View& view, float ground, float aspect, float climb)
     {
         const float st = std::sin(view.tilt);
         const float ct = std::cos(view.tilt);
@@ -214,12 +229,8 @@ namespace parallax::map
         const float cy = std::cos(view.turn);
         const Vector target{view.x, view.y, ground};
         Camera camera{};
-        camera.eye = {view.x - sy * st * view.distance, view.y - cy * st * view.distance, ground + ct * view.distance};
-
-        // The camera never passes through a tower or a hill: it climbs over them and keeps looking at the
-        // same place. The grid of obstacles has wide slopes around everything tall, so the climb starts early
-        // and goes smoothly.
-        camera.eye.z = std::max(camera.eye.z, heights.obstacles.At(camera.eye.x, camera.eye.y) + kClearance);
+        camera.eye = {view.x - sy * st * view.distance, view.y - cy * st * view.distance,
+                      ground + ct * view.distance + climb};
 
         const Vector look{target.x - camera.eye.x, target.y - camera.eye.y, target.z - camera.eye.z};
         const float length = std::sqrt(Dot(look, look));

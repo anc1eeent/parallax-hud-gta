@@ -85,6 +85,9 @@
     <ClCompile Include="..\src\core\Log.cpp" />
     <ClCompile Include="..\src\core\map\Roads.cpp" />
     <ClCompile Include="..\src\core\Memory.cpp" />
+    <ClCompile Include="..\src\core\map\Camera.cpp" />
+    <ClCompile Include="..\src\core\map\Follow.cpp" />
+    <ClCompile Include="..\src\core\map\Guide.cpp" />
     <ClCompile Include="..\src\core\ModLoaderSettings.cpp" />
     <ClCompile Include="..\src\core\Module.cpp" />
     <ClCompile Include="..\src\core\SafeFile.cpp" />
@@ -98,6 +101,7 @@
     <ClCompile Include="LettersTests.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MeshTests.cpp" />
+    <ClCompile Include="MinimapTests.cpp" />
     <ClCompile Include="ModLoaderSettingsTests.cpp" />
     <ClCompile Include="PictureTests.cpp" />
     <ClCompile Include="RoadsTests.cpp" />
