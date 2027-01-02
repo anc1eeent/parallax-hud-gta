@@ -194,6 +194,15 @@ namespace parallax::sa::menu_keys
     {
         input::Update();
         gamepad::Update(input::WindowFocused() ? Read() : std::nullopt);
+        // Diagnostics for the pause menu: does the Start button reach the mod, and does the game see it too?
+        if (gamepad::Pressed(Button::Start))
+        {
+            log::Info("Gamepad: Start pressed");
+        }
+        if (const auto* pad = CPad::GetPad(0); pad && pad->NewState.Start && !pad->OldState.Start)
+        {
+            log::Info("Game: Start pressed");
+        }
 
         State& state = Current();
         if (gamepad::IsTouched())
