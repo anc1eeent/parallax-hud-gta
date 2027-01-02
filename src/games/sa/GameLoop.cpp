@@ -67,12 +67,28 @@ namespace parallax::sa::game_loop
             return event;
         }
 
+        // What the game calls next, with the world and the sound gone: FreeVideoModeList. Mods such as MixSets, with its
+        // SkipShutdown, take the call above out, so that the game closes faster. They leave this one.
+        auto& LateShutdownEvent()
+        {
+            static plugin::CdeclEvent<plugin::AddressList<0x748E7A, plugin::H_CALL>, plugin::PRIORITY_BEFORE,
+                                      plugin::ArgPickNone, void()>
+                event;
+            return event;
+        }
+
         bool gHasClosed = false;
 
-        void Exit()
+        void Exit(bool isLate = false)
         {
             if (!gHasClosed)
             {
+                constexpr std::uintptr_t kGameState = 0xC8D4C0;
+                constexpr int kPlaying = 9; // otherwise there is no world that the game could close
+                if (isLate && *reinterpret_cast<const int*>(kGameState) == kPlaying)
+                {
+                    log::Info("Another mod lets the game skip its own shutdown");
+                }
                 watch::Stop();
                 RunAll(TasksBeforeExit());
                 gHasClosed = true;
@@ -107,6 +123,7 @@ namespace parallax::sa::game_loop
             plugin::Events::gameProcessEvent += [] { RunAll(TasksAfter()); };
         }
         ShutdownEvent() += [] { Exit(); };
+        LateShutdownEvent() += [] { Exit(true); };
         plugin::Events::shutdownRwEvent += [] { Exit(); }; // if another mod has changed that call
     }
 

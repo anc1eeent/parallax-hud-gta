@@ -263,6 +263,7 @@
     <ClCompile Include="KeyboardPicture.cpp" />
     <ClCompile Include="MenuKeys.cpp" />
     <ClCompile Include="Missions.cpp" />
+    <ClCompile Include="ModeList.cpp" />
     <ClCompile Include="ModSettings.cpp" />
     <ClCompile Include="ModsTab.cpp" />
     <ClCompile Include="Multiplayer.cpp" />
@@ -377,8 +378,10 @@
     <ClInclude Include="KeyboardPicture.h" />
     <ClInclude Include="MenuKeys.h" />
     <ClInclude Include="Missions.h" />
+    <ClInclude Include="ModeList.h" />
     <ClInclude Include="ModSettings.h" />
     <ClInclude Include="ModsTab.h" />
+    <ClInclude Include="ScriptList.h" />
     <ClInclude Include="Multiplayer.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Hooks.h" />

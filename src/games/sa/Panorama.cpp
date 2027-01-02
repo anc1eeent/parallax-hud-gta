@@ -6,6 +6,7 @@
 #include <CClock.h>
 #include <CHud.h>
 #include <CPlayerPed.h>
+#include <CRunningScript.h>
 #include <CStreaming.h>
 #include <CTheScripts.h>
 #include <CWeather.h>
@@ -14,10 +15,12 @@
 
 #include <chrono>
 #include <cstdint>
+#include <vector>
 
 #include "core/Log.h"
 #include "games/sa/GameLoop.h"
 #include "games/sa/Hooks.h"
+#include "games/sa/ScriptList.h"
 #include "games/sa/StartupLoad.h"
 
 namespace parallax::sa::panorama
@@ -67,6 +70,23 @@ namespace parallax::sa::panorama
             return view == View::Story ? CurrentSetup().scene.story : CurrentSetup().scene.main;
         }
 
+        // The first step of the story without the scripts of CLEO. They would load their models and ask CLEO+ for a call with
+        // every new person, and then this world ends and all of them begin anew. What is left of the first time crashes the
+        // game later, inside CLEO+. So they begin in the world that the player chooses, as they do without the mod.
+        void RunFirstStep()
+        {
+            const auto* own = reinterpret_cast<const unsigned char*>(CTheScripts::ScriptSpace);
+            const std::vector<CRunningScript*> others =
+                script_list::TakeOut(CTheScripts::pActiveScripts, [own](const CRunningScript& script)
+                                     { return script_list::IsFromOutside(script.m_pBaseIP, own); });
+            ProcessScriptsHook().ccall<void>();
+            script_list::PutBack(CTheScripts::pActiveScripts, others);
+            if (!others.empty())
+            {
+                log::Info("Story: {} scripts from outside of the main script wait for the game", others.size());
+            }
+        }
+
         // Replaces the start of CTheScripts::Process. The hook moved the function's first instructions
         // into a "trampoline"; ccall() runs them and continues into the rest of the original function.
         void __cdecl ProcessScripts()
@@ -81,7 +101,7 @@ namespace parallax::sa::panorama
             {
                 gStory = Story::OnHold;
                 const auto started = std::chrono::steady_clock::now();
-                ProcessScriptsHook().ccall<void>();
+                RunFirstStep();
                 const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - started);
                 log::Info("Story: first step took {} ms, now on hold", took.count());

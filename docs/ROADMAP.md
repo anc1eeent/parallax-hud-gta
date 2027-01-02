@@ -156,7 +156,8 @@ Nothing of the stock menu is left: every page has the look of the mod, and all o
 
 **After the release**
 
-- v0.2.5: an autosave, Turkish, and the icons of CLEO+ on the 3D map
+- v0.2.5: an autosave, Turkish, and the icons of CLEO+ on the 3D map ✓
+- v0.2.6: fixes for crashes with many mods: CLEO+ after the panorama, and Quit Game
 
 ---
 

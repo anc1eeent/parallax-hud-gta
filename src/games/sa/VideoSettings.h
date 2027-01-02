@@ -10,6 +10,9 @@
 
 namespace parallax::sa::video_settings
 {
+    // Call once, after the game version check.
+    void Install();
+
     // The mod Windowed Mode decides how large the picture is. If the game changes its video mode then, the window gets
     // larger than the screen, or so small that it can't be seen any more.
     bool IsWindowSetByMod();

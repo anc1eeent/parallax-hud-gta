@@ -41,6 +41,7 @@
 #include "games/sa/MenuKeys.h"
 #include "games/sa/ModSettings.h"
 #include "games/sa/Panorama.h"
+#include "games/sa/ScriptList.h"
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/map/MapScreen.h"
 
@@ -238,17 +239,14 @@ namespace parallax::sa::diagnostics
         // The scripts that run beside the ones of the game: those of CLEO, and with every mod for the story also others.
         void WriteScripts()
         {
-            constexpr int kMostScripts = 1000; // a damaged list could go round in circles
-            constexpr std::size_t kMainSize = 200'000 + 69'000; // the main script, and the mission after it
             const auto* main = reinterpret_cast<const unsigned char*>(CTheScripts::ScriptSpace);
             std::string names;
-            int all = 0;
+            std::size_t all = 0;
             int others = 0;
-            for (const CRunningScript* script = CTheScripts::pActiveScripts; script && all < kMostScripts;
+            for (const CRunningScript* script = CTheScripts::pActiveScripts; script && all < script_list::kMostScripts;
                  script = script->m_pNext, ++all)
             {
-                const unsigned char* code = script->m_pBaseIP; // null for the main script
-                if (code && (code < main || code >= main + kMainSize))
+                if (script_list::IsFromOutside(script->m_pBaseIP, main))
                 {
                     names += names.empty() ? "" : ", ";
                     names += NameOf(script->m_szName).text.data();
@@ -288,9 +286,8 @@ namespace parallax::sa::diagnostics
             {
                 return {};
             }
-            constexpr int kMostScripts = 1000;
-            int count = 0;
-            for (const CRunningScript* script = CTheScripts::pActiveScripts; script && count < kMostScripts;
+            std::size_t count = 0;
+            for (const CRunningScript* script = CTheScripts::pActiveScripts; script && count < script_list::kMostScripts;
                  script = script->m_pNext, ++count)
             {
                 if (script->m_bIsMission)
