@@ -102,6 +102,7 @@
     <ClCompile Include="PictureTests.cpp" />
     <ClCompile Include="RoadsTests.cpp" />
     <ClCompile Include="SceneReader.cpp" />
+    <ClCompile Include="ScriptListTests.cpp" />
     <ClCompile Include="WorkTests.cpp" />
   </ItemGroup>
   <ItemGroup>

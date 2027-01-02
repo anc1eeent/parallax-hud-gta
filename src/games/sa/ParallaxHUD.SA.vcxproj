@@ -379,6 +379,7 @@
     <ClInclude Include="Missions.h" />
     <ClInclude Include="ModSettings.h" />
     <ClInclude Include="ModsTab.h" />
+    <ClInclude Include="ScriptList.h" />
     <ClInclude Include="Multiplayer.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Hooks.h" />

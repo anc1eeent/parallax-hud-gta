@@ -71,6 +71,7 @@ The option can be changed in the start menu itself, and the change shows as soon
 After a save is loaded, the game runs normally: the player stands where they saved, and the mission scripts run. During the panorama this has to be held back:
 
 - **Scripts:** `CTheScripts::Process` (`0x46A000`) is called once per frame from `CGame::Process`. Skipping it while the panorama is active pauses every script, including phone calls, gang attacks and mission triggers.
+- **Scripts of CLEO:** the main script gets one step, which creates the player. Those of CLEO don't: they would load models and register with CLEO+ in a world that ends soon, and begin anew in the next one. What was left of the first time crashed the game later ([#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140)). They are taken out of the list of scripts for that step and put back afterwards, so CLEO can remove them as usual.
 - **Player:** hidden and frozen, with player controls disabled, so nothing reacts to the player and input goes only to our menu.
 - **HUD and radar:** hidden.
 - **Time of day:** the clock keeps running. Restore the saved time when the player picks Continue, or freeze the clock.
