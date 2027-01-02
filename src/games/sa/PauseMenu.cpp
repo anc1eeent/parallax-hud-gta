@@ -890,10 +890,13 @@ namespace parallax::sa::pause_menu
 
         // --- Opening and closing --------------------------------------------------------------------
 
-        // Start on the gamepad does the same. The game itself doesn't know it: there GInput adds it.
+        // Start on the gamepad does the same. The game itself doesn't know it: there GInput adds it. GInput writes the
+        // buttons it translates into the game's pad, so Start counts there too: the raw controller may call it another name.
         bool OpeningKeyPressed()
         {
-            return (CPad::NewKeyState.esc && !CPad::OldKeyState.esc) || menu_keys::Pause();
+            const CPad* pad = CPad::GetPad(0);
+            const bool gameStart = pad && pad->NewState.Start && !pad->OldState.Start;
+            return (CPad::NewKeyState.esc && !CPad::OldKeyState.esc) || menu_keys::Pause() || gameStart;
         }
 
         void OnOpened(const CMenuManager& menu)

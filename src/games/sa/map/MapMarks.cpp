@@ -53,7 +53,7 @@ namespace parallax::sa
             // Scripts sometimes give a height that means "on the ground".
             constexpr float kPlausible = 60.0f;
             const float height = ground.At(blip.x, blip.y);
-            if (std::abs(blip.z - height) > kPlausible)
+            if (blip.onGround || std::abs(blip.z - height) > kPlausible)
             {
                 blip.z = height;
             }
@@ -134,7 +134,8 @@ namespace parallax::sa
         {
             const Blip& blip = blips_[i];
             Mark& mark = marks_[i];
-            const bool shop = blip.section >= Section::AmmuNation && !filtered_;
+            // Every mark but the safe houses and the missions keeps to the same zoom when the map is far away.
+            const bool shop = !blip.overview && blip.section != Section::Missions && !filtered_;
             mark.icon = !HasTip(blip) || (mark.apart * unitsPerMeter > (mark.icon ? kRoomToStay : kRoomToAppear) &&
                                           (!shop || projection.Distance() < (mark.icon ? kShopsStay : kShopsAppear)));
             mark.grown = std::clamp(mark.grown + (mark.icon ? step : -step), 0.0f, 1.0f);

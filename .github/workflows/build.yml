@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+  # Run it by hand from the Actions tab.
+  workflow_dispatch:
   # Lets the release workflow run this build.
   workflow_call:
 
