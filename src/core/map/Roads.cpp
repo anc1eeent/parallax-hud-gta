@@ -54,6 +54,40 @@ namespace parallax::map
             exits_[next[roads_[i].from]++] = {i, true};
             exits_[next[roads_[i].to]++] = {i, false};
         }
+        FindNetworks();
+    }
+
+    void Roads::FindNetworks()
+    {
+        networks_.assign(roads_.size(), kNone);
+        std::vector<std::uint32_t> open;
+        for (std::uint32_t i = 0; i < roads_.size(); ++i)
+        {
+            if (networks_[i] != kNone)
+            {
+                continue;
+            }
+            const std::uint32_t network = networkCount_++;
+            networks_[i] = network;
+            open.push_back(i);
+            while (!open.empty())
+            {
+                const Road& road = roads_[open.back()];
+                open.pop_back();
+                for (const std::uint32_t junction : {road.from, road.to})
+                {
+                    for (std::uint32_t j = firstExit_[junction]; j < firstExit_[junction + 1]; ++j)
+                    {
+                        const std::uint32_t neighbor = exits_[j].road;
+                        if (networks_[neighbor] == kNone)
+                        {
+                            networks_[neighbor] = network;
+                            open.push_back(neighbor);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     float Roads::Cost(const Road& road, bool forth) const
@@ -62,13 +96,13 @@ namespace parallax::map
         return (allowed ? 1.0f : kWrongWay) * ((road.flags & kDrawn) != 0 ? 1.0f : kNotDrawn);
     }
 
-    std::optional<Roads::Spot> Roads::FindSpot(const Vector& place) const
+    std::vector<Roads::NearSpot> Roads::FindSpots(const Vector& place) const
     {
-        std::optional<Spot> best;
-        float nearest = std::numeric_limits<float>::max();
+        std::vector<NearSpot> spots(networkCount_, {{}, std::numeric_limits<float>::max()});
         for (std::uint32_t i = 0; i < roads_.size(); ++i)
         {
             const Road& road = roads_[i];
+            NearSpot& nearest = spots[networks_[i]];
             const float weight = (road.flags & kDrawn) != 0 ? 1.0f : kNotDrawn;
             float along = 0.0f;
             for (std::uint32_t j = 0; j + 1 < road.pointCount; ++j)
@@ -82,15 +116,14 @@ namespace parallax::map
                 const Vector here{a.x + way.x * part, a.y + way.y * part, a.z + way.z * part};
                 const float distance = Distance(here, place) * weight;
                 const float length = std::sqrt(square);
-                if (distance < nearest)
+                if (distance < nearest.distance)
                 {
-                    nearest = distance;
-                    best = Spot{i, j, here, along + length * part};
+                    nearest = {{i, j, here, along + length * part}, distance};
                 }
                 along += length;
             }
         }
-        return best;
+        return spots;
     }
 
     void Roads::Append(Route& route, std::uint32_t index, bool forth, const Spot* start, const Spot* end) const
@@ -136,12 +169,23 @@ namespace parallax::map
     // it were a straight line.
     std::optional<Route> Roads::FindRoute(const Vector& from, const Vector& to) const
     {
-        const std::optional<Spot> start = FindSpot(from);
-        const std::optional<Spot> end = FindSpot(to);
-        if (!start || !end)
+        if (roads_.empty())
         {
             return std::nullopt;
         }
+        // Both ends have to be in one network: the one that is the nearest to both places together.
+        const std::vector<NearSpot> starts = FindSpots(from);
+        const std::vector<NearSpot> ends = FindSpots(to);
+        std::size_t network = 0;
+        for (std::size_t i = 1; i < starts.size(); ++i)
+        {
+            if (starts[i].distance + ends[i].distance < starts[network].distance + ends[network].distance)
+            {
+                network = i;
+            }
+        }
+        const Spot* const start = &starts[network].spot;
+        const Spot* const end = &ends[network].spot;
 
         struct Step
         {
@@ -217,7 +261,7 @@ namespace parallax::map
         Route route;
         if (bestJunction == kNone)
         {
-            Append(route, start->road, bestForth, &*start, &*end);
+            Append(route, start->road, bestForth, start, end);
             return route;
         }
         std::vector<Exit> way; // from the end to the start
@@ -225,12 +269,12 @@ namespace parallax::map
         {
             way.push_back(steps[junction].exit);
         }
-        Append(route, way.back().road, way.back().forth, &*start, nullptr);
+        Append(route, way.back().road, way.back().forth, start, nullptr);
         for (auto exit = way.rbegin() + 1; exit != way.rend(); ++exit)
         {
             Append(route, exit->road, exit->forth, nullptr, nullptr);
         }
-        Append(route, end->road, bestForth, nullptr, &*end);
+        Append(route, end->road, bestForth, nullptr, end);
         return route;
     }
 }

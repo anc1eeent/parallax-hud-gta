@@ -29,14 +29,17 @@ You need GTA San Andreas **1.0 US**. With any other version the mod stays off an
 
 - Loading another save could crash the game at `0x749B7B` together with mods that draw effects, such as HeatDistortion.
 - Quit Game could end with an error of Windows about memory that "could not be read".
+- With GInput, Start on the gamepad didn't open the pause menu. ([#150](https://github.com/anc1eeent/parallax-hud-gta/issues/150))
+- A crash in CLEO+ while it draws something that a script has attached to a person or an object, and whose model is gone. The mod hides it now and writes a line into `ParallaxHUD.log`. ([#151](https://github.com/anc1eeent/parallax-hud-gta/issues/151))
+- The route on the map went straight across the country from places next to a path over a field that no road leads to. Now it begins at the nearest road that leads on.
 
 ### Known issues
 
-- The icons of CLEO+ need the version of it from September 2023. With another one they are left out, and `ParallaxHUD.log` says so.
-- In games with very many mods there were crashes whose cause isn't known yet: in the settings with **Q** and **E**, in CLEO+ after New Game, and in Proper Streaming after leaving a building. If you see one, please send `ParallaxHUD.crash.log`: [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140).
+- The icons of CLEO+ and the repair of its crash need the version of it from September 2023. With another one they are left out, and `ParallaxHUD.log` says so.
+- In games with very many mods there were crashes whose cause isn't known yet: in the settings with **Q** and **E**, and in Proper Streaming after leaving a building. If you see one, please send `ParallaxHUD.crash.log`: [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140).
 - The [known issues of 0.2.4](https://github.com/anc1eeent/parallax-hud-gta/releases/tag/v0.2.4) are still open, except for the icons of More Radar Icons.
 
-Thanks to **Zifir** ([sdksahintr-lab](https://github.com/sdksahintr-lab)) for the Turkish translation, for the first versions of the autosave and of the icons, and for all the reports and logs. Thanks to [Abhi-nax](https://github.com/Abhi-nax/parallax-hud-gta), whose fork had an autosave and these icons early too.
+Thanks to **Zifir** ([sdksahintr-lab](https://github.com/sdksahintr-lab)) for the Turkish translation, for the first versions of the autosave, of the icons and of the repair for CLEO+, and for all the reports and logs. Thanks to [Abhi-nax](https://github.com/Abhi-nax/parallax-hud-gta), whose fork had an autosave and these icons early too.
 
 ## 0.2.4
 

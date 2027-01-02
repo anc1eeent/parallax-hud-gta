@@ -52,6 +52,7 @@ The waypoint is the game's own: a mark with the sprite `RADAR_SPRITE_WAYPOINT` w
 - In the nodes' links (`m_naviNodes`), bits 8 to 10 are the lanes **towards** the node that the link belongs to, bits 11 to 13 the lanes away from it. Checked on the map: with this reading, the opposite carriageway is on the left in 11,908 of 13,039 cases, and traffic drives on the right.
 - The search is A*. Driving against a one-way road counts eight times its length, which leaves it for places without any other way out.
 - The line starts at the player, goes straight to the nearest road and leaves the last road where it is the nearest to the waypoint. If the way to the roads is longer than the way to the waypoint, the whole line is straight.
+- 44 of the roads are in 25 pieces that nothing connects to the others, most of them paths over fields. So both ends of the line are searched in the same piece: the one that is the nearest to both places together.
 - It takes about a millisecond, once for every new waypoint.
 
 ## Territories

@@ -83,11 +83,15 @@
     <ClCompile Include="..\src\core\Crash.cpp" />
     <ClCompile Include="..\src\core\Guard.cpp" />
     <ClCompile Include="..\src\core\Log.cpp" />
+    <ClCompile Include="..\src\core\map\Roads.cpp" />
+    <ClCompile Include="..\src\core\Memory.cpp" />
     <ClCompile Include="..\src\core\ModLoaderSettings.cpp" />
     <ClCompile Include="..\src\core\Module.cpp" />
     <ClCompile Include="..\src\core\SafeFile.cpp" />
+    <ClCompile Include="..\src\games\sa\CleoItems.cpp" />
     <ClCompile Include="..\src\games\sa\Letters.cpp" />
     <ClCompile Include="BakerTests.cpp" />
+    <ClCompile Include="CleoItemsTests.cpp" />
     <ClCompile Include="CrashTests.cpp" />
     <ClCompile Include="FilesTests.cpp" />
     <ClCompile Include="GameFiles.cpp" />
@@ -96,6 +100,7 @@
     <ClCompile Include="MeshTests.cpp" />
     <ClCompile Include="ModLoaderSettingsTests.cpp" />
     <ClCompile Include="PictureTests.cpp" />
+    <ClCompile Include="RoadsTests.cpp" />
     <ClCompile Include="SceneReader.cpp" />
     <ClCompile Include="WorkTests.cpp" />
   </ItemGroup>
