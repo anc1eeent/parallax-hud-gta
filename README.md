@@ -169,6 +169,7 @@ If you use AI for a contribution, see [CONTRIBUTING.md](CONTRIBUTING.md#use-of-a
 | [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans) font, for Cyrillic names | The Sofia Sans Project Authors | [SIL OFL 1.1](assets/fonts/SofiaSansExtraCondensed/OFL.txt) |
 | Picture of the Xbox gamepad, from the [Gamepad Asset Pack](https://github.com/AL2009man/Gamepad-Asset-Pack), without its logos | Al. Lopez (AL2009man) | [MIT](assets/ui/input/gamepad-xbox.LICENSE.txt) |
 | Outline of the PlayStation gamepad, after [Input Prompts](https://kenney.nl/assets/input-prompts) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Turkish translation, and the table of letters in Turkish games | Zifir ([sdksahintr-lab](https://github.com/sdksahintr-lab)) | [MIT](LICENSE) |
 | [stb_truetype, stb_rect_pack, stb_image](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | Niels Lohmann | [MIT](third_party/nlohmann/LICENSE.MIT) |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Arseny Kapoulkine | [MIT](third_party/meshoptimizer/LICENSE.md) |
