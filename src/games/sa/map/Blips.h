@@ -34,7 +34,9 @@ namespace parallax::sa::blips
         float x = 0.0f;
         float y = 0.0f;
         float z = 0.0f;
-        int sprite = 0; // eRadarSprite; 0 for a mark that is only a color, or has a picture of its own
+        // eRadarSprite, or a sign of More Radar Icons (map_icons::kMoreRadarSigns on). 0 for a mark that is only
+        // a color, or has a picture of its own.
+        int sprite = 0;
         RwTexture* picture = nullptr; // of a script, in place of a sign
         Section section = Section::Missions;
         map_icons::Shape shape = map_icons::Shape::Square;
@@ -53,4 +55,7 @@ namespace parallax::sa::blips
     // Everything that the stock map would show now, except the player and the waypoint. The most important marks
     // come first.
     std::vector<Blip> Read();
+
+    // What the map shows when it is fully zoomed out: the safehouses and the story missions, and nothing else.
+    bool IsShownWhenFullyZoomedOut(const Blip& blip);
 }

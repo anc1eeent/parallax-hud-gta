@@ -654,7 +654,11 @@ namespace parallax::sa::map_screen
         // The player and the waypoint lie on top of the marks. While the mouse drags the map, it points at nothing.
         const bool covered = state.onWaypoint || (player && IsOnPlayer(cursor, player->position));
         const bool dragged = state.press && state.press->held;
-        state.marks.Filter([&](const blips::Blip& blip) { return state.index.Shows(blip); });
+        // Fully zoomed out, the map shows only the safehouses and the story missions.
+        const bool fullyZoomedOut = projection.Distance() >= map::kFarthest * 0.97f;
+        state.marks.Filter(
+            [&](const blips::Blip& blip)
+            { return state.index.Shows(blip) && (!fullyZoomedOut || blips::IsShownWhenFullyZoomedOut(blip)); });
         state.marks.Choose(ChosenPlace(state));
         state.marks.Update(projection, covered || dragged ? std::nullopt : std::optional(cursor), state.texts,
                            state.frameSeconds);

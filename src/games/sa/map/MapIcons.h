@@ -40,6 +40,11 @@ namespace parallax::sa::map_icons
         kBackChevron,
     };
 
+    // The signs of More Radar Icons come after those of the index: one for each picture of the mod, in the order of
+    // Blips.cpp. Their pictures are in tools/art/more_radar_glyphs.png.
+    inline constexpr int kMoreRadarSigns = 70;
+    inline constexpr int kMoreRadarSignCount = 31;
+
     // The size of the shapes with a tip, without their outline.
     inline constexpr float kWidth = 28.0f;
     inline constexpr float kHeight = 34.0f;
