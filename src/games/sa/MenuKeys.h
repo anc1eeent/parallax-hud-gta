@@ -37,6 +37,8 @@ namespace parallax::sa::menu_keys
     bool NextTab();
     // Start: opens and closes the pause menu.
     bool Pause();
+    // The game itself has just got Start from GInput. That can be a gamepad the mod doesn't see.
+    bool PauseInGame();
 
     // Scrolls a long page: the wheel, Page Up and Page Down, and the right stick. How far it goes in this frame, in
     // notches of the wheel, above zero towards the end of the page.

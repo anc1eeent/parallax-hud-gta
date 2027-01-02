@@ -267,6 +267,12 @@ namespace parallax::sa::menu_keys
         return gamepad::Pressed(Button::Start);
     }
 
+    bool PauseInGame()
+    {
+        const CPad& pad = *CPad::GetPad(0);
+        return !GInputDirectory().empty() && pad.NewState.Start != 0 && pad.OldState.Start == 0;
+    }
+
     float Scroll()
     {
         constexpr float kPage = 5.0f;

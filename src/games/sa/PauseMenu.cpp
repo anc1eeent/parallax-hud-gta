@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "core/Guard.h"
@@ -896,7 +897,7 @@ namespace parallax::sa::pause_menu
         // Start on the gamepad does the same. The game itself doesn't know it: there GInput adds it.
         bool OpeningKeyPressed()
         {
-            return (CPad::NewKeyState.esc && !CPad::OldKeyState.esc) || menu_keys::Pause();
+            return (CPad::NewKeyState.esc && !CPad::OldKeyState.esc) || menu_keys::Pause() || menu_keys::PauseInGame();
         }
 
         void OnOpened(const CMenuManager& menu)
@@ -921,6 +922,11 @@ namespace parallax::sa::pause_menu
 
             const short newEsc = CPad::NewKeyState.esc;
             const short oldEsc = CPad::OldKeyState.esc;
+            // GInput changes the game's check: a Start that was down in the frame before keeps the menu closed, even with
+            // Esc. The player still holds it here, a few frames after the press.
+            CPad& pad = *CPad::GetPad(menu->m_nPlayerNumber);
+            const auto newStart = std::exchange(pad.NewState.Start, static_cast<short>(0));
+            const auto oldStart = std::exchange(pad.OldState.Start, static_cast<short>(0));
             if (opening == Opening::ByEsc)
             {
                 CPad::NewKeyState.esc = 1;
@@ -933,6 +939,8 @@ namespace parallax::sa::pause_menu
             gState.hideFrames = true;
             MenuClosingHook().thiscall<void>(menu);
             gState.hideFrames = false;
+            pad.NewState.Start = newStart;
+            pad.OldState.Start = oldStart;
             // The menu clears the keyboard state when it opens. When it didn't, put the real state back.
             if (opening == Opening::ByEsc && !menu->m_bMenuActive)
             {
@@ -943,9 +951,11 @@ namespace parallax::sa::pause_menu
             if (menu->m_bMenuActive)
             {
                 OnOpened(*menu);
+                input::Consume(); // the press that opened the menu must not close it
             }
             else
             {
+                log::Info("The game didn't let the pause menu open");
                 pause_backdrop::Release();
             }
         }
