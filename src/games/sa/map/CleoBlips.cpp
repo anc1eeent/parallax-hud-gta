@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "core/Log.h"
+#include "core/Memory.h"
 
 namespace parallax::sa::cleo_blips
 {
@@ -35,25 +36,7 @@ namespace parallax::sa::cleo_blips
         static_assert(offsetof(Entry, shortRange) == 0x1C);
 
         // The list belongs to another program, and a wrong guess about it must not crash the game.
-        bool CanRead(const void* address, std::size_t size)
-        {
-            const auto begin = reinterpret_cast<std::uintptr_t>(address);
-            if (begin == 0 || size == 0 || begin + size < begin)
-            {
-                return false;
-            }
-            for (std::uintptr_t at = begin; at < begin + size;)
-            {
-                MEMORY_BASIC_INFORMATION region{};
-                if (VirtualQuery(reinterpret_cast<const void*>(at), &region, sizeof(region)) == 0 ||
-                    region.State != MEM_COMMIT || (region.Protect & (PAGE_NOACCESS | PAGE_GUARD)) != 0)
-                {
-                    return false;
-                }
-                at = reinterpret_cast<std::uintptr_t>(region.BaseAddress) + region.RegionSize;
-            }
-            return true;
-        }
+        using memory::CanRead;
 
         // Where CLEO+ keeps the beginning and the end of its list: a std::vector<Entry*>.
         struct List

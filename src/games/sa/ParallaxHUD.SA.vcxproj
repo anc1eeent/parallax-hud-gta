@@ -172,6 +172,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
     </ClCompile>
+    <ClCompile Include="..\..\core\Memory.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
     <ClCompile Include="..\..\core\ModLoaderSettings.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
@@ -240,6 +244,8 @@
     <ClCompile Include="Brightness.cpp" />
     <ClCompile Include="ButtonPicture.cpp" />
     <ClCompile Include="CjPage.cpp" />
+    <ClCompile Include="CleoItems.cpp" />
+    <ClCompile Include="CleoPlusFix.cpp" />
     <ClCompile Include="ControlsTab.cpp" />
     <ClCompile Include="Diagnostics.cpp" />
     <ClCompile Include="EffectsFix.cpp" />
@@ -330,6 +336,7 @@
     <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />
     <ClInclude Include="..\..\core\map\SceneFormat.h" />
+    <ClInclude Include="..\..\core\Memory.h" />
     <ClInclude Include="..\..\core\ModLoaderSettings.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
@@ -351,6 +358,8 @@
     <ClInclude Include="Brightness.h" />
     <ClInclude Include="ButtonPicture.h" />
     <ClInclude Include="CjPage.h" />
+    <ClInclude Include="CleoItems.h" />
+    <ClInclude Include="CleoPlusFix.h" />
     <ClInclude Include="ControlsTab.h" />
     <ClInclude Include="Diagnostics.h" />
     <ClInclude Include="EffectsFix.h" />
