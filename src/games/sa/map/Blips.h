@@ -55,4 +55,7 @@ namespace parallax::sa::blips
     // Everything that the stock map would show now, except the player and the waypoint. The most important marks
     // come first.
     std::vector<Blip> Read();
+
+    // What the map shows when it is fully zoomed out: the safehouses and the story missions, and nothing else.
+    bool IsShownWhenFullyZoomedOut(const Blip& blip);
 }

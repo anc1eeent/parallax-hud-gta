@@ -302,7 +302,7 @@ namespace parallax::sa::blips
             static constexpr std::array kKnown{
                 Known{"radar_bank", Section::Services, Shape::Square, kWhite, Same("Bank")},
                 Known{"radar_baseball", Section::Activities, Shape::Crest, kPeriwinkle, Same("Baseball")},
-                Known{"radar_basketball", Section::Activities, Shape::Crest, kPeriwinkle, Same("Basketball Courts")},
+                Known{"radar_basketball", Section::Activities, Shape::Crest, kPeriwinkle, Same("Basketball Court")},
                 Known{"radar_bigear", Section::Services, Shape::Square, kWhite, Same("The Big Ear")},
                 Known{"radar_building", Section::Services, Shape::Square, kWhite, Same("Office Building")},
                 Known{"radar_burglary", Section::Activities, Shape::Crest, kPeriwinkle, Same("Burglary")},
@@ -383,6 +383,24 @@ namespace parallax::sa::blips
                 }
             }
         }
+    }
+
+    bool IsShownWhenFullyZoomedOut(const Blip& blip)
+    {
+        // Small marks are other players and vehicles of a server; they are not a story.
+        if (blip.IsSmall())
+        {
+            return false;
+        }
+        if (blip.section == Section::Missions)
+        {
+            // The turf of the gangs is on the radar of a mission, but it is not one.
+            constexpr std::array kTurf{RADAR_SPRITE_GANGB, RADAR_SPRITE_GANGP, RADAR_SPRITE_GANGY, RADAR_SPRITE_GANGN,
+                                       RADAR_SPRITE_GANGG};
+            return std::ranges::find(kTurf, blip.sprite) == kTurf.end();
+        }
+        return blip.section == Section::Personal &&
+               (blip.sprite == RADAR_SPRITE_PROPERTYG || blip.sprite == RADAR_SPRITE_PROPERTYR);
     }
 
     std::vector<Blip> Read()
