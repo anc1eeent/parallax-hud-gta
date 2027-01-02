@@ -10,6 +10,7 @@
 #include <common.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <format>
 
@@ -96,6 +97,16 @@ namespace parallax::sa::game_info
             std::ranges::replace(kilometers, '.', ',');
         }
         return kilometers;
+    }
+
+    std::string RoughDistance(float meters)
+    {
+        constexpr float kFoot = 1.0f / 3.28084f;
+        const bool metric = CLocalisation::Metric();
+        const float step = metric ? 10.0f : 50.0f * kFoot;
+        // From there on the number is in kilometers or miles, and changes slowly enough.
+        const float large = metric ? 1000.0f : 1000.0f * kFoot;
+        return Distance(meters < large ? std::max(std::round(meters / step), 1.0f) * step : meters);
     }
 
     std::string Time()

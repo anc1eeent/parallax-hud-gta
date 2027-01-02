@@ -10,7 +10,7 @@ namespace parallax::map
         constexpr float kRadians = 3.14159265f / 180.0f;
 
         // How far below the middle of the picture the player is, as a part of its half.
-        constexpr float kPlayerBelow = 0.42f;
+        constexpr float kPlayerBelow = 0.56f;
         constexpr float kFootDistance = 250.0f;
         constexpr float kSlowDistance = 310.0f;
         constexpr float kFastDistance = 560.0f;

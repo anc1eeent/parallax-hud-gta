@@ -34,7 +34,7 @@ namespace
         return {x / w, y / w};
     }
 
-    constexpr float kAspect = 354.0f / 213.0f;
+    constexpr float kAspect = 324.0f / 184.0f;
     constexpr float kRight = 1.5707963f;
 
     // 200 m to the north, 100 m to the east, 100 m to the north again, with rounded corners.
@@ -57,7 +57,7 @@ TEST_CASE("the player stays in the lower part of the small map")
         motion.Update({place, turn, 15.0f, travel}, 0.016f, heights);
         const map::ScreenPoint player = On(motion.MakeCamera(kAspect), {place.x, place.y, motion.Ground()});
         CHECK(player.x == doctest::Approx(0.0f).epsilon(0.001));
-        CHECK(player.y == doctest::Approx(-0.42f).epsilon(0.005));
+        CHECK(player.y == doctest::Approx(-0.56f).epsilon(0.005));
         // What lies ahead is above.
         const Vector ahead{place.x + std::sin(turn) * 50.0f, place.y + std::cos(turn) * 50.0f, 20.0f};
         const map::ScreenPoint next = On(motion.MakeCamera(kAspect), ahead);

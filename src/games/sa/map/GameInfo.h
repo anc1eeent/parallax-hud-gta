@@ -43,6 +43,8 @@ namespace parallax::sa::game_info
     // "420 m" or "1.25 km" for a length in meters. Feet and miles in the American version of the game, as in its
     // own texts.
     std::string Distance(float meters);
+    // The same for what comes nearer all the time: in steps, so that the number doesn't flicker.
+    std::string RoughDistance(float meters);
 
     // "08:01"
     std::string Time();

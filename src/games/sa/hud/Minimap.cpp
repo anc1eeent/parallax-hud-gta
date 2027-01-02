@@ -53,21 +53,26 @@ namespace parallax::sa::minimap
         constexpr Color kWhite = render::colors::kWhite;
 
         // Layout in virtual units (1920x1080 reference).
-        constexpr float kBottom = 54.0f; // from the bottom of the screen
-        constexpr float kWidth = 354.0f;
-        constexpr float kHeight = 213.0f;
-        constexpr float kRadius = 15.0f;
-        constexpr float kBorder = 3.0f;
-        constexpr float kCardGap = 9.0f;
-        constexpr float kCardRadius = 6.0f;
-        constexpr float kNameHeight = 48.0f;
-        constexpr float kTurnHeight = 72.0f;
+        constexpr float kBottom = 28.0f; // from the bottom of the screen
+        constexpr float kWidth = 324.0f;
+        constexpr float kHeight = 184.0f;
+        constexpr float kRadius = 13.0f;
+        constexpr float kBorder = 1.5f;
+        constexpr float kCardGap = 8.0f;
+        constexpr float kCardRadius = 5.0f;
+        constexpr float kNameSize = 32.0f;
+        constexpr float kTurnHeight = 56.0f;
+        constexpr float kArrowWidth = 62.0f;
 
-        constexpr float kIconSize = 0.8f;
-        constexpr float kPlayerSize = 0.8f;
+        constexpr float kIconSize = 0.72f;
+        constexpr float kPlayerRadius = 12.5f;
+        constexpr float kGoalRadius = 6.6f;
 
         // In a small window towers would hide the roads behind them.
         constexpr float kBuildings = 0.74f;
+
+        // Right in front of the player the line of the way fades in.
+        constexpr float kFadeMeters = 34.0f;
 
         // The way to the waypoint.
         constexpr float kArrived = 20.0f;   // meters
@@ -207,7 +212,13 @@ namespace parallax::sa::minimap
             if (std::abs(left - way.shownFrom) > 0.5f)
             {
                 way.shownFrom = left;
-                way.overlay.lines = LinesOf(way.guide.Ahead(state.motion.Current().distance * 4.0f));
+                way.overlay.lines = LinesOf(way.guide.Ahead(state.motion.Current().distance * 4.0f, kFadeMeters));
+                constexpr float kWider = 1.35f; // than on the large map
+                for (map::Line& line : way.overlay.lines)
+                {
+                    line.width *= kWider;
+                    line.fadeIn = kFadeMeters;
+                }
                 ++way.overlay.linesVersion;
             }
         }
@@ -304,17 +315,60 @@ namespace parallax::sa::minimap
             map_icons::Draw(painter, state.icons, false);
         }
 
+        Rect Around(Vec2 center, float radius)
+        {
+            return {center.x - radius, center.y - radius, center.x + radius, center.y + radius};
+        }
+
+        // On the edge of the map, where the way to the north leaves it.
         void DrawNorth(Painter& painter, const WindowProjection& projection, const Rect& area, const map::Vector& player)
         {
             constexpr float kFar = 100000.0f;
-            constexpr float kSize = 19.0f;
-            const std::optional<Vec2> point = projection.Place({player.x, player.y + kFar, player.z}, area.Inset(15.0f), true);
-            if (point)
+            constexpr float kDisk = 10.0f;
+            if (const auto point = projection.Place({player.x, player.y + kFar, player.z}, area, true))
             {
-                const Rect disk{point->x - 11.0f, point->y - 11.0f, point->x + 11.0f, point->y + 11.0f};
-                painter.FillRoundedRect(disk, 11.0f, hud::kGlass.WithAlpha(205));
-                painter.DrawStringInRect(disk, "N", {fonts::TextBold(), kSize, kWhite, 0.0f});
+                const Rect disk = Around(*point, kDisk);
+                painter.FillRoundedRect(disk, kDisk, hud::kGlass.WithAlpha(240));
+                painter.DrawStringInRect(disk, "N", {fonts::TextBold(), 13.0f, kWhite, 0.0f});
             }
+        }
+
+        // The waypoint: its pin if it is on the small map, and a dot on the edge if it is farther.
+        void DrawGoal(Painter& painter, const WindowProjection& projection, const Rect& area, const map::Vector& goal)
+        {
+            constexpr float kPinSize = 0.7f;
+            constexpr Color kWaypoint = Color::FromHex(0x27DCC0); // as on the large map
+            const Rect inside{area.left + 12.0f, area.top + 36.0f, area.right - 12.0f, area.bottom - 6.0f};
+            if (const auto point = projection.Place(goal, inside, false))
+            {
+                map_screen::DrawWaypoint(painter, *point, kPinSize);
+            }
+            else if (const auto edge = projection.Place(goal, area, true))
+            {
+                painter.FillRoundedRect(Around(*edge, kGoalRadius + 1.8f), kGoalRadius + 1.8f, hud::kGlass.WithAlpha(240));
+                painter.FillRoundedRect(Around(*edge, kGoalRadius), kGoalRadius, kWaypoint);
+            }
+        }
+
+        // `angle` is where the player looks, clockwise from above.
+        void DrawPlayer(Painter& painter, Vec2 place, float angle)
+        {
+            painter.FillRoundedRect(Around(place, kPlayerRadius), kPlayerRadius, hud::kGlass.WithAlpha(240));
+            const float sine = std::sin(angle);
+            const float cosine = std::cos(angle);
+            const auto at = [&](float x, float y)
+            { return Vec2{place.x + x * cosine - y * sine, place.y + x * sine + y * cosine}; };
+            painter.FillPolygon(std::array{at(0.0f, -7.8f), at(5.9f, 6.0f), at(0.0f, 3.1f), at(-5.9f, 6.0f)}, kWhite);
+        }
+
+        // How far it still is, in the corner of the map.
+        void DrawDistance(Painter& painter, const State& state, const Rect& area, const map::Vector& player)
+        {
+            const WayState& way = state.way;
+            const float meters = way.overlay.lines.empty() ? std::hypot(way.goal->x - player.x, way.goal->y - player.y)
+                                                           : way.guide.Left();
+            painter.DrawOutlinedString({area.left + 13.0f, area.top + 13.0f}, game_info::RoughDistance(meters),
+                                       {fonts::TextBold(), 18.0f, kWhite, 0.0f}, {hud::kGlass.WithAlpha(225), 1.3f});
         }
 
         // --- Around the map -------------------------------------------------------------------------
@@ -336,10 +390,11 @@ namespace parallax::sa::minimap
         void DrawTurnArrow(Painter& painter, const Rect& box, float angle)
         {
             constexpr float kPi = 3.14159265f;
-            constexpr float kLine = 6.5f;
+            constexpr float kSize = 0.78f; // of the arrow below, which is made for a box of 72 units
+            constexpr float kLine = 6.5f * kSize;
             const Vec2 middle{(box.left + box.right) * 0.5f, (box.top + box.bottom) * 0.5f};
             const float side = angle > 0.0f ? 1.0f : -1.0f;
-            const auto at = [&](float x, float y) { return Vec2{middle.x + x * side, middle.y + y}; };
+            const auto at = [&](float x, float y) { return Vec2{middle.x + x * side * kSize, middle.y + y * kSize}; };
             const auto bar = [&](Vec2 a, Vec2 b)
             {
                 const float length = std::hypot(b.x - a.x, b.y - a.y);
@@ -350,8 +405,8 @@ namespace parallax::sa::minimap
             };
             const auto head = [&](Vec2 tip, float x, float y) // that looks to (x, y)
             {
-                constexpr float kLong = 15.0f;
-                constexpr float kWide = 11.0f;
+                constexpr float kLong = 15.0f * kSize;
+                constexpr float kWide = 11.0f * kSize;
                 const Vec2 back{tip.x - x * kLong, tip.y - y * kLong};
                 painter.FillPolygon(std::array{tip, Vec2{back.x - y * kWide, back.y + x * kWide},
                                                Vec2{back.x + y * kWide, back.y - x * kWide}},
@@ -361,7 +416,7 @@ namespace parallax::sa::minimap
             if (size > 0.83f * kPi) // back
             {
                 bar(at(-9.0f, 19.0f), at(-9.0f, -6.0f));
-                painter.StrokeArc(at(0.0f, -6.0f), 9.0f, kLine, kPi, 2.0f * kPi, kWhite);
+                painter.StrokeArc(at(0.0f, -6.0f), 9.0f * kSize, kLine, kPi, 2.0f * kPi, kWhite);
                 head(at(9.0f, 16.0f), 0.0f, 1.0f);
                 bar(at(9.0f, -7.0f), at(9.0f, 4.0f));
                 return;
@@ -370,9 +425,9 @@ namespace parallax::sa::minimap
             const Vec2 corner = at(-6.0f, -2.0f);
             const float x = std::sin(size) * side;
             const float y = -std::cos(size);
-            const Vec2 tip{corner.x + x * 27.0f, corner.y + y * 24.0f};
-            bar({corner.x, middle.y + 20.0f}, {corner.x, corner.y - kLine * 0.3f});
-            bar(corner, {tip.x - x * 12.0f, tip.y - y * 12.0f});
+            const Vec2 tip{corner.x + x * 27.0f * kSize, corner.y + y * 24.0f * kSize};
+            bar({corner.x, middle.y + 20.0f * kSize}, {corner.x, corner.y - kLine * 0.3f});
+            bar(corner, {tip.x - x * 12.0f * kSize, tip.y - y * 12.0f * kSize});
             head(tip, x, y);
         }
 
@@ -386,22 +441,21 @@ namespace parallax::sa::minimap
                                          "Sağa dön"};
             static constexpr Text kBack{"Make a U-turn", "Faites demi-tour", "Bitte wenden", "Fai inversione", "Da la vuelta",
                                         "Розверніться", "Развернитесь", "Faça o retorno", "U dönüşü yap"};
-            constexpr Color kTeal = Color::FromHex(0x14796F);
+            constexpr Color kTeal = Color::FromHex(0x20A884);
             constexpr float kBackFrom = 2.6f; // radians
 
-            painter.FillRoundedRect(box, kCardRadius, hud::kGlass.WithAlpha(219).Faded(opacity));
-            const Rect arrow{box.left, box.top, box.left + kTurnHeight, box.bottom};
+            painter.FillRoundedRect(box, kCardRadius, hud::kGlass.WithAlpha(225).Faded(opacity));
+            const Rect arrow{box.right - kArrowWidth, box.top, box.right, box.bottom};
             painter.FillRoundedRect(arrow, kCardRadius, kTeal.Faded(opacity));
             if (opacity > 0.6f)
             {
                 DrawTurnArrow(painter, arrow, turn.angle);
             }
             const Text& text = std::abs(turn.angle) > kBackFrom ? kBack : turn.angle > 0.0f ? kRight : kLeft;
-            const float left = arrow.right + 15.0f;
-            painter.DrawString({left, box.top + 15.0f}, Tr(text), {fonts::TextBold(), 24.0f, kWhite.Faded(opacity), 0.0f});
-            // To ten meters, so that the number doesn't flicker.
-            painter.DrawString({left, box.top + 43.0f}, game_info::Distance(std::round(turn.distance / 10.0f) * 10.0f),
-                               {fonts::TextMedium(), 21.0f, Color::FromHex(0xD9F2B5).Faded(opacity), 0.0f});
+            const float left = box.left + 16.0f;
+            painter.DrawString({left, box.top + 11.5f}, Tr(text), {fonts::TextBold(), 20.0f, kWhite.Faded(opacity), 0.0f});
+            painter.DrawString({left, box.top + 33.0f}, game_info::RoughDistance(turn.distance),
+                               {fonts::TextMedium(), 18.0f, Color::FromHex(0xC8E2D4).Faded(opacity), 0.0f});
         }
 
         void UpdateCards(State& state, const hud::Values& values, float seconds)
@@ -437,11 +491,11 @@ namespace parallax::sa::minimap
             float bottom = area.top - kCardGap;
             if (const float opacity = state.name.Opacity(); opacity > 0.0f)
             {
-                const Rect box{area.left, bottom - kNameHeight, area.right, bottom};
-                painter.FillRoundedRect(box, kCardRadius, hud::kGlass.WithAlpha(219).Faded(opacity));
-                painter.DrawStringInRect({box.left + 18.0f, box.top, box.right - 18.0f, box.bottom}, state.shownName,
-                                         {fonts::TextMedium(), 22.5f, kWhite.Faded(opacity), 0.0f}, TextAlign::Left);
-                bottom -= (kNameHeight + kCardGap) * opacity;
+                const render::TextStyle style{fonts::HeadingBold(), kNameSize, kWhite.Faded(opacity), 0.01f};
+                const float height = (style.font ? style.font->CapHeight(kNameSize) : 0.0f) + 4.0f;
+                painter.DrawOutlinedString({area.left + 2.0f, bottom - height}, state.shownName, style,
+                                           {hud::kGlass.WithAlpha(225).Faded(opacity), 1.4f});
+                bottom -= (height + kCardGap) * opacity;
             }
             if (const float opacity = state.turn.Opacity(); opacity > 0.0f)
             {
@@ -513,18 +567,14 @@ namespace parallax::sa::minimap
         Painter painter(canvas);
         const map::Vector ground{player.place.x, player.place.y, state.motion.Ground()};
         const WindowProjection projection(camera, area, ground);
-        painter.StrokeRoundedRect(area, kRadius, kBorder, kWhite.WithAlpha(191));
-        DrawNorth(painter, projection, area, ground);
+        painter.StrokeRoundedRect(area, kRadius, kBorder, Color::FromHex(0xE2EAE4).WithAlpha(120));
         DrawMarks(painter, state, projection, area);
+        DrawNorth(painter, projection, area, ground);
         if (state.way.goal)
         {
             const auto [x, y] = *state.way.goal;
-            constexpr float kPinSize = 0.8f;
-            const Rect box{area.left + 20.0f, area.top + 44.0f, area.right - 20.0f, area.bottom - 9.0f};
-            if (const auto point = projection.Place({x, y, state.scene->heights.surface.At(x, y)}, box, true))
-            {
-                map_screen::DrawWaypoint(painter, *point, kPinSize);
-            }
+            DrawGoal(painter, projection, area, {x, y, state.scene->heights.surface.At(x, y)});
+            DrawDistance(painter, state, area, ground);
         }
         // As the map lies on the ground, so does the arrow: its direction follows from a second point ahead.
         constexpr float kAhead = 10.0f;
@@ -534,7 +584,7 @@ namespace parallax::sa::minimap
                                                  ground.y + std::cos(values.heading) * kAhead, ground.z},
                                                 everywhere, false))
         {
-            map_screen::DrawPlayer(painter, {at, std::atan2(ahead->x - at.x, at.y - ahead->y)}, kPlayerSize);
+            DrawPlayer(painter, at, std::atan2(ahead->x - at.x, at.y - ahead->y));
         }
         state.cardsHeight = DrawCards(painter, state, area);
         state.shown = true;
