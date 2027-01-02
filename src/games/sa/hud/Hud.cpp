@@ -41,6 +41,7 @@ namespace parallax::sa::hud
         constexpr std::uintptr_t kPlayerInfoCall = 0x58FBD6;
         constexpr std::uintptr_t kWantedCall = 0x58FBDB;
         constexpr std::uintptr_t kVehicleNameCall = 0x58FBE9;
+        constexpr std::uintptr_t kVitalStatsCall = 0x58FC45;
         constexpr std::uintptr_t kRadarCall = 0x58FC53;
         constexpr std::uintptr_t kAreaNameCall = 0x58D542;
 
@@ -65,6 +66,7 @@ namespace parallax::sa::hud
             Function playerInfo = nullptr;
             Function wanted = nullptr;
             Function vehicleName = nullptr;
+            Function vitalStats = nullptr;
             Function radar = nullptr;
             Function areaName = nullptr;
 
@@ -343,6 +345,23 @@ namespace parallax::sa::hud
             }
         }
 
+        // While the player holds Tab, the game draws a panel with the stats in the place of the radar. Our HUD shows all of
+        // its parts then, and the map stays. The stats are a page of the pause menu.
+        void __cdecl DrawVitalStats()
+        {
+            State& state = Current();
+            if (state.mode == Mode::Stock || !state.radar || !IsReady(state))
+            {
+                minimap::Hide();
+                state.vitalStats();
+                return;
+            }
+            if (!CHud::bScriptDontDisplayRadar)
+            {
+                DrawRadar();
+            }
+        }
+
         void Replace(std::uintptr_t call, Function& before, Function replacement)
         {
             before = plugin::patch::TranslateCallOffset<Function>(call);
@@ -388,6 +407,7 @@ namespace parallax::sa::hud
         Replace(kPlayerInfoCall, state.playerInfo, DrawPlayerInfo);
         Replace(kWantedCall, state.wanted, DrawWanted);
         Replace(kVehicleNameCall, state.vehicleName, DrawVehicleName);
+        Replace(kVitalStatsCall, state.vitalStats, DrawVitalStats);
         Replace(kRadarCall, state.radar, DrawRadar);
         Replace(kAreaNameCall, state.areaName, DrawAreaName);
         plugin::Events::gameProcessEvent.after += [] { Guarded("reading the keys of the HUD", &HandleKeys); };

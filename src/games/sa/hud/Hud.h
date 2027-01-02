@@ -1,4 +1,5 @@
-// The mod's own HUD in the place of the stock one: thin bars, stars, the weapon, money and the live 3D map in the corner.
+// The mod's own HUD in the place of the stock one: thin bars, stars, the weapon, money and the live map in the corner.
+// While the player holds the key for the stats, all of it is shown.
 //
 // PROTOTYPE for version 0.3. By default a part is on the screen only while there is a reason for it. Two keys are for
 // trying it out:
