@@ -2,6 +2,31 @@
 
 Every released version of ParallaxHUD. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.6
+
+Crashes that players with many mods reported after 0.2.5, in [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140) and [#154](https://github.com/anc1eeent/parallax-hud-gta/issues/154).
+
+### Installation
+
+You need GTA San Andreas **1.0 US**. With any other version the mod stays off and says so in `ParallaxHUD.log`.
+
+- **With [Mod Loader](https://github.com/thelink2012/modloader):** unpack the archive into the game folder.
+- **With an ASI loader only:** copy the contents of `modloader/ParallaxHUD` from the archive into the game's `scripts` folder.
+
+**To update,** unpack the archive over the old version. Your keys and settings are kept, and after 0.2.1 or later the 3D map is not made again.
+
+### Fixed
+
+- With the panorama behind the start menu, scripts of CLEO began twice: once in the world of the panorama, and again in your game. What was left of the first time could crash the game inside CLEO+ while you walked or drove around, for example at `0x5D973A`. Now they begin only in your game, as they do with the simple start menu. ([#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140), [#154](https://github.com/anc1eeent/parallax-hud-gta/issues/154))
+- Quit Game could crash at `0x745AA5` or in `ntdll.dll`, when another mod had written over the game's list of resolutions. The mod looks at the list first now, also in Settings. ([#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140))
+- With mods that let the game skip its shutdown, such as MixSets, ParallaxHUD didn't free its textures on the way out.
+
+### Known issues
+
+- The [known issues of 0.2.4](https://github.com/anc1eeent/parallax-hud-gta/releases/tag/v0.2.4) are still open, except for the icons of More Radar Icons.
+
+Thanks to **Zifir** ([sdksahintr-lab](https://github.com/sdksahintr-lab)), who tested 0.2.5 with both start menus and found out that only the panorama crashes, and to [N0tChar](https://github.com/N0tChar) for the report.
+
 ## 0.2.5
 
 The game can save itself, the menus speak Turkish, and the icons of More Radar Icons are on the 3D map. Two crashes are repaired too. Most of it was asked for in one long report, [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140).
