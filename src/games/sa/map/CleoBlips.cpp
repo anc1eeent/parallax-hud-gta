@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -182,6 +184,11 @@ namespace parallax::sa::cleo_blips
                     continue;
                 }
                 mark.textureName = NameOf(*mark.texture);
+                static std::set<std::string> logged; // once per name: the map reads the marks again and again
+                if (logged.insert(mark.textureName).second)
+                {
+                    log::Info("Picture of a mark: \"{}\"", mark.textureName);
+                }
             }
             mark.color = {entry.red, entry.green, entry.blue, 255};
             mark.shortRange = entry.shortRange;
