@@ -34,7 +34,7 @@ The whole state in the style of GTA 6: flat from above, tilting into streets and
 
 ## The menus
 
-The game starts with a live view of San Andreas. With a save, it is the town where you saved, at the same time of day and in the same weather. If you like it plainer and faster, **Start Menu** in Settings, Display replaces the view with a calm green background.
+The game starts with a live view of San Andreas. With a save, it is the town where you saved, at the same time of day and in the same weather. If you like it plainer and faster, **Start Menu** in Settings, Game replaces the view with a calm green background.
 
 <img src="docs/images/start-screen.jpg" alt="The start screen: a live view of Grove Street with the title and three key prompts" width="100%">
 
@@ -47,7 +47,7 @@ The pause menu is a side panel over a blurred frame of the game, and Load Game s
 
 Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian, Brazilian Portuguese and Turkish: Settings, Language, **Menu Language**.
 
-CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. If you like, the game also saves itself after missions, into a place of its own: Settings, Display, **Autosave**. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
+CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. If you like, the game also saves itself after missions, into a place of its own: Settings, Game, **Autosave**. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
 
 A new HUD and a minimap come in version 0.3: see the [roadmap](docs/ROADMAP.md). Vice City and GTA III follow San Andreas.
 

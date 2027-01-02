@@ -309,99 +309,7 @@ namespace parallax::sa::game_settings
                      "ТРАНСПОРТ", "VEÍCULOS", "ARAÇLAR"}, kMouseVehicleOptions},
         };
 
-        // --- Display ----------------------------------------------------------------------------
-
-        // For options that restart Direct3D.
-        constexpr Text kNeedsApplying{
-            "Press Enter to apply. The screen goes black for a moment.",
-            "Appuyez sur Entrée pour appliquer. L'écran devient noir un instant.",
-            "Zum Übernehmen die Eingabetaste drücken. Der Bildschirm wird kurz schwarz.",
-            "Premi Invio per applicare. Lo schermo diventa nero per un momento.",
-            "Pulsa Intro para aplicar. La pantalla se queda en negro un momento.",
-            "Натисніть Enter, щоб застосувати. Екран на мить стане чорним.",
-            "Нажмите Enter, чтобы применить. Экран на мгновение станет чёрным.",
-            "Pressione Enter para aplicar. A tela fica preta por um instante.",
-            "Uygulamak için Enter'a basın. Ekran kısa bir süre kararır.",
-        };
-
-        constexpr std::array kScreenOptions{
-            Option{
-                .label = {"Resolution", "Résolution", "Auflösung", "Risoluzione", "Resolución",
-                          "Роздільна здатність", "Разрешение", "Resolução", "Çözünürlük"},
-                .description = {
-                    "The size of the picture in pixels. Your screen's own resolution looks sharpest.",
-                    "La taille de l'image en pixels. La résolution native de l'écran est la plus nette.",
-                    "Die Größe des Bildes in Pixeln. Am schärfsten ist die eigene Auflösung des Bildschirms.",
-                    "La dimensione dell'immagine in pixel. La risoluzione nativa dello schermo è la più nitida.",
-                    "El tamaño de la imagen en píxeles. La resolución nativa de la pantalla es la más nítida.",
-                    "Розмір зображення в пікселях. Найчіткіша та, що збігається з роздільною здатністю екрана.",
-                    "Размер изображения в пикселях. Чётче всего то, что совпадает с разрешением экрана.",
-                    "O tamanho da imagem em pixels. A resolução da sua própria tela fica mais nítida.",
-                    "Görüntünün piksel cinsinden boyutu. Ekranınızın kendi çözünürlüğü en net görüntüyü verir.",
-                },
-                .kind = Kind::Choice,
-                .get = video_settings::PickedResolution,
-                .set = video_settings::PickResolution,
-                // The game has no default resolution: restoring keeps the one in use, as the stock menu does.
-                .restore = video_settings::CancelResolution,
-                .note = kNeedsApplying,
-                .available = [] { return video_settings::ResolutionCount() > 1 && !video_settings::IsWindowSetByMod(); },
-                .unavailable = {
-                    "The mod Windowed Mode sets the size of the window. Alt+Enter changes it.",
-                    "Le mod Windowed Mode règle la taille de la fenêtre. Alt+Entrée la change.",
-                    "Die Mod Windowed Mode bestimmt die Größe des Fensters. Alt+Enter ändert sie.",
-                    "La mod Windowed Mode decide la dimensione della finestra. Alt+Invio la cambia.",
-                    "El mod Windowed Mode decide el tamaño de la ventana. Alt+Intro lo cambia.",
-                    "Розмір вікна задає мод Windowed Mode. Змінити його можна через Alt+Enter.",
-                    "Размер окна задаёт мод Windowed Mode. Изменить его можно через Alt+Enter.",
-                    "O mod Windowed Mode define o tamanho da janela. Alt+Enter muda isso.",
-                    "Pencere boyutunu Windowed Mode modu belirler. Alt+Enter ile değiştirebilirsiniz.",
-                },
-                .count = video_settings::ResolutionCount,
-                .choiceName = video_settings::ResolutionLabel,
-                .pending = video_settings::IsResolutionPending,
-                .apply = video_settings::ApplyResolution,
-                .cancel = video_settings::CancelResolution,
-            },
-            Option{
-                .label = {"Brightness", "Luminosité", "Helligkeit", "Luminosità", "Brillo", "Яскравість", "Яркость",
-                          "Brilho", "Parlaklık"},
-                .description = {
-                    "How bright the picture is. 5 is the game's normal look.",
-                    "La luminosité de l'image. 5 est l'aspect normal du jeu.",
-                    "Wie hell das Bild ist. 5 ist das normale Aussehen des Spiels.",
-                    "Quanto è luminosa l'immagine. 5 è l'aspetto normale del gioco.",
-                    "Lo luminosa que es la imagen. 5 es el aspecto normal del juego.",
-                    "Наскільки яскраве зображення. 5 – звичайний вигляд гри.",
-                    "Насколько яркое изображение. 5 – обычный вид игры.",
-                    "O brilho da imagem. 5 é o visual normal do jogo.",
-                    "Görüntünün parlaklığı. 5, oyunun normal görünümüdür.",
-                },
-                .kind = Kind::Slider,
-                .get = BrightnessStep,
-                .set = SetBrightnessStep,
-                .restore = [] { FrontEndMenuManager.m_nPrefsBrightness = brightness::kNormal; },
-            },
-            Option{
-                .label = {"Widescreen", "Écran large", "Breitbild", "Widescreen", "Panorámico", "Широкий екран",
-                          "Широкий экран", "Tela larga", "Geniş Ekran"},
-                .description = {
-                    "The game's own widescreen mode.",
-                    "Le mode écran large du jeu.",
-                    "Der Breitbildmodus des Spiels.",
-                    "La modalità widescreen del gioco.",
-                    "El modo panorámico del propio juego.",
-                    "Власний широкоекранний режим гри.",
-                    "Собственный широкоэкранный режим игры.",
-                    "O modo de tela larga do próprio jogo.",
-                    "Oyunun kendi geniş ekran modu.",
-                },
-                .kind = Kind::Toggle,
-                .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsUseWideScreen); },
-                .set = [](int value) { FrontEndMenuManager.m_bPrefsUseWideScreen = value != 0; },
-                .restore = [] { FrontEndMenuManager.m_bPrefsUseWideScreen = false; },
-            },
-        };
+        // --- Game -------------------------------------------------------------------------------
 
         constexpr std::array kStartMenus{
             Text{localization::Same("Panorama", "Панорама", "Панорама")},
@@ -409,35 +317,6 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kHudOptions{
-            Option{
-                .label = {"Start Menu", "Menu de démarrage", "Startmenü", "Menu iniziale", "Menú de inicio",
-                          "Стартове меню", "Стартовое меню", "Menu inicial", "Başlangıç Menüsü"},
-                .description = {
-                    "What is behind the start menu: a living town, or a plain background. The plain one opens sooner "
-                    "and runs at more frames per second.",
-                    "Ce qu'il y a derrière le menu de démarrage\u00A0: une ville animée ou un fond uni. Le fond uni "
-                    "s'ouvre plus vite et tourne à plus d'images par seconde.",
-                    "Was hinter dem Startmenü liegt: eine belebte Stadt oder ein schlichter Hintergrund. Der schlichte "
-                    "öffnet sich schneller und läuft mit mehr Bildern pro Sekunde.",
-                    "Cosa c'è dietro il menu iniziale: una città viva o uno sfondo semplice. Quello semplice si apre "
-                    "prima e gira a più fotogrammi al secondo.",
-                    "Lo que hay detrás del menú de inicio: una ciudad viva o un fondo sencillo. El sencillo se abre "
-                    "antes y funciona a más fotogramas por segundo.",
-                    "Що видно за стартовим меню: живе місто чи просте тло. Просте відкривається швидше й дає більше "
-                    "кадрів за секунду.",
-                    "Что видно за стартовым меню: живой город или простой фон. Простое открывается быстрее и даёт "
-                    "больше кадров в секунду.",
-                    "O que fica atrás do menu inicial: uma cidade viva ou um fundo simples. O simples abre mais "
-                    "rápido e roda com mais quadros por segundo.",
-                    "Başlangıç menüsünün arkasında ne görüneceği: canlı bir şehir veya sade bir arka plan. Sade olan "
-                    "daha hızlı açılır ve daha yüksek FPS verir.",
-                },
-                .kind = Kind::Choice,
-                .choices = kStartMenus,
-                .get = [] { return mod_settings::Panorama() ? 0 : 1; },
-                .set = [](int value) { mod_settings::SetPanorama(value == 0); },
-                .restore = [] { mod_settings::SetPanorama(true); },
-            },
             Option{
                 .label = localization::Same("HUD"),
                 .description = {
@@ -532,6 +411,35 @@ namespace parallax::sa::game_settings
                 .set = [](int value) { mod_settings::SetMapFog(value != 0); },
                 .restore = [] { mod_settings::SetMapFog(true); },
             },
+            Option{
+                .label = {"Start Menu", "Menu de démarrage", "Startmenü", "Menu iniziale", "Menú de inicio",
+                          "Стартове меню", "Стартовое меню", "Menu inicial", "Başlangıç Menüsü"},
+                .description = {
+                    "What is behind the start menu: a living town, or a plain background. The plain one opens sooner "
+                    "and runs at more frames per second.",
+                    "Ce qu'il y a derrière le menu de démarrage\u00A0: une ville animée ou un fond uni. Le fond uni "
+                    "s'ouvre plus vite et tourne à plus d'images par seconde.",
+                    "Was hinter dem Startmenü liegt: eine belebte Stadt oder ein schlichter Hintergrund. Der schlichte "
+                    "öffnet sich schneller und läuft mit mehr Bildern pro Sekunde.",
+                    "Cosa c'è dietro il menu iniziale: una città viva o uno sfondo semplice. Quello semplice si apre "
+                    "prima e gira a più fotogrammi al secondo.",
+                    "Lo que hay detrás del menú de inicio: una ciudad viva o un fondo sencillo. El sencillo se abre "
+                    "antes y funciona a más fotogramas por segundo.",
+                    "Що видно за стартовим меню: живе місто чи просте тло. Просте відкривається швидше й дає більше "
+                    "кадрів за секунду.",
+                    "Что видно за стартовым меню: живой город или простой фон. Простое открывается быстрее и даёт "
+                    "больше кадров в секунду.",
+                    "O que fica atrás do menu inicial: uma cidade viva ou um fundo simples. O simples abre mais "
+                    "rápido e roda com mais quadros por segundo.",
+                    "Başlangıç menüsünün arkasında ne görüneceği: canlı bir şehir veya sade bir arka plan. Sade olan "
+                    "daha hızlı açılır ve daha yüksek FPS verir.",
+                },
+                .kind = Kind::Choice,
+                .choices = kStartMenus,
+                .get = [] { return mod_settings::Panorama() ? 0 : 1; },
+                .set = [](int value) { mod_settings::SetPanorama(value == 0); },
+                .restore = [] { mod_settings::SetPanorama(true); },
+            },
         };
 
         constexpr std::array kGalleryOptions{
@@ -599,18 +507,108 @@ namespace parallax::sa::game_settings
             },
         };
 
-        constexpr std::array kDisplaySections{
-            Section{{"SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA", "ЕКРАН", "ЭКРАН", "TELA",
-                     "EKRAN"}, kScreenOptions},
+        constexpr std::array kGameSections{
+            Section{{"SAVING", "SAUVEGARDE", "SPEICHERN", "SALVATAGGIO", "GUARDADO", "ЗБЕРЕЖЕННЯ", "СОХРАНЕНИЕ",
+                     "SALVAMENTO", "KAYIT"}, kSavingOptions},
             Section{{"INTERFACE", "INTERFACE", "OBERFLÄCHE", "INTERFACCIA", "INTERFAZ", "ІНТЕРФЕЙС",
                      "ИНТЕРФЕЙС", "INTERFACE", "ARAYÜZ"}, kHudOptions},
             Section{{"GALLERY", "GALERIE", "GALERIE", "GALLERIA", "GALERÍA", "ГАЛЕРЕЯ", "ГАЛЕРЕЯ",
                      "GALERIA", "GALERİ"}, kGalleryOptions},
-            Section{{"SAVING", "SAUVEGARDE", "SPEICHERN", "SALVATAGGIO", "GUARDADO", "ЗБЕРЕЖЕННЯ", "СОХРАНЕНИЕ",
-                     "SALVAMENTO", "KAYIT"}, kSavingOptions},
         };
 
         // --- Graphics ---------------------------------------------------------------------------
+
+        // For options that restart Direct3D.
+        constexpr Text kNeedsApplying{
+            "Press Enter to apply. The screen goes black for a moment.",
+            "Appuyez sur Entrée pour appliquer. L'écran devient noir un instant.",
+            "Zum Übernehmen die Eingabetaste drücken. Der Bildschirm wird kurz schwarz.",
+            "Premi Invio per applicare. Lo schermo diventa nero per un momento.",
+            "Pulsa Intro para aplicar. La pantalla se queda en negro un momento.",
+            "Натисніть Enter, щоб застосувати. Екран на мить стане чорним.",
+            "Нажмите Enter, чтобы применить. Экран на мгновение станет чёрным.",
+            "Pressione Enter para aplicar. A tela fica preta por um instante.",
+            "Uygulamak için Enter'a basın. Ekran kısa bir süre kararır.",
+        };
+
+        constexpr std::array kScreenOptions{
+            Option{
+                .label = {"Resolution", "Résolution", "Auflösung", "Risoluzione", "Resolución",
+                          "Роздільна здатність", "Разрешение", "Resolução", "Çözünürlük"},
+                .description = {
+                    "The size of the picture in pixels. Your screen's own resolution looks sharpest.",
+                    "La taille de l'image en pixels. La résolution native de l'écran est la plus nette.",
+                    "Die Größe des Bildes in Pixeln. Am schärfsten ist die eigene Auflösung des Bildschirms.",
+                    "La dimensione dell'immagine in pixel. La risoluzione nativa dello schermo è la più nitida.",
+                    "El tamaño de la imagen en píxeles. La resolución nativa de la pantalla es la más nítida.",
+                    "Розмір зображення в пікселях. Найчіткіша та, що збігається з роздільною здатністю екрана.",
+                    "Размер изображения в пикселях. Чётче всего то, что совпадает с разрешением экрана.",
+                    "O tamanho da imagem em pixels. A resolução da sua própria tela fica mais nítida.",
+                    "Görüntünün piksel cinsinden boyutu. Ekranınızın kendi çözünürlüğü en net görüntüyü verir.",
+                },
+                .kind = Kind::Choice,
+                .get = video_settings::PickedResolution,
+                .set = video_settings::PickResolution,
+                // The game has no default resolution: restoring keeps the one in use, as the stock menu does.
+                .restore = video_settings::CancelResolution,
+                .note = kNeedsApplying,
+                .available = [] { return video_settings::ResolutionCount() > 1 && !video_settings::IsWindowSetByMod(); },
+                .unavailable = {
+                    "The mod Windowed Mode sets the size of the window. Alt+Enter changes it.",
+                    "Le mod Windowed Mode règle la taille de la fenêtre. Alt+Entrée la change.",
+                    "Die Mod Windowed Mode bestimmt die Größe des Fensters. Alt+Enter ändert sie.",
+                    "La mod Windowed Mode decide la dimensione della finestra. Alt+Invio la cambia.",
+                    "El mod Windowed Mode decide el tamaño de la ventana. Alt+Intro lo cambia.",
+                    "Розмір вікна задає мод Windowed Mode. Змінити його можна через Alt+Enter.",
+                    "Размер окна задаёт мод Windowed Mode. Изменить его можно через Alt+Enter.",
+                    "O mod Windowed Mode define o tamanho da janela. Alt+Enter muda isso.",
+                    "Pencere boyutunu Windowed Mode modu belirler. Alt+Enter ile değiştirebilirsiniz.",
+                },
+                .count = video_settings::ResolutionCount,
+                .choiceName = video_settings::ResolutionLabel,
+                .pending = video_settings::IsResolutionPending,
+                .apply = video_settings::ApplyResolution,
+                .cancel = video_settings::CancelResolution,
+            },
+            Option{
+                .label = {"Brightness", "Luminosité", "Helligkeit", "Luminosità", "Brillo", "Яскравість", "Яркость",
+                          "Brilho", "Parlaklık"},
+                .description = {
+                    "How bright the picture is. 5 is the game's normal look.",
+                    "La luminosité de l'image. 5 est l'aspect normal du jeu.",
+                    "Wie hell das Bild ist. 5 ist das normale Aussehen des Spiels.",
+                    "Quanto è luminosa l'immagine. 5 è l'aspetto normale del gioco.",
+                    "Lo luminosa que es la imagen. 5 es el aspecto normal del juego.",
+                    "Наскільки яскраве зображення. 5 – звичайний вигляд гри.",
+                    "Насколько яркое изображение. 5 – обычный вид игры.",
+                    "O brilho da imagem. 5 é o visual normal do jogo.",
+                    "Görüntünün parlaklığı. 5, oyunun normal görünümüdür.",
+                },
+                .kind = Kind::Slider,
+                .get = BrightnessStep,
+                .set = SetBrightnessStep,
+                .restore = [] { FrontEndMenuManager.m_nPrefsBrightness = brightness::kNormal; },
+            },
+            Option{
+                .label = {"Widescreen", "Écran large", "Breitbild", "Widescreen", "Panorámico", "Широкий екран",
+                          "Широкий экран", "Tela larga", "Geniş Ekran"},
+                .description = {
+                    "The game's own widescreen mode.",
+                    "Le mode écran large du jeu.",
+                    "Der Breitbildmodus des Spiels.",
+                    "La modalità widescreen del gioco.",
+                    "El modo panorámico del propio juego.",
+                    "Власний широкоекранний режим гри.",
+                    "Собственный широкоэкранный режим игры.",
+                    "O modo de tela larga do próprio jogo.",
+                    "Oyunun kendi geniş ekran modu.",
+                },
+                .kind = Kind::Toggle,
+                .get = [] { return static_cast<int>(FrontEndMenuManager.m_bPrefsUseWideScreen); },
+                .set = [](int value) { FrontEndMenuManager.m_bPrefsUseWideScreen = value != 0; },
+                .restore = [] { FrontEndMenuManager.m_bPrefsUseWideScreen = false; },
+            },
+        };
 
         constexpr std::array kQualityOptions{
             Option{
@@ -789,6 +787,8 @@ namespace parallax::sa::game_settings
         };
 
         constexpr std::array kGraphicsSections{
+            Section{{"SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA", "ЕКРАН", "ЭКРАН", "TELA",
+                     "EKRAN"}, kScreenOptions},
             Section{{"QUALITY", "QUALITÉ", "QUALITÄT", "QUALITÀ", "CALIDAD", "ЯКІСТЬ", "КАЧЕСТВО",
                      "QUALIDADE", "KALİTE"}, kQualityOptions},
             Section{{"PERFORMANCE", "PERFORMANCES", "LEISTUNG", "PRESTAZIONI", "RENDIMIENTO", "ШВИДКОДІЯ",
@@ -1093,8 +1093,7 @@ namespace parallax::sa::game_settings
                 .sections = kControlsSections,
                 .page = Page::Keys},
             Tab{{"MOUSE", "SOURIS", "MAUS", "MOUSE", "RATÓN", "МИША", "МЫШЬ", "MOUSE", "FARE"}, kMouseSections},
-            Tab{{"DISPLAY", "AFFICHAGE", "ANZEIGE", "SCHERMO", "PANTALLA", "ЕКРАН", "ЭКРАН", "TELA",
-                 "GÖRÜNTÜ"}, kDisplaySections},
+            Tab{{"GAME", "JEU", "SPIEL", "GIOCO", "JUEGO", "ГРА", "ИГРА", "JOGO", "OYUN"}, kGameSections},
             Tab{{"GRAPHICS", "GRAPHISMES", "GRAFIK", "GRAFICA", "GRÁFICOS", "ГРАФІКА", "ГРАФИКА",
                  "GRÁFICOS", "GRAFİKLER"}, kGraphicsSections},
             Tab{.title = localization::Same("AUDIO", "ЗВУК", "ЗВУК", "ÁUDIO", "SES"),

@@ -52,7 +52,7 @@ For a live panorama the world has to keep running and rendering, so the start sc
 
 ## The start menu without the panorama
 
-A player can choose a plain background instead, with **Start Menu** in Settings, Display. Then everything above is left out: no world is loaded, and the game waits in `FRONTEND_IDLE` as it does without the mod. The start screen takes the place of the stock menu there, through the same hooks that replace the pause menu: `CMenuManager::DrawBackground` (`0x57B750`) draws it and `CMenuManager::UserInput` (`0x57FD70`) passes it the keys.
+A player can choose a plain background instead, with **Start Menu** in Settings, Game. Then everything above is left out: no world is loaded, and the game waits in `FRONTEND_IDLE` as it does without the mod. The start screen takes the place of the stock menu there, through the same hooks that replace the pause menu: `CMenuManager::DrawBackground` (`0x57B750`) draws it and `CMenuManager::UserInput` (`0x57FD70`) passes it the keys.
 
 - The menu is there as soon as the title screen has faded out. The 200 frames in which the game only holds the title picture are left out too.
 - Nothing but a few rectangles is drawn, so the frame rate is as high as the PC and its screen allow. The game's own frame limiter isn't used in this state.
