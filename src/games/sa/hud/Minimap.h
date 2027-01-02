@@ -1,6 +1,7 @@
 // The small map in the corner of the screen: the 3D map of the map screen, drawn anew in every frame while the game goes on.
 // It turns with the camera of the game, shows the marks of the radar and the way to the waypoint, and tells the next turn.
-// Above it are the names of districts and vehicles for a moment.
+// Above it are the names of districts and vehicles for a moment. The player can choose between the 3D city and a simple look
+// with only land, water and roads.
 
 #pragma once
 

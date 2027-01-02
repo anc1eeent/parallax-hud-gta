@@ -21,12 +21,14 @@
 #include "core/map/Follow.h"
 #include "core/map/Guide.h"
 #include "core/map/Overlay.h"
+#include "core/map/PlainColors.h"
 #include "core/render/Color.h"
 #include "core/render/Geometry.h"
 #include "core/render/Painter.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameLoop.h"
 #include "games/sa/Localization.h"
+#include "games/sa/ModSettings.h"
 #include "games/sa/hud/HudView.h"
 #include "games/sa/map/Blips.h"
 #include "games/sa/map/Districts.h"
@@ -70,6 +72,21 @@ namespace parallax::sa::minimap
 
         // In a small window towers would hide the roads behind them.
         constexpr float kBuildings = 0.74f;
+
+        // The simple look lets the game shine through a little.
+        constexpr float kSimpleOpacity = 0.88f;
+        constexpr map::PlainColors kLight{.land = 0x5F6563,
+                                          .water = 0x295C63,
+                                          .track = 0x737467,
+                                          .road = 0xA3A9A3,
+                                          .highway = 0xB09C69,
+                                          .highwayEdge = 0x786E4F};
+        constexpr map::PlainColors kDark{.land = 0x212725,
+                                         .water = 0x0F2C32,
+                                         .track = 0x303530,
+                                         .road = 0x4F5853,
+                                         .highway = 0x6E5E37,
+                                         .highwayEdge = 0x37301F};
 
         // Right in front of the player the line of the way fades in.
         constexpr float kFadeMeters = 34.0f;
@@ -130,6 +147,24 @@ namespace parallax::sa::minimap
         Rect AreaOn(const render::Canvas& canvas)
         {
             return canvas.Place(render::Anchor::BottomLeft, {hud::kSideMargin, -kBottom}, {kWidth, kHeight});
+        }
+
+        // Nothing for the 3D city.
+        std::optional<map::PlainColors> SimpleColors()
+        {
+            if (mod_settings::Minimap() != mod_settings::Minimaps::Simple)
+            {
+                return std::nullopt;
+            }
+            switch (mod_settings::MinimapShade())
+            {
+            case mod_settings::MinimapShades::Light:
+                return kLight;
+            case mod_settings::MinimapShades::Dark:
+                return kDark;
+            default:
+                return Mix(kLight, kDark, map::Darkness(game_info::Hour()));
+            }
         }
 
         // The file of the scene may still be in the making, so it is asked for again from time to time.
@@ -546,13 +581,16 @@ namespace parallax::sa::minimap
             render::Painter painter(canvas);
             DrawShadow(painter, area);
         }
+        const std::optional<map::PlainColors> plain = SimpleColors();
         const map::Window window{.left = pixels.left,
                                  .top = pixels.top,
                                  .width = static_cast<int>(pixels.Width()),
                                  .height = static_cast<int>(pixels.Height()),
                                  .radius = canvas.ToScreen(kRadius),
+                                 .opacity = plain ? kSimpleOpacity : 1.0f,
                                  .lineScale = canvas.Scale(),
-                                 .buildings = kBuildings};
+                                 .buildings = kBuildings,
+                                 .plain = plain};
         const map::Camera camera = state.motion.MakeCamera(pixels.Width() / std::max(pixels.Height(), 1.0f));
         const Clock::time_point mapBegin = Clock::now();
         const bool drawn = state.renderer.DrawWindow(device, *state.scene, state.way.overlay, camera, window);

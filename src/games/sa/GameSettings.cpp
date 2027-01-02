@@ -151,13 +151,26 @@ namespace parallax::sa::game_settings
             localization::Same("Türkçe"),
         };
 
+        constexpr Text kAutomatic{"Automatic", "Automatique", "Automatisch", "Automatico", "Automático", "Автоматично",
+                                  "Автоматически", "Automático", "Otomatik"};
         // In the order of mod_settings::Buttons.
         constexpr std::array<Text, 3> kButtonIcons{
-            Text{"Automatic", "Automatique", "Automatisch", "Automatico", "Automático", "Автоматично", "Автоматически",
-                 "Automático", "Otomatik"},
+            kAutomatic,
             localization::Same("Xbox"),
             localization::Same("PlayStation"),
         };
+        // In the order of mod_settings::Minimaps.
+        constexpr std::array<Text, 2> kMinimaps{{
+            {"Simple", "Simplifiée", "Schlicht", "Semplice", "Sencillo", "Спрощена", "Упрощённая", "Simples", "Sade"},
+            {"3D City", "Ville en 3D", "3D-Stadt", "Città in 3D", "Ciudad en 3D", "3D-місто", "3D-город", "Cidade em 3D",
+             "3B Şehir"},
+        }};
+        // In the order of mod_settings::MinimapShades.
+        constexpr std::array<Text, 3> kMinimapShades{{
+            kAutomatic,
+            {"Light", "Claires", "Hell", "Chiari", "Claros", "Світлі", "Светлые", "Claras", "Açık"},
+            {"Dark", "Sombres", "Dunkel", "Scuri", "Oscuros", "Темні", "Тёмные", "Escuras", "Koyu"},
+        }};
 
         constexpr Text kNeedsMouseAndKeyboard{
             "Not available while Gamepad is on, on the Controls tab.",
@@ -353,6 +366,62 @@ namespace parallax::sa::game_settings
                 .get = [] { return FrontEndMenuManager.m_nPrefsRadarMode; },
                 .set = [](int value) { FrontEndMenuManager.m_nPrefsRadarMode = value; },
                 .restore = [] { FrontEndMenuManager.m_nPrefsRadarMode = 0; },
+            },
+            Option{
+                .label = {"Minimap", "Mini-carte", "Minikarte", "Minimappa", "Minimapa", "Мінікарта", "Мини-карта",
+                          "Minimapa", "Mini Harita"},
+                .description = {
+                    "How the map in the corner looks: only land, water and roads in plain colors, or the 3D city.",
+                    "L'aspect de la carte dans le coin\u00A0: seulement la terre, l'eau et les routes en couleurs unies, "
+                    "ou la ville en 3D.",
+                    "Wie die Karte in der Ecke aussieht: nur Land, Wasser und Straßen in schlichten Farben oder die "
+                    "3D-Stadt.",
+                    "L'aspetto della mappa nell'angolo: solo terra, acqua e strade in tinta unita, o la città in 3D.",
+                    "El aspecto del mapa de la esquina: solo tierra, agua y carreteras en colores lisos, o la ciudad "
+                    "en 3D.",
+                    "Який вигляд має карта в кутку: лише земля, вода й дороги в простих кольорах або 3D-місто.",
+                    "Как выглядит карта в углу: только земля, вода и дороги в простых цветах или 3D-город.",
+                    "Como é o mapa no canto: só terra, água e ruas em cores lisas, ou a cidade em 3D.",
+                    "Köşedeki haritanın görünümü: düz renklerle yalnızca kara, su ve yollar veya 3B şehir.",
+                },
+                .kind = Kind::Choice,
+                .choices = kMinimaps,
+                .get = [] { return static_cast<int>(mod_settings::Minimap()); },
+                .set = [](int value) { mod_settings::SetMinimap(static_cast<mod_settings::Minimaps>(value)); },
+                .restore = [] { mod_settings::SetMinimap(mod_settings::Minimaps::Simple); },
+            },
+            Option{
+                .label = {"Minimap Colors", "Couleurs de la mini-carte", "Farben der Minikarte", "Colori della minimappa",
+                          "Colores del minimapa", "Кольори мінікарти", "Цвета мини-карты", "Cores do minimapa",
+                          "Mini Harita Renkleri"},
+                .description = {
+                    "The colors of the simple minimap. Automatic is light by day and dark at night.",
+                    "Les couleurs de la mini-carte simplifiée. Automatique\u00A0: claires le jour et sombres la nuit.",
+                    "Die Farben der schlichten Minikarte. Automatisch ist am Tag hell und in der Nacht dunkel.",
+                    "I colori della minimappa semplice. Automatico: chiari di giorno e scuri di notte.",
+                    "Los colores del minimapa sencillo. Automático: claros de día y oscuros de noche.",
+                    "Кольори спрощеної мінікарти. Автоматично: удень світлі, уночі темні.",
+                    "Цвета упрощённой мини-карты. Автоматически: днём светлые, ночью тёмные.",
+                    "As cores do minimapa simples. Automático: claras de dia e escuras à noite.",
+                    "Sade mini haritanın renkleri. Otomatik: gündüz açık, gece koyu.",
+                },
+                .kind = Kind::Choice,
+                .choices = kMinimapShades,
+                .get = [] { return static_cast<int>(mod_settings::MinimapShade()); },
+                .set = [](int value) { mod_settings::SetMinimapShade(static_cast<mod_settings::MinimapShades>(value)); },
+                .restore = [] { mod_settings::SetMinimapShade(mod_settings::MinimapShades::Automatic); },
+                .available = [] { return mod_settings::Minimap() == mod_settings::Minimaps::Simple; },
+                .unavailable = {
+                    "Only for the simple minimap.",
+                    "Seulement pour la mini-carte simplifiée.",
+                    "Nur für die schlichte Minikarte.",
+                    "Solo per la minimappa semplice.",
+                    "Solo para el minimapa sencillo.",
+                    "Лише для спрощеної мінікарти.",
+                    "Только для упрощённой мини-карты.",
+                    "Só para o minimapa simples.",
+                    "Yalnızca sade mini harita için.",
+                },
             },
             Option{
                 .label = {"Subtitles", "Sous-titres", "Untertitel", "Sottotitoli", "Subtítulos", "Субтитри",

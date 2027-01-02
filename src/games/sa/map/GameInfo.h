@@ -48,6 +48,8 @@ namespace parallax::sa::game_info
 
     // "08:01"
     std::string Time();
+    // From 0 to 24.
+    float Hour();
 
     // "$64,020"
     std::string Money();

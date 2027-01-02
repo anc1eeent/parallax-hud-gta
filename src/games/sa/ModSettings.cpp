@@ -30,12 +30,17 @@ namespace parallax::sa::mod_settings
             Menus menuLanguage = Menus::LikeGame;
             Buttons buttonIcons = Buttons::Automatic;
             Autosaves autosave = Autosaves::Off;
+            Minimaps minimap = Minimaps::Simple;
+            MinimapShades minimapShade = MinimapShades::Automatic;
         };
 
         // How the file names the languages, in the order of Menus. The first one isn't written.
         constexpr std::array<std::string_view, 6> kLanguages{"", "en", "uk", "ru", "pt", "tr"};
         // The same for the gamepads, in the order of Buttons.
         constexpr std::array<std::string_view, 3> kButtons{"", "xbox", "playstation"};
+        // The same for the small map, in the order of Minimaps and of MinimapShades.
+        constexpr std::array<std::string_view, 2> kMinimaps{"", "3d"};
+        constexpr std::array<std::string_view, 3> kMinimapShades{"", "light", "dark"};
 
         // The same for the times of an autosave, in the order of Autosaves.
         constexpr std::array<std::string_view, 5> kAutosaves{"", "missions", "5 minutes", "10 minutes", "30 minutes"};
@@ -82,6 +87,8 @@ namespace parallax::sa::mod_settings
             readName("menuLanguage", kLanguages, settings.menuLanguage);
             readName("buttonIcons", kButtons, settings.buttonIcons);
             readName("autosave", kAutosaves, settings.autosave);
+            readName("minimap", kMinimaps, settings.minimap);
+            readName("minimapColors", kMinimapShades, settings.minimapShade);
             if (const auto found = root.find("mapResolution"); found != root.end() && found->is_number_integer())
             {
                 const auto known = std::ranges::find(kMapHeights, found->get<int>());
@@ -109,6 +116,14 @@ namespace parallax::sa::mod_settings
             if (settings.autosave != Autosaves::Off)
             {
                 root["autosave"] = kAutosaves[static_cast<std::size_t>(settings.autosave)];
+            }
+            if (settings.minimap != Minimaps::Simple)
+            {
+                root["minimap"] = kMinimaps[static_cast<std::size_t>(settings.minimap)];
+            }
+            if (settings.minimapShade != MinimapShades::Automatic)
+            {
+                root["minimapColors"] = kMinimapShades[static_cast<std::size_t>(settings.minimapShade)];
             }
             if (settings.mapHeight > 0)
             {
@@ -223,6 +238,26 @@ namespace parallax::sa::mod_settings
     void SetMapTerritories(bool on)
     {
         Change(&Settings::mapTerritories, on);
+    }
+
+    Minimaps Minimap()
+    {
+        return Current().minimap;
+    }
+
+    void SetMinimap(Minimaps look)
+    {
+        Change(&Settings::minimap, look);
+    }
+
+    MinimapShades MinimapShade()
+    {
+        return Current().minimapShade;
+    }
+
+    void SetMinimapShade(MinimapShades shade)
+    {
+        Change(&Settings::minimapShade, shade);
     }
 
     int MapHeight()

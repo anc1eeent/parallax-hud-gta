@@ -60,6 +60,25 @@ namespace parallax::sa::mod_settings
     bool MapTerritories();
     void SetMapTerritories(bool on);
 
+    // What the small map in the corner of the screen shows.
+    enum class Minimaps
+    {
+        Simple, // land, water and roads in plain colors
+        City,   // the same 3D map as in the pause menu
+    };
+    Minimaps Minimap();
+    void SetMinimap(Minimaps look);
+
+    // The colors of the simple one. Automatic goes by the clock of the game.
+    enum class MinimapShades
+    {
+        Automatic,
+        Light,
+        Dark,
+    };
+    MinimapShades MinimapShade();
+    void SetMinimapShade(MinimapShades shade);
+
     // How many rows of pixels the 3D map is drawn with, from few to many. Zero is as many as the screen has.
     inline constexpr std::array kMapHeights{540, 720, 900, 0};
     int MapHeight();

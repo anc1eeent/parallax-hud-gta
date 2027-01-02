@@ -109,6 +109,11 @@ namespace parallax::sa::game_info
         return Distance(meters < large ? std::max(std::round(meters / step), 1.0f) * step : meters);
     }
 
+    float Hour()
+    {
+        return static_cast<float>(CClock::ms_nGameClockHours) + static_cast<float>(CClock::ms_nGameClockMinutes) / 60.0f;
+    }
+
     std::string Time()
     {
         return std::format("{:02}:{:02}", static_cast<int>(CClock::ms_nGameClockHours),
