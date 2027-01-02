@@ -1,4 +1,5 @@
-// How the HUD looks, after GTA 6's: thin bars at the top left; stars, the weapon and the money at the top right.
+// How the HUD looks, after GTA 6's: thin bars at the top left; stars, the ammunition above the weapon and the money at the
+// top right. The colors are San Andreas' own: gold, green and turquoise.
 //
 // Only drawing. What is shown and when is in Hud.cpp.
 
@@ -14,7 +15,7 @@
 namespace parallax::sa::hud
 {
     // Distance from the left and the right edge of the screen.
-    inline constexpr float kSideMargin = 60.0f;
+    inline constexpr float kSideMargin = 28.0f;
 
     // The dark glass behind bars and texts.
     inline constexpr render::Color kGlass = render::Color::FromHex(0x16201A);
