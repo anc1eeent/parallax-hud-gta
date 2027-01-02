@@ -19,6 +19,8 @@
 
 #include "core/Log.h"
 #include "games/sa/Fonts.h"
+#include "games/sa/GameLoop.h"
+#include "games/sa/ModeList.h"
 
 namespace parallax::sa::video_settings
 {
@@ -28,6 +30,8 @@ namespace parallax::sa::video_settings
         // (too small, windowed, an unusual shape). At startup the game only accepts a saved mode that is
         // in this list, so the settings screen must not offer any other.
         constexpr std::uintptr_t kGetVideoModeList = 0x745AF0;
+        // Where the game keeps the list once it is made: char**.
+        constexpr std::uintptr_t kVideoModeList = 0xC920D0;
         // void SetVideoMode(int mode): changes the mode and updates everything that depends on its size.
         constexpr std::uintptr_t kSetVideoMode = 0x745C70;
 
@@ -55,12 +59,47 @@ namespace parallax::sa::video_settings
             return true;
         }
 
+        char**& ListOfGame()
+        {
+            return *reinterpret_cast<char***>(kVideoModeList);
+        }
+
+        bool IsListSound()
+        {
+            return mode_list::IsSound(ListOfGame(), RwEngineGetNumVideoModes());
+        }
+
+        // The modes that the game offers, or null if something has written over its list: then only the one in use is known.
+        const char* const* OfferedModes()
+        {
+            if (IsListSound())
+            {
+                return plugin::CallAndReturn<char**, kGetVideoModeList>();
+            }
+            log::Warning("Resolution: the game's list is damaged (0x{:08X}), so only the resolution in use is shown",
+                         reinterpret_cast<std::uintptr_t>(ListOfGame()));
+            return nullptr;
+        }
+
+        // The game frees the list on its way out, and would crash with a damaged one. The program ends right afterwards, so
+        // nothing is lost if the list stays.
+        void ForgetDamagedList()
+        {
+            if (!IsListSound())
+            {
+                log::Warning("Another mod has written over the game's list of resolutions (0x{:08X}). It isn't freed now, "
+                             "because that would crash the game",
+                             reinterpret_cast<std::uintptr_t>(ListOfGame()));
+                ListOfGame() = nullptr;
+            }
+        }
+
         // The same size can be in the game's list several times, with other color depths or refresh
         // rates. The player sees each size once: the mode in use if it has that size, else the best one.
         std::vector<Resolution> ListResolutions(int modeInUse)
         {
             std::vector<Resolution> list;
-            const char* const* offered = plugin::CallAndReturn<char**, kGetVideoModeList>();
+            const char* const* offered = OfferedModes();
             for (int mode = 0; mode < RwEngineGetNumVideoModes(); ++mode)
             {
                 // A mode chosen outside the game's list (a windowed one, say) is still shown while in use.
@@ -103,6 +142,11 @@ namespace parallax::sa::video_settings
         {
             fonts::ReleaseAtlases();
         }
+    }
+
+    void Install()
+    {
+        game_loop::BeforeExit("checking the list of resolutions", &ForgetDamagedList);
     }
 
     bool IsWindowSetByMod()

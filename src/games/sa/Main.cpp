@@ -35,6 +35,7 @@
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/StartScreen.h"
 #include "games/sa/StartupLoad.h"
+#include "games/sa/VideoSettings.h"
 #include "games/sa/map/MapBaking.h"
 #include "games/sa/map/MapScreen.h"
 #include "games/sa/map/ServerZones.h"
@@ -90,6 +91,7 @@ namespace
             parallax::sa::keyboard_picture::Install();
             parallax::sa::gamepad_picture::Install();
             parallax::sa::settings_screen::Install();
+            parallax::sa::video_settings::Install();
             parallax::sa::map_baking::Install();
             parallax::sa::map_screen::Install();
             parallax::sa::server_zones::Install();

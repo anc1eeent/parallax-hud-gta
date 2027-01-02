@@ -90,6 +90,7 @@
     <ClCompile Include="..\src\core\SafeFile.cpp" />
     <ClCompile Include="..\src\games\sa\CleoItems.cpp" />
     <ClCompile Include="..\src\games\sa\Letters.cpp" />
+    <ClCompile Include="..\src\games\sa\ModeList.cpp" />
     <ClCompile Include="BakerTests.cpp" />
     <ClCompile Include="CleoItemsTests.cpp" />
     <ClCompile Include="CrashTests.cpp" />
@@ -98,6 +99,7 @@
     <ClCompile Include="LettersTests.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MeshTests.cpp" />
+    <ClCompile Include="ModeListTests.cpp" />
     <ClCompile Include="ModLoaderSettingsTests.cpp" />
     <ClCompile Include="PictureTests.cpp" />
     <ClCompile Include="RoadsTests.cpp" />
