@@ -38,6 +38,7 @@ namespace parallax::crash
         constinit std::atomic<bool> gIsReporting = false;
         constinit std::atomic<bool> gHasCrashed = false;
         constinit DWORD gGameThread = 0;
+        constinit void* gListener = nullptr; // for OnError()
         constinit std::array<Describe, 4> gDescriptions{};
         constinit std::array<std::atomic<Address>, 12> gNoticed{}; // the places of the errors that had their line
 
@@ -378,7 +379,7 @@ namespace parallax::crash
         // When the stack is full, there has to be room for the report.
         ULONG room = 32 * 1024;
         SetThreadStackGuarantee(&room);
-        AddVectoredExceptionHandler(0, &OnError); // after everybody else
+        gListener = AddVectoredExceptionHandler(0, &OnError); // after everybody else
         std::set_terminate(&OnTerminate);
         _set_invalid_parameter_handler(&OnInvalidParameter);
         _set_purecall_handler(&OnPureCall);
@@ -487,6 +488,24 @@ namespace parallax::crash
             at = next;
         }
         return {static_cast<unsigned int>(free >> 20), static_cast<unsigned int>(largest >> 20)};
+    }
+
+    // Mod Loader takes the mods out of memory before the program is over. An error after that would lead Windows into code
+    // that is gone, which is the next error, and so on until the stack is full.
+    void StopListening()
+    {
+        if (gListener)
+        {
+            RemoveVectoredExceptionHandler(gListener);
+            gListener = nullptr;
+        }
+        const int others = gOtherCount;
+        const LPTOP_LEVEL_EXCEPTION_FILTER next = others > 0 ? gOthers[static_cast<std::size_t>(others - 1)].load() : nullptr;
+        const LPTOP_LEVEL_EXCEPTION_FILTER current = SetUnhandledExceptionFilter(next);
+        if (current != &OnUnhandled)
+        {
+            SetUnhandledExceptionFilter(current); // somebody else has the place
+        }
     }
 
     void OnProgramEnds(bool closed)

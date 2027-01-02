@@ -111,6 +111,7 @@ namespace
         ~ParallaxHUD()
         {
             parallax::crash::OnProgramEnds(!isInstalled_ || parallax::sa::game_loop::HasClosed());
+            parallax::crash::StopListening();
         }
 
         ParallaxHUD(const ParallaxHUD&) = delete;

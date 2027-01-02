@@ -54,4 +54,7 @@ namespace parallax::crash
 
     // Windows takes the mod away. `closed` is false if the game hasn't closed in the usual way.
     void OnProgramEnds(bool closed);
+
+    // Call last, when the mod is taken away: Windows must not call it any more.
+    void StopListening();
 }
