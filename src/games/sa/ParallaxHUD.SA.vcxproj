@@ -281,6 +281,7 @@
     <ClCompile Include="hud\HudValues.cpp" />
     <ClCompile Include="hud\HudView.cpp" />
     <ClCompile Include="hud\Minimap.cpp" />
+    <ClCompile Include="hud\WeaponIcons.cpp" />
     <ClCompile Include="Icons.cpp" />
     <ClCompile Include="Loading.cpp" />
     <ClCompile Include="LoadingView.cpp" />
@@ -404,6 +405,7 @@
     <ClInclude Include="hud\HudValues.h" />
     <ClInclude Include="hud\HudView.h" />
     <ClInclude Include="hud\Minimap.h" />
+    <ClInclude Include="hud\WeaponIcons.h" />
     <ClInclude Include="Icons.h" />
     <ClInclude Include="Loading.h" />
     <ClInclude Include="LoadingView.h" />

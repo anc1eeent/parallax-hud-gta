@@ -27,6 +27,7 @@
 #include "games/sa/hud/HudValues.h"
 #include "games/sa/hud/HudView.h"
 #include "games/sa/hud/Minimap.h"
+#include "games/sa/hud/WeaponIcons.h"
 #include "games/sa/map/GameInfo.h"
 
 namespace parallax::sa::hud
@@ -404,6 +405,7 @@ namespace parallax::sa::hud
     {
         State& state = Current();
         minimap::Install();
+        weapon_icons::Install();
         Replace(kPlayerInfoCall, state.playerInfo, DrawPlayerInfo);
         Replace(kWantedCall, state.wanted, DrawWanted);
         Replace(kVehicleNameCall, state.vehicleName, DrawVehicleName);
