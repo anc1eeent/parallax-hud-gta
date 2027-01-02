@@ -52,6 +52,20 @@ namespace parallax::sa::localization
             const std::string_view yes = TheText.Get("FEM_YES");
             return yes == "SIM" || yes == "Sim";
         }
+
+        bool GameIsTurkish()
+        {
+            const std::string_view yes = TheText.Get("FEM_YES");
+            return yes == "EVET" || yes == "Evet";
+        }
+
+        // A Turkish translation replaces the English texts and keeps the name of Los Santos, which doesn't tell its
+        // letters then. A player who has chosen Turkish for the mod either has such a translation or English texts, which
+        // hardly have a letter to mistake.
+        bool HasTurkishLetters()
+        {
+            return GameIsTurkish() || (Current() == Language::Turkish && OfGame() == Language::English);
+        }
     }
 
     Language OfGame()
@@ -81,6 +95,8 @@ namespace parallax::sa::localization
             return Language::Russian;
         case mod_settings::Menus::Portuguese:
             return Language::Portuguese;
+        case mod_settings::Menus::Turkish:
+            return Language::Turkish;
         case mod_settings::Menus::LikeGame:
             break;
         }
@@ -88,7 +104,11 @@ namespace parallax::sa::localization
         {
             return Language::Russian;
         }
-        return GameIsPortuguese() ? Language::Portuguese : OfGame();
+        if (GameIsPortuguese())
+        {
+            return Language::Portuguese;
+        }
+        return GameIsTurkish() ? Language::Turkish : OfGame();
     }
 
     std::string_view Tr(const Text& text)
@@ -111,20 +131,28 @@ namespace parallax::sa::localization
             return text.russian;
         case Language::Portuguese:
             return text.portuguese;
+        case Language::Turkish:
+            return text.turkish;
         }
         return text.english;
     }
 
+    std::string Capitals(std::string_view text)
+    {
+        return Upper(text, Current() == Language::Turkish ? Alphabet::Turkish : Alphabet::Any);
+    }
+
     std::string FromGame(std::string_view text)
     {
-        return Decode(text, LoadedLetters());
+        const Letters letters = LoadedLetters();
+        return Decode(text, letters == Letters::Game && HasTurkishLetters() ? Letters::Turkish : letters);
     }
 
     std::optional<std::string> OwnName(const std::string& key)
     {
         const Language language = Current();
         // A translated game knows better what it calls its places.
-        if (language == Language::Russian && GameIsRussian())
+        if ((language == Language::Russian && GameIsRussian()) || (language == Language::Turkish && GameIsTurkish()))
         {
             return std::nullopt;
         }

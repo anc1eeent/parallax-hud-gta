@@ -1,4 +1,4 @@
-// What the mod says in Ukrainian, Russian and Portuguese in place of the game: names of places and missions, the
+// What the mod says in Ukrainian, Russian, Portuguese and Turkish in place of the game: names of places and missions, the
 // statistics, and the summaries of the missions. The texts are in assets/translations, by the keys that the game has for them.
 
 #pragma once

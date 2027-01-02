@@ -32,10 +32,11 @@ namespace parallax::sa::brief_page
 
         // In the order of Section.
         constexpr std::array<Text, 4> kSections{{
-            {"All", "Tout", "Alles", "Tutto", "Todo", "Усе", "Всё", "Tudo"},
-            {"Dialogue", "Dialogues", "Dialoge", "Dialoghi", "Diálogos", "Діалоги", "Диалоги", "Diálogos"},
-            {"Help Text", "Aide", "Hilfetexte", "Aiuto", "Ayuda", "Підказки", "Подсказки", "Dicas"},
-            {"Objectives", "Objectifs", "Ziele", "Obiettivi", "Objetivos", "Цілі", "Цели", "Objetivos"},
+            {"All", "Tout", "Alles", "Tutto", "Todo", "Усе", "Всё", "Tudo", "Tümü"},
+            {"Dialogue", "Dialogues", "Dialoge", "Dialoghi", "Diálogos", "Діалоги", "Диалоги", "Diálogos",
+             "Diyaloglar"},
+            {"Help Text", "Aide", "Hilfetexte", "Aiuto", "Ayuda", "Підказки", "Подсказки", "Dicas", "Yardım"},
+            {"Objectives", "Objectifs", "Ziele", "Obiettivi", "Objetivos", "Цілі", "Цели", "Objetivos", "Görevler"},
         }};
 
         struct State
@@ -158,7 +159,9 @@ namespace parallax::sa::brief_page
                                            "Поки що порожньо. Тут будуть репліки людей і завдання місій.",
                                            "Пока пусто. Здесь будут реплики людей и задания миссий.",
                                            "Nada ainda. As falas das pessoas e os objetivos das missões vão "
-                                           "aparecer aqui."};
+                                           "aparecer aqui.",
+                                           "Henüz bir şey yok. Karakterlerin konuşmaları ve görev hedefleri burada "
+                                           "görünecek."};
             widgets::DrawParagraph(painter, {area.left, area.top + kFirstGap + 12.0f}, area.Width(), Tr(kNothing),
                                    {fonts::Text(), kTextSize, render::colors::kWhite.WithAlpha(190), 0.0f}, kLineHeight);
             return;
@@ -187,8 +190,9 @@ namespace parallax::sa::brief_page
     std::span<const Prompt> Prompts()
     {
         static constexpr Text kScroll{"SCROLL", "DÉFILER", "SCROLLEN", "SCORRI", "DESPLAZAR", "ГОРТАТИ", "ПРОКРУТИТЬ",
-                                      "ROLAR"};
-        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+                                      "ROLAR", "KAYDIR"};
+        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                    "GERİ"};
         static constexpr std::array<Prompt, 2> kPrompts{{
             {kScroll, "WHEEL", Button::RightStick},
             {kBack, "BACKSPACE", Button::B},

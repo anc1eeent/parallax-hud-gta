@@ -71,6 +71,7 @@ namespace parallax::sa::widgets
         "Усе після останнього збереження буде втрачено.",
         "Всё после последнего сохранения будет потеряно.",
         "Tudo o que aconteceu desde o último jogo salvo será perdido.",
+        "Son kaydınızdan bu yana yapılan her şey kaybolacak.",
     };
 
     // The white bar behind the selected item of a list: solid on the left, then fading out. `solidPart` is
@@ -88,6 +89,11 @@ namespace parallax::sa::widgets
     // the bar.
     void DrawProgress(render::Painter& painter, render::Vec2 bottomLeft, float width, const localization::Text& label,
                       float share, float opacity);
+
+    // "Game saved", with a check mark on a green disc before it. Over the world the letters get a dark line around
+    // them.
+    float SavedWidth(const render::Painter& painter);
+    void DrawSaved(render::Painter& painter, render::Vec2 topLeft, float opacity, bool overWorld);
 
     // The style with a smaller size if the text is wider than `width`, down to about half of it. The size goes down in
     // steps, because every size needs letters of its own in video memory.

@@ -37,20 +37,21 @@ namespace parallax::sa
         // From the top of the column to its bottom.
         constexpr std::array kHeadings{
             Heading{Section::Personal, map_icons::kArrow, {"PERSONAL", "PERSONNEL", "PERSÖNLICH", "PERSONALE", "PERSONAL",
-                                                           "ОСОБИСТЕ", "ЛИЧНОЕ", "PESSOAL"}},
+                                                           "ОСОБИСТЕ", "ЛИЧНОЕ", "PESSOAL", "KİŞİSEL"}},
             Heading{Section::Missions, map_icons::kBook, {"MISSIONS", "MISSIONS", "MISSIONEN", "MISSIONI", "MISIONES",
-                                                          "МІСІЇ", "МИССИИ", "MISSÕES"}},
+                                                          "МІСІЇ", "МИССИИ", "MISSÕES", "GÖREVLER"}},
             Heading{Section::Activities, 54, {"ACTIVITIES", "ACTIVITÉS", "AKTIVITÄTEN", "ATTIVITÀ", "ACTIVIDADES",
-                                              "РОЗВАГИ", "РАЗВЛЕЧЕНИЯ", "ATIVIDADES"}},
+                                              "РОЗВАГИ", "РАЗВЛЕЧЕНИЯ", "ATIVIDADES", "ETKİNLİKLER"}},
             Heading{Section::Vehicles, map_icons::kCar, {"VEHICLES", "VÉHICULES", "FAHRZEUGE", "VEICOLI", "VEHÍCULOS",
-                                                         "ТРАНСПОРТ", "ТРАНСПОРТ", "VEÍCULOS"}},
+                                                         "ТРАНСПОРТ", "ТРАНСПОРТ", "VEÍCULOS", "ARAÇLAR"}},
             Heading{Section::AmmuNation, 6, localization::Same("AMMU-NATION")},
-            Heading{Section::Style, 45, {"STYLE", "STYLE", "STIL", "STILE", "ESTILO", "СТИЛЬ", "СТИЛЬ", "ESTILO"}},
+            Heading{Section::Style, 45, {"STYLE", "STYLE", "STIL", "STILE", "ESTILO", "СТИЛЬ", "СТИЛЬ", "ESTILO",
+                                         "TARZ"}},
             Heading{Section::Food, 50,
                     {"FOOD & DRINK", "MANGER ET BOIRE", "ESSEN & TRINKEN", "CIBO E BEVANDE", "COMIDA Y BEBIDA",
-                     "ЇЖА ТА НАПОЇ", "ЕДА И НАПИТКИ", "COMIDA E BEBIDA"}},
+                     "ЇЖА ТА НАПОЇ", "ЕДА И НАПИТКИ", "COMIDA E BEBIDA", "YİYECEK VE İÇECEK"}},
             Heading{Section::Services, 22, {"SERVICES", "SERVICES", "DIENSTE", "SERVIZI", "SERVICIOS", "ПОСЛУГИ",
-                                            "УСЛУГИ", "SERVIÇOS"}},
+                                            "УСЛУГИ", "SERVIÇOS", "HİZMETLER"}},
         };
         static_assert(kHeadings.size() == static_cast<std::size_t>(Section::Count));
 
@@ -103,7 +104,7 @@ namespace parallax::sa
 
         bool SameKind(const Blip& a, const Blip& b)
         {
-            return a.sprite == b.sprite && a.name == b.name;
+            return a.sprite == b.sprite && a.picture == b.picture && a.name == b.name;
         }
 
         bool Contains(const Rect& rect, Vec2 point)
@@ -137,7 +138,11 @@ namespace parallax::sa
                 continue;
             }
             // Kinds always have the same order, so the player learns where they are.
-            std::ranges::stable_sort(chapter.kinds, {}, [](const Kind& kind) { return kind.places.front().blip->sprite; });
+            std::ranges::stable_sort(chapter.kinds, {}, [](const Kind& kind)
+                                     {
+                                         const Blip& blip = *kind.places.front().blip;
+                                         return std::pair(blip.picture != nullptr, blip.sprite); // those of scripts last
+                                     });
             for (Kind& kind : chapter.kinds)
             {
                 std::ranges::sort(kind.places, {}, [&](const Entry& entry)
@@ -467,7 +472,7 @@ namespace parallax::sa
             const TextStyle name{fonts::HeadingBold(), 34.0f, kWhite.Faded(opened_), 0.02f};
             map_icons::DrawSign(painter, {kListLeft + 9.0f, middle}, map_icons::kBackChevron, 0.95f, kWhite.Faded(opened_));
             painter.DrawStringInRect({kListLeft + 27.0f, middle - 24.0f, kListRight, middle + 24.0f},
-                                     localization::Upper(CurrentKind()->places.front().blip->name), name, TextAlign::Left);
+                                     localization::Capitals(CurrentKind()->places.front().blip->name), name, TextAlign::Left);
         }
 
         const std::size_t count = RowCount();
@@ -498,8 +503,15 @@ namespace parallax::sa
             const Rect icon = Rect::FromSize(area.left + 15.0f, middle - kRowIcon * 0.5f, kRowIcon, kRowIcon);
             painter.FillRoundedRect(icon.Inset(-1.5f), 8.0f, render::colors::kBlack.Faded(opened_));
             painter.FillRoundedRect(icon, 6.5f, row.blip->color.Faded(opened_));
-            map_icons::DrawSign(painter, {(icon.left + icon.right) * 0.5f, middle}, row.blip->sprite, 0.96f,
-                                kPanel.Faded(opened_));
+            const Vec2 center{(icon.left + icon.right) * 0.5f, middle};
+            if (row.blip->picture)
+            {
+                map_icons::DrawPicture(painter, center, row.blip->picture, 0.96f, opened_);
+            }
+            else
+            {
+                map_icons::DrawSign(painter, center, row.blip->sprite, 0.96f, kPanel.Faded(opened_));
+            }
 
             const Color ink = (marked ? kPanel : kWhite).Faded(opened_);
             const TextStyle label{fonts::TextMedium(), 27.0f, ink, 0.0f};

@@ -185,28 +185,30 @@ namespace parallax::sa::map_screen
         std::vector<Prompt> Prompts(const State& state)
         {
             static constexpr Text kCenter{"CENTER", "CENTRER", "ZENTRIEREN", "CENTRA", "CENTRAR", "ДО ГРАВЦЯ",
-                                          "К ИГРОКУ", "CENTRALIZAR"};
+                                          "К ИГРОКУ", "CENTRALIZAR", "ORTALA"};
             static constexpr Text kFlatView{"2D VIEW", "VUE 2D", "2D-ANSICHT", "VISTA 2D", "VISTA 2D", "2D-ВИГЛЯД",
-                                            "2D-ВИД", "VISTA 2D"};
+                                            "2D-ВИД", "VISTA 2D", "2B GÖRÜNÜM"};
             static constexpr Text kSpaceView{"3D VIEW", "VUE 3D", "3D-ANSICHT", "VISTA 3D", "VISTA 3D", "3D-ВИГЛЯД",
-                                             "3D-ВИД", "VISTA 3D"};
+                                             "3D-ВИД", "VISTA 3D", "3B GÖRÜNÜM"};
             static constexpr Text kTurn{"ROTATE", "PIVOTER", "DREHEN", "RUOTA", "GIRAR", "ОБЕРТАТИ", "ПОВОРАЧИВАТЬ",
-                                        "GIRAR"};
+                                        "GIRAR", "DÖNDÜR"};
             static constexpr Text kHideTerritories{"HIDE TERRITORIES", "MASQUER TERRITOIRES", "REVIERE AUSBLENDEN",
                                                    "NASCONDI TERRITORI", "OCULTAR TERRITORIOS", "СХОВАТИ ТЕРИТОРІЇ",
-                                                   "СКРЫТЬ ТЕРРИТОРИИ", "OCULTAR TERRITÓRIOS"};
+                                                   "СКРЫТЬ ТЕРРИТОРИИ", "OCULTAR TERRITÓRIOS", "BÖLGELERİ GİZLE"};
             static constexpr Text kShowTerritories{"SHOW TERRITORIES", "AFFICHER TERRITOIRES", "REVIERE EINBLENDEN",
                                                    "MOSTRA TERRITORI", "MOSTRAR TERRITORIOS", "ПОКАЗАТИ ТЕРИТОРІЇ",
-                                                   "ПОКАЗАТЬ ТЕРРИТОРИИ", "MOSTRAR TERRITÓRIOS"};
+                                                   "ПОКАЗАТЬ ТЕРРИТОРИИ", "MOSTRAR TERRITÓRIOS", "BÖLGELERİ GÖSTER"};
             static constexpr Text kSet{"SET WAYPOINT", "PLACER UN REPÈRE", "WEGPUNKT SETZEN", "IMPOSTA TAPPA", "FIJAR DESTINO",
-                                       "ПОСТАВИТИ МІТКУ", "ПОСТАВИТЬ МЕТКУ", "MARCAR DESTINO"};
+                                       "ПОСТАВИТИ МІТКУ", "ПОСТАВИТЬ МЕТКУ", "MARCAR DESTINO", "İŞARET KOY"};
             static constexpr Text kRemove{"REMOVE WAYPOINT", "RETIRER LE REPÈRE", "WEGPUNKT ENTFERNEN", "RIMUOVI TAPPA",
-                                          "QUITAR DESTINO", "ПРИБРАТИ МІТКУ", "УБРАТЬ МЕТКУ", "REMOVER DESTINO"};
+                                          "QUITAR DESTINO", "ПРИБРАТИ МІТКУ", "УБРАТЬ МЕТКУ", "REMOVER DESTINO",
+                                          "İŞARETİ KALDIR"};
             static constexpr Text kIndex{"INDEX", "INDEX", "INDEX", "INDICE", "ÍNDICE", "ПОКАЖЧИК", "УКАЗАТЕЛЬ",
-                                         "ÍNDICE"};
+                                         "ÍNDICE", "DİZİN"};
             static constexpr Text kSelect{"SELECT", "CHOISIR", "AUSWÄHLEN", "SELEZIONA", "SELECCIONAR", "ВИБРАТИ",
-                                          "ВЫБРАТЬ", "SELECIONAR"};
-            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+                                          "ВЫБРАТЬ", "SELECIONAR", "SEÇ"};
+            static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                        "GERİ"};
 
             const bool flat = state.motion.IsFlat();
             std::vector<Prompt> prompts;
@@ -354,7 +356,7 @@ namespace parallax::sa::map_screen
             static constexpr Text kMaking{"The 3D map is being made", "La carte 3D est en préparation",
                                           "Die 3D-Karte wird erstellt", "La mappa 3D è in preparazione",
                                           "El mapa 3D se está creando", "3D-карта готується", "3D-карта готовится",
-                                          "O mapa 3D está sendo criado"};
+                                          "O mapa 3D está sendo criado", "3B harita oluşturuluyor"};
             static constexpr Text kMeanwhile{
                 "You can go on playing. Until then, this is the game's flat map.",
                 "Vous pouvez continuer à jouer. En attendant, voici la carte plate du jeu.",
@@ -363,10 +365,11 @@ namespace parallax::sa::map_screen
                 "Puedes seguir jugando. Mientras tanto, este es el mapa plano del juego.",
                 "Можна грати далі. А поки що це плоска мапа самої гри.",
                 "Можно играть дальше. А пока что это плоская карта самой игры.",
-                "Você pode continuar jogando. Até lá, este é o mapa plano do jogo."};
+                "Você pode continuar jogando. Até lá, este é o mapa plano do jogo.",
+                "Oynamaya devam edebilirsiniz. Hazır olana kadar oyunun düz haritası gösterilir."};
             static constexpr Text kMissing{"There is no 3D map", "Pas de carte 3D", "Es gibt keine 3D-Karte",
                                            "Nessuna mappa 3D", "No hay mapa 3D", "3D-карти немає", "3D-карты нет",
-                                           "Não há mapa 3D"};
+                                           "Não há mapa 3D", "3B harita yok"};
             static constexpr Text kMemory{
                 "The game has too little memory left to make it. It tries again at the next start.",
                 "Il reste trop peu de mémoire au jeu pour la créer. Nouvel essai au prochain démarrage.",
@@ -375,7 +378,8 @@ namespace parallax::sa::map_screen
                 "Al juego le queda poca memoria para crearlo. Lo intentará de nuevo en el próximo inicio.",
                 "Грі бракує пам'яті, щоб її зробити. Наступного запуску мод спробує ще раз.",
                 "Игре не хватает памяти, чтобы её сделать. При следующем запуске мод попробует ещё раз.",
-                "Falta memória ao jogo para criá-lo. O mod tentará de novo na próxima vez que o jogo abrir."};
+                "Falta memória ao jogo para criá-lo. O mod tentará de novo na próxima vez que o jogo abrir.",
+                "Oyunda bunu oluşturmak için yeterli bellek kalmadı. Bir sonraki açılışta tekrar denenecek."};
             static constexpr Text kTooOften{
                 "The game ended several times while it was being made. ParallaxHUD.log says how to try again.",
                 "Le jeu s'est fermé plusieurs fois pendant sa création. ParallaxHUD.log explique comment réessayer.",
@@ -384,7 +388,8 @@ namespace parallax::sa::map_screen
                 "El juego se cerró varias veces mientras se creaba. ParallaxHUD.log explica cómo volver a intentarlo.",
                 "Гра кілька разів закрилася, поки мапа готувалася. Як спробувати ще раз, написано в ParallaxHUD.log.",
                 "Игра несколько раз закрылась, пока карта готовилась. Как попробовать ещё раз, написано в ParallaxHUD.log.",
-                "O jogo fechou várias vezes durante a criação. O ParallaxHUD.log diz como tentar de novo."};
+                "O jogo fechou várias vezes durante a criação. O ParallaxHUD.log diz como tentar de novo.",
+                "Harita oluşturulurken oyun birkaç kez kapandı. Tekrar denemek için ParallaxHUD.log dosyasına bakın."};
             static constexpr Text kOther{
                 "It couldn't be made. The reason is in ParallaxHUD.log.",
                 "Impossible de la créer. La raison est dans ParallaxHUD.log.",
@@ -393,7 +398,8 @@ namespace parallax::sa::map_screen
                 "No se ha podido crear. El motivo está en ParallaxHUD.log.",
                 "Її не вдалося зробити. Причина записана в ParallaxHUD.log.",
                 "Её не удалось сделать. Причина записана в ParallaxHUD.log.",
-                "Não foi possível criá-lo. O motivo está no ParallaxHUD.log."};
+                "Não foi possível criá-lo. O motivo está no ParallaxHUD.log.",
+                "Oluşturulamadı. Ayrıntılar ParallaxHUD.log dosyasında."};
 
             if (!state.scene->isFlat)
             {

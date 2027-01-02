@@ -64,6 +64,7 @@ What the game does with them:
 - It reads the first joystick of DirectInput (`CPad::ProcessPad`, `0x746A10`) and numbers its buttons in an order that fits neither Xbox nor PlayStation gamepads of today.
 - While no menu is open, `CPad::NewState` also has what the keyboard means: Space is Cross. In a menu it has only the gamepad.
 - Start does nothing. GInput adds that, vibration and the controls of the PlayStation 2.
+- GInput replaces the check for Esc in `CMenuManager::CheckForMenuClosing` (`0x576B9F`). Its own opens the menu with Esc or Start, but only if neither was down in the frame before. So the mod, which opens the menu a few frames after the press, hides Start from it for that moment.
 
 What the mod does with them:
 

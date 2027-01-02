@@ -196,7 +196,7 @@ namespace parallax::sa::map_screen
         CardLayout LayOutCard(const Painter& painter, Vec2 ring, const Card& card)
         {
             CardLayout layout;
-            layout.caption = localization::Upper(card.title);
+            layout.caption = localization::Capitals(card.title);
             const auto heightOf = [](const TextStyle& style) { return style.font ? style.font->CapHeight(style.size) : 0.0f; };
             const float titleHeight = heightOf(layout.title);
             const float width = std::max(painter.MeasureString(layout.caption, layout.title),

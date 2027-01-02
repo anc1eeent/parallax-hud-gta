@@ -34,7 +34,7 @@ The whole state in the style of GTA 6: flat from above, tilting into streets and
 
 ## The menus
 
-The game starts with a live view of San Andreas. With a save, it is the town where you saved, at the same time of day and in the same weather. If you like it plainer and faster, **Start Menu** in Settings, Display replaces the view with a calm green background.
+The game starts with a live view of San Andreas. With a save, it is the town where you saved, at the same time of day and in the same weather. If you like it plainer and faster, **Start Menu** in Settings, Game replaces the view with a calm green background.
 
 <img src="docs/images/start-screen.jpg" alt="The start screen: a live view of Grove Street with the title and three key prompts" width="100%">
 
@@ -45,9 +45,9 @@ The pause menu is a side panel over a blurred frame of the game, and Load Game s
   <img src="docs/images/settings-controls.jpg" alt="The Controls tab: a keyboard and a mouse with the keys in use marked by color" width="49%">
 </p>
 
-Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian and Brazilian Portuguese: Settings, Language, **Menu Language**.
+Everything is in the game's five languages, English, French, German, Italian and Spanish, and also in Ukrainian, Russian, Brazilian Portuguese and Turkish: Settings, Language, **Menu Language**.
 
-CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
+CJ, Brief and Stats are tabs next to the map: CJ himself as he looks now, everything people have said and missions have asked for, and the statistics with bars for the skills. Loading a game shows where you are going and what happened there last. Saving in a safehouse has the same look as Load Game. If you like, the game also saves itself after missions, into a place of its own: Settings, Game, **Autosave**. The whole menu works with a gamepad, and the prompts show the buttons of an Xbox or a PlayStation one.
 
 A new HUD and a minimap come in version 0.3: see the [roadmap](docs/ROADMAP.md). Vice City and GTA III follow San Andreas.
 
@@ -169,6 +169,7 @@ If you use AI for a contribution, see [CONTRIBUTING.md](CONTRIBUTING.md#use-of-a
 | [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans) font, for Cyrillic names | The Sofia Sans Project Authors | [SIL OFL 1.1](assets/fonts/SofiaSansExtraCondensed/OFL.txt) |
 | Picture of the Xbox gamepad, from the [Gamepad Asset Pack](https://github.com/AL2009man/Gamepad-Asset-Pack), without its logos | Al. Lopez (AL2009man) | [MIT](assets/ui/input/gamepad-xbox.LICENSE.txt) |
 | Outline of the PlayStation gamepad, after [Input Prompts](https://kenney.nl/assets/input-prompts) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Turkish translation, the table of letters in Turkish games, and the repair for a crash in CLEO+ | Zifir ([sdksahintr-lab](https://github.com/sdksahintr-lab)) | [MIT](LICENSE) |
 | [stb_truetype, stb_rect_pack, stb_image](https://github.com/nothings/stb) | Sean Barrett | [Public domain or MIT](third_party/stb/LICENSE) |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | Niels Lohmann | [MIT](third_party/nlohmann/LICENSE.MIT) |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Arseny Kapoulkine | [MIT](third_party/meshoptimizer/LICENSE.md) |

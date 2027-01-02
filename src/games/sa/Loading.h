@@ -3,7 +3,8 @@
 // screen for all that time.
 //
 // The game loads in one go, without drawing. So the mod draws a frame of its own now and then, from the functions of the
-// game that load one piece after another. How far the line is comes from the same pieces.
+// game that load one piece after another. How far the line is comes from the same pieces. When a world goes and another one
+// comes in its place, no new frames are drawn: the last one stays until the new world is there.
 
 #pragma once
 

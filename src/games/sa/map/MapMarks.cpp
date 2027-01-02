@@ -247,7 +247,7 @@ namespace parallax::sa
             {
                 icons.push_back({placed.place, blip.shape, blip.color, blip.sprite,
                                  std::lerp(0.4f, 1.0f, mark.grown) * blip.size,
-                                 std::min(mark.grown * 2.0f, 1.0f) * mark.opacity});
+                                 std::min(mark.grown * 2.0f, 1.0f) * mark.opacity, blip.picture});
             }
         }
         if (pointed_)
@@ -255,7 +255,8 @@ namespace parallax::sa
             // Pointing at a small square shows what it is.
             const Placed& placed = placed_[*pointed_];
             const Blip& blip = blips_[placed.index];
-            icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, kPointedSize * blip.size});
+            icons.push_back({placed.place, blip.shape, blip.color, blip.sprite, kPointedSize * blip.size, 1.0f,
+                             blip.picture});
         }
         map_icons::Draw(painter, icons, still);
     }

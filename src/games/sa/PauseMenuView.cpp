@@ -85,7 +85,7 @@ namespace parallax::sa::pause_menu
 
         if (view.heading)
         {
-            painter.DrawString({x + kPanelMargin, kHeadingTop}, localization::Upper(Tr(*view.heading)),
+            painter.DrawString({x + kPanelMargin, kHeadingTop}, localization::Capitals(Tr(*view.heading)),
                                {fonts::Heading(), kHeadingSize, kWhite.Faded(open), 0.02f});
         }
         else

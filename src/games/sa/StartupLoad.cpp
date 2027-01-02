@@ -169,7 +169,8 @@ namespace parallax::sa::startup
                 std::filesystem::file_time_type time;
             };
             std::vector<File> files;
-            for (int slot = 1; slot <= kSaveSlotCount; ++slot)
+            const int last = game_start::CanAutosave() ? game_start::kAutosaveSlot : kSaveSlotCount;
+            for (int slot = 1; slot <= last; ++slot)
             {
                 std::error_code error;
                 const auto time = std::filesystem::last_write_time(SaveFile(directory, slot), error);

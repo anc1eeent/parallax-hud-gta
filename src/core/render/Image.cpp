@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "core/Log.h"
+#include "core/Module.h"
 
 namespace parallax::render
 {
@@ -40,11 +41,11 @@ namespace parallax::render
 
         void DestroyRaster()
         {
-            if (raster)
+            if (raster && !ProgramEnds())
             {
                 RwRasterDestroy(raster);
-                raster = nullptr;
             }
+            raster = nullptr;
         }
     };
 

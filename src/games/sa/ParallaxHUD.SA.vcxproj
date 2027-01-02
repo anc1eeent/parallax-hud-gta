@@ -172,6 +172,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
     </ClCompile>
+    <ClCompile Include="..\..\core\Memory.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
     <ClCompile Include="..\..\core\ModLoaderSettings.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
@@ -234,11 +238,14 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
     </ClCompile>
+    <ClCompile Include="Autosave.cpp" />
     <ClCompile Include="Brief.cpp" />
     <ClCompile Include="BriefPage.cpp" />
     <ClCompile Include="Brightness.cpp" />
     <ClCompile Include="ButtonPicture.cpp" />
     <ClCompile Include="CjPage.cpp" />
+    <ClCompile Include="CleoItems.cpp" />
+    <ClCompile Include="CleoPlusFix.cpp" />
     <ClCompile Include="ControlsTab.cpp" />
     <ClCompile Include="Diagnostics.cpp" />
     <ClCompile Include="EffectsFix.cpp" />
@@ -267,6 +274,7 @@
     <ClCompile Include="LoadScreen.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="map\Blips.cpp" />
+    <ClCompile Include="map\CleoBlips.cpp" />
     <ClCompile Include="map\BugReport.cpp" />
     <ClCompile Include="map\Districts.cpp" />
     <ClCompile Include="map\Fog.cpp" />
@@ -328,6 +336,7 @@
     <ClInclude Include="..\..\core\map\Roads.h" />
     <ClInclude Include="..\..\core\map\Scene.h" />
     <ClInclude Include="..\..\core\map\SceneFormat.h" />
+    <ClInclude Include="..\..\core\Memory.h" />
     <ClInclude Include="..\..\core\ModLoaderSettings.h" />
     <ClInclude Include="..\..\core\Module.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
@@ -343,11 +352,14 @@
     <ClInclude Include="..\..\core\SafeFile.h" />
     <ClInclude Include="..\..\core\Version.h" />
     <ClInclude Include="..\..\core\Watch.h" />
+    <ClInclude Include="Autosave.h" />
     <ClInclude Include="Brief.h" />
     <ClInclude Include="BriefPage.h" />
     <ClInclude Include="Brightness.h" />
     <ClInclude Include="ButtonPicture.h" />
     <ClInclude Include="CjPage.h" />
+    <ClInclude Include="CleoItems.h" />
+    <ClInclude Include="CleoPlusFix.h" />
     <ClInclude Include="ControlsTab.h" />
     <ClInclude Include="Diagnostics.h" />
     <ClInclude Include="EffectsFix.h" />
@@ -375,6 +387,7 @@
     <ClInclude Include="LoadingView.h" />
     <ClInclude Include="LoadScreen.h" />
     <ClInclude Include="map\Blips.h" />
+    <ClInclude Include="map\CleoBlips.h" />
     <ClInclude Include="map\BugReport.h" />
     <ClInclude Include="map\Districts.h" />
     <ClInclude Include="map\Fog.h" />

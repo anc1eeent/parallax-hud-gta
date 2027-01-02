@@ -376,7 +376,8 @@ namespace parallax::sa::controls_tab
                                                "Il gioco riserva questo tasto per sé.",
                                                "El juego se reserva esta tecla.", "Гра лишає цю клавішу за собою.",
                                                "Игра оставляет эту клавишу за собой.",
-                                               "O jogo reserva esta tecla para si."};
+                                               "O jogo reserva esta tecla para si.",
+                                               "Oyun bu tuşu kendisi için ayırır."};
                 ShowNote(std::string(Tr(kRefused)));
                 break;
             }
@@ -391,7 +392,7 @@ namespace parallax::sa::controls_tab
                 {
                     static constexpr Text kTakenFrom{"Taken from: ", "Pris à : ", "Weggenommen von: ", "Tolto a: ",
                                                      "Quitado de: ", "Забрано в дії: ", "Снято с действия: ",
-                                                     "Retirado de: "};
+                                                     "Retirado de: ", "Şuradan alındı: "};
                     ShowNote(std::string(Tr(kTakenFrom)) + losers);
                 }
                 const Inputs now = key_bindings::InputsOf(line->action);
@@ -465,11 +466,11 @@ namespace parallax::sa::controls_tab
             const State& state = Current();
             static constexpr Text kSchemeTitle{"CONTROL SCHEME", "MODE DE CONTRÔLE", "STEUERUNG", "SCHEMA DI CONTROLLO",
                                                "ESQUEMA DE CONTROL", "СХЕМА КЕРУВАННЯ", "СХЕМА УПРАВЛЕНИЯ",
-                                               "ESQUEMA DE CONTROLE"};
+                                               "ESQUEMA DE CONTROLE", "KONTROL DÜZENİ"};
             static constexpr Text kSituationsTitle{"KEYS", "TOUCHES", "TASTEN", "TASTI", "TECLAS", "КЛАВІШІ",
-                                                   "КЛАВИШИ", "TECLAS"};
+                                                   "КЛАВИШИ", "TECLAS", "TUŞLAR"};
             static constexpr Text kButtonsTitle{"BUTTONS", "BOUTONS", "TASTEN", "PULSANTI", "BOTONES", "КНОПКИ", "КНОПКИ",
-                                                "BOTÕES"};
+                                                "BOTÕES", "DÜĞMELER"};
 
             const std::span<const Option> options = Options();
             const std::span<const Situation> situations = key_bindings::Situations();
@@ -589,7 +590,7 @@ namespace parallax::sa::controls_tab
         // The situation's name, tied to the picture below by a line.
         void DrawSituationName(Painter& painter, const Frame& frame, float center, float pictureTop, float opacity)
         {
-            painter.DrawString({center, frame.Y(kTitleTop)}, localization::Upper(Tr(CurrentSituation().name)),
+            painter.DrawString({center, frame.Y(kTitleTop)}, localization::Capitals(Tr(CurrentSituation().name)),
                                {fonts::Heading(), 38.0f * frame.scale, kWhite.Faded(opacity), 0.03f}, TextAlign::Center);
             painter.FillVerticalGradient({center - 1.0f, frame.Y(kTitleTop + 36.0f), center + 1.0f, pictureTop - 4.0f},
                                          kWhite.WithAlpha(190).Faded(opacity), kWhite.WithAlpha(90).Faded(opacity));
@@ -606,7 +607,9 @@ namespace parallax::sa::controls_tab
                 "Якщо якісь кнопки в грі не працюють, поставте безкоштовний мод GInput: сама гра майже не знає геймпадів.",
                 "Если какие-то кнопки в игре не работают, поставьте бесплатный мод GInput: сама игра почти не знает геймпадов.",
                 "Se algum botão não funcionar no jogo, use o mod gratuito GInput: o jogo em si quase não conhece "
-                "controles."};
+                "controles.",
+                "Oyunda bazı düğmeler çalışmıyorsa ücretsiz GInput modunu kurun: oyun tek başına oyun kumandalarını "
+                "pek tanımaz."};
             static constexpr Text kNotConnected{
                 "No gamepad is connected. The menus show its buttons as soon as you press one.",
                 "Aucune manette n'est connectée. Les menus affichent ses boutons dès que vous en pressez un.",
@@ -615,7 +618,8 @@ namespace parallax::sa::controls_tab
                 "No hay ningún mando conectado. Los menús muestran sus botones en cuanto pulsas uno.",
                 "Геймпад не підключено. Меню покажуть його кнопки, щойно ви натиснете одну з них.",
                 "Геймпад не подключён. Меню покажут его кнопки, как только вы нажмёте одну из них.",
-                "Nenhum controle está conectado. Os menus mostram os botões dele assim que você apertar um."};
+                "Nenhum controle está conectado. Os menus mostram os botões dele assim que você apertar um.",
+                "Bağlı oyun kumandası yok. Bir düğmeye bastığınız anda menüler kumanda simgelerini gösterir."};
             const float right = painter.GetCanvas().Width() - 40.0f;
             const Rect area{frame.left - 50.0f * frame.scale, frame.Y(kTitleTop + 60.0f), right, frame.Y(900.0f)};
             const float center = (area.left + area.right) * 0.5f;
@@ -736,7 +740,7 @@ namespace parallax::sa::controls_tab
             if (slots == 0)
             {
                 static constexpr Text kNotSet{"NOT SET", "NON DÉFINI", "NICHT BELEGT", "NON IMPOSTATO", "SIN ASIGNAR",
-                                              "НЕ ЗАДАНО", "НЕ ЗАДАНО", "SEM TECLA"};
+                                              "НЕ ЗАДАНО", "НЕ ЗАДАНО", "SEM TECLA", "ATANMAMIŞ"};
                 const render::TextStyle style{fonts::Heading(), 24.0f * s, kGold.Faded(opacity), 0.04f};
                 painter.DrawStringInRect({row.left, row.top, right, row.bottom}, Tr(kNotSet), style, TextAlign::Right);
                 right -= painter.MeasureString(Tr(kNotSet), style) + kCapGap * s;
@@ -836,25 +840,29 @@ namespace parallax::sa::controls_tab
     std::span<const Prompt> Prompts()
     {
         static constexpr Text kChangeKeys{"CHANGE KEYS", "CHANGER LES TOUCHES", "TASTEN ÄNDERN", "CAMBIA TASTI",
-                                          "CAMBIAR TECLAS", "ЗМІНИТИ КЛАВІШІ", "ИЗМЕНИТЬ КЛАВИШИ", "MUDAR TECLAS"};
+                                          "CAMBIAR TECLAS", "ЗМІНИТИ КЛАВІШІ", "ИЗМЕНИТЬ КЛАВИШИ", "MUDAR TECLAS",
+                                          "TUŞLARI DEĞİŞTİR"};
         static constexpr Text kChange{"CHANGE", "CHANGER", "ÄNDERN", "CAMBIA", "CAMBIAR", "ЗМІНИТИ", "ИЗМЕНИТЬ",
-                                      "MUDAR"};
+                                      "MUDAR", "DEĞİŞTİR"};
         static constexpr Text kAdd{"ADD", "AJOUTER", "HINZUFÜGEN", "AGGIUNGI", "AÑADIR", "ДОДАТИ", "ДОБАВИТЬ",
-                                   "ADICIONAR"};
+                                   "ADICIONAR", "EKLE"};
         static constexpr Text kClear{"CLEAR", "EFFACER", "LÖSCHEN", "RIMUOVI", "QUITAR", "ОЧИСТИТИ", "ОЧИСТИТЬ",
-                                     "LIMPAR"};
+                                     "LIMPAR", "TEMİZLE"};
         static constexpr Text kRestoreAll{"RESTORE ALL", "TOUT RÉINITIALISER", "ALLES ZURÜCKSETZEN", "RIPRISTINA TUTTO",
-                                          "RESTABLECER TODO", "СКИНУТИ ВСЕ", "СБРОСИТЬ ВСЁ", "RESTAURAR TUDO"};
+                                          "RESTABLECER TODO", "СКИНУТИ ВСЕ", "СБРОСИТЬ ВСЁ", "RESTAURAR TUDO",
+                                          "TÜMÜNÜ SIFIRLA"};
         static constexpr Text kRestoreDefaults{"RESTORE DEFAULTS", "VALEURS PAR DÉFAUT", "STANDARDWERTE",
                                                "VALORI PREDEFINITI", "VALORES PREDETERMINADOS", "СКИНУТИ ВКЛАДКУ",
-                                               "СБРОСИТЬ ВКЛАДКУ", "RESTAURAR PADRÕES"};
-        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR"};
+                                               "СБРОСИТЬ ВКЛАДКУ", "RESTAURAR PADRÕES", "VARSAYILANLARI YÜKLE"};
+        static constexpr Text kBack{"BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "НАЗАД", "НАЗАД", "VOLTAR",
+                                    "GERİ"};
         static constexpr Text kPressKey{"PRESS A KEY OR A MOUSE BUTTON", "APPUYEZ SUR UNE TOUCHE OU UN BOUTON",
                                         "TASTE ODER MAUSTASTE DRÜCKEN", "PREMI UN TASTO O UN PULSANTE DEL MOUSE",
                                         "PULSA UNA TECLA O UN BOTÓN DEL RATÓN", "НАТИСНІТЬ КЛАВІШУ АБО КНОПКУ МИШІ",
-                                        "НАЖМИТЕ КЛАВИШУ ИЛИ КНОПКУ МЫШИ", "PRESSIONE UMA TECLA OU UM BOTÃO DO MOUSE"};
+                                        "НАЖМИТЕ КЛАВИШУ ИЛИ КНОПКУ МЫШИ", "PRESSIONE UMA TECLA OU UM BOTÃO DO MOUSE",
+                                        "BİR TUŞA VEYA FARE DÜĞMESİNE BASIN"};
         static constexpr Text kCancel{"CANCEL", "ANNULER", "ABBRECHEN", "ANNULLA", "CANCELAR", "СКАСУВАТИ", "ОТМЕНА",
-                                      "CANCELAR"};
+                                      "CANCELAR", "İPTAL"};
 
         static constexpr std::array<Prompt, 3> kOnOption{{
             {kRestoreAll, "R", Button::Y},

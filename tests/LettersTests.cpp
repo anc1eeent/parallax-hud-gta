@@ -63,3 +63,20 @@ TEST_CASE("capitals exist for every letter that the texts have")
     CHECK(Upper("Ґ → й") == "Ґ → Й");
     CHECK(Upper("não, ações, você, às") == "NÃO, AÇÕES, VOCÊ, ÀS");
 }
+
+TEST_CASE("Turkish letters are read from the places of accented ones")
+{
+    CHECK(Decode("Glen Park", Letters::Turkish) == "Glen Park");
+    CHECK(Decode("\x81"
+                 "ehir, \x8Bstanbul, k\xA1z",
+                 Letters::Turkish) == "Şehir, İstanbul, kız");
+    CHECK(Decode("\xDD\xFE, da\xF0", Letters::Turkish) == "İş, dağ"); // Windows-1254
+    CHECK(Decode("a\x01\xFF", Letters::Turkish) == "a??");
+}
+
+TEST_CASE("Turkish has a capital of its own for each i")
+{
+    CHECK(Upper("iniş pisti, ılık dağ", Alphabet::Turkish) == "İNİŞ PİSTİ, ILIK DAĞ");
+    CHECK(Upper("çöğüş ı") == "ÇÖĞÜŞ I");
+    CHECK(Upper("mini") == "MINI");
+}

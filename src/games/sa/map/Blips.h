@@ -1,4 +1,4 @@
-// The marks that the game has on its radar and on its stock map, for the 3D map.
+// The marks that the game has on its radar and on its stock map, and those that scripts add with CLEO+, for the 3D map.
 //
 // The world stands still while the map is open, so they are read once, when it opens. They follow the rules
 // of the stock map: what that one hides is hidden here too.
@@ -10,6 +10,8 @@
 
 #include "core/render/Color.h"
 #include "games/sa/map/MapIcons.h"
+
+struct RwTexture;
 
 namespace parallax::sa::blips
 {
@@ -32,7 +34,8 @@ namespace parallax::sa::blips
         float x = 0.0f;
         float y = 0.0f;
         float z = 0.0f;
-        int sprite = 0; // eRadarSprite; 0 for a mark that is only a color
+        int sprite = 0; // eRadarSprite; 0 for a mark that is only a color, or has a picture of its own
+        RwTexture* picture = nullptr; // of a script, in place of a sign
         Section section = Section::Missions;
         map_icons::Shape shape = map_icons::Shape::Square;
         render::Color color;

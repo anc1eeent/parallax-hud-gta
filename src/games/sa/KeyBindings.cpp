@@ -36,46 +36,61 @@ namespace parallax::sa::key_bindings
 
         // --- Situations -------------------------------------------------------------------------------
 
-        constexpr Text kForward{"Forward", "Avancer", "Vorwärts", "Avanti", "Avanzar", "Уперед", "Вперёд", "Frente"};
-        constexpr Text kBack{"Back", "Reculer", "Rückwärts", "Indietro", "Retroceder", "Назад", "Назад", "Trás"};
-        constexpr Text kLeft{"Left", "Gauche", "Links", "Sinistra", "Izquierda", "Ліворуч", "Влево", "Esquerda"};
-        constexpr Text kRight{"Right", "Droite", "Rechts", "Destra", "Derecha", "Праворуч", "Вправо", "Direita"};
-        constexpr Text kSprint{"Sprint", "Sprinter", "Sprinten", "Corri", "Esprintar", "Біг", "Бег", "Correr"};
+        constexpr Text kForward{"Forward", "Avancer", "Vorwärts", "Avanti", "Avanzar", "Уперед", "Вперёд", "Frente",
+                                "İleri"};
+        constexpr Text kBack{"Back", "Reculer", "Rückwärts", "Indietro", "Retroceder", "Назад", "Назад", "Trás",
+                             "Geri"};
+        constexpr Text kLeft{"Left", "Gauche", "Links", "Sinistra", "Izquierda", "Ліворуч", "Влево", "Esquerda", "Sol"};
+        constexpr Text kRight{"Right", "Droite", "Rechts", "Destra", "Derecha", "Праворуч", "Вправо", "Direita", "Sağ"};
+        constexpr Text kSprint{"Sprint", "Sprinter", "Sprinten", "Corri", "Esprintar", "Біг", "Бег", "Correr", "Koş"};
         constexpr Text kCrouch{"Crouch", "S'accroupir", "Ducken", "Accovacciati", "Agacharse", "Присісти",
-                               "Присесть", "Agachar"};
-        constexpr Text kAttack{"Attack", "Attaquer", "Angreifen", "Attacca", "Atacar", "Атака", "Атака", "Atacar"};
-        constexpr Text kAim{"Aim", "Viser", "Zielen", "Mira", "Apuntar", "Прицілитися", "Прицелиться", "Mirar"};
+                               "Присесть", "Agachar", "Çömel"};
+        constexpr Text kAttack{"Attack", "Attaquer", "Angreifen", "Attacca", "Atacar", "Атака", "Атака", "Atacar",
+                               "Saldır"};
+        constexpr Text kAim{"Aim", "Viser", "Zielen", "Mira", "Apuntar", "Прицілитися", "Прицелиться", "Mirar",
+                            "Nişan Al"};
         constexpr Text kNextWeapon{"Next Weapon", "Arme suivante", "Nächste Waffe", "Arma successiva",
-                                   "Arma siguiente", "Наступна зброя", "Следующее оружие", "Próxima arma"};
+                                   "Arma siguiente", "Наступна зброя", "Следующее оружие", "Próxima arma",
+                                   "Sonraki Silah"};
         constexpr Text kPreviousWeapon{"Previous Weapon", "Arme précédente", "Vorige Waffe", "Arma precedente",
-                                       "Arma anterior", "Попередня зброя", "Предыдущее оружие", "Arma anterior"};
+                                       "Arma anterior", "Попередня зброя", "Предыдущее оружие", "Arma anterior",
+                                       "Önceki Silah"};
         constexpr Text kLookBehind{"Look Behind", "Regarder derrière", "Zurückschauen", "Guarda dietro", "Mirar atrás",
-                                   "Озирнутися", "Оглянуться", "Olhar para trás"};
+                                   "Озирнутися", "Оглянуться", "Olhar para trás", "Arkaya Bak"};
         constexpr Text kLookLeft{"Look Left", "Regarder à gauche", "Nach links sehen", "Guarda a sinistra",
-                                 "Mirar a la izquierda", "Погляд ліворуч", "Взгляд влево", "Olhar para a esquerda"};
+                                 "Mirar a la izquierda", "Погляд ліворуч", "Взгляд влево", "Olhar para a esquerda",
+                                 "Sola Bak"};
         constexpr Text kLookRight{"Look Right", "Regarder à droite", "Nach rechts sehen", "Guarda a destra",
-                                  "Mirar a la derecha", "Погляд праворуч", "Взгляд вправо", "Olhar para a direita"};
+                                  "Mirar a la derecha", "Погляд праворуч", "Взгляд вправо", "Olhar para a direita",
+                                  "Sağa Bak"};
         constexpr Text kCamera{"Change Camera", "Changer de caméra", "Kamera wechseln", "Cambia visuale",
-                               "Cambiar cámara", "Змінити камеру", "Сменить камеру", "Mudar câmera"};
+                               "Cambiar cámara", "Змінити камеру", "Сменить камеру", "Mudar câmera", "Kamera Değiştir"};
         constexpr Text kMouseLook{"Look With Mouse", "Vue à la souris", "Mit Maus umsehen", "Guarda col mouse",
-                                  "Mirar con el ratón", "Огляд мишею", "Обзор мышью", "Olhar com o mouse"};
+                                  "Mirar con el ratón", "Огляд мишею", "Обзор мышью", "Olhar com o mouse",
+                                  "Fare ile Bak"};
         constexpr Text kSteerLeft{"Steer Left", "Tourner à gauche", "Nach links lenken", "Sterza a sinistra",
-                                  "Girar a la izquierda", "Кермо ліворуч", "Руль влево", "Virar à esquerda"};
+                                  "Girar a la izquierda", "Кермо ліворуч", "Руль влево", "Virar à esquerda",
+                                  "Sola Dön"};
         constexpr Text kSteerRight{"Steer Right", "Tourner à droite", "Nach rechts lenken", "Sterza a destra",
-                                   "Girar a la derecha", "Кермо праворуч", "Руль вправо", "Virar à direita"};
+                                   "Girar a la derecha", "Кермо праворуч", "Руль вправо", "Virar à direita",
+                                   "Sağa Dön"};
         constexpr Text kBrake{"Brake / Reverse", "Freiner / Reculer", "Bremsen / Rückwärts", "Freno / Retromarcia",
-                              "Frenar / Atrás", "Гальма / Назад", "Тормоз / Назад", "Frear / Ré"};
+                              "Frenar / Atrás", "Гальма / Назад", "Тормоз / Назад", "Frear / Ré", "Fren / Geri"};
         constexpr Text kLeanForward{"Lean Forward", "Se pencher en avant", "Nach vorn lehnen", "Inclina avanti",
-                                    "Inclinarse adelante", "Нахил уперед", "Наклон вперёд", "Inclinar para a frente"};
+                                    "Inclinarse adelante", "Нахил уперед", "Наклон вперёд", "Inclinar para a frente",
+                                    "Öne Eğil"};
         constexpr Text kLeanBack{"Lean Back", "Se pencher en arrière", "Nach hinten lehnen", "Inclina indietro",
-                                 "Inclinarse atrás", "Нахил назад", "Наклон назад", "Inclinar para trás"};
+                                 "Inclinarse atrás", "Нахил назад", "Наклон назад", "Inclinar para trás",
+                                 "Arkaya Yaslan"};
 
         constexpr Text kMovementTitle{"MOVEMENT", "DÉPLACEMENT", "BEWEGUNG", "MOVIMENTO", "MOVIMIENTO", "РУХ",
-                                      "ДВИЖЕНИЕ", "MOVIMENTO"};
+                                      "ДВИЖЕНИЕ", "MOVIMENTO", "HAREKET"};
         constexpr Text kActionsTitle{"ACTIONS", "ACTIONS", "AKTIONEN", "AZIONI", "ACCIONES", "ДІЇ", "ДЕЙСТВИЯ",
-                                     "AÇÕES"};
-        constexpr Text kCombatTitle{"COMBAT", "COMBAT", "KAMPF", "COMBATTIMENTO", "COMBATE", "БІЙ", "БОЙ", "COMBATE"};
-        constexpr Text kCameraTitle{"CAMERA", "CAMÉRA", "KAMERA", "VISUALE", "CÁMARA", "КАМЕРА", "КАМЕРА", "CÂMERA"};
+                                     "AÇÕES", "EYLEMLER"};
+        constexpr Text kCombatTitle{"COMBAT", "COMBAT", "KAMPF", "COMBATTIMENTO", "COMBATE", "БІЙ", "БОЙ", "COMBATE",
+                                    "ÇATIŞMA"};
+        constexpr Text kCameraTitle{"CAMERA", "CAMÉRA", "KAMERA", "VISUALE", "CÁMARA", "КАМЕРА", "КАМЕРА", "CÂMERA",
+                                    "KAMERA"};
 
         constexpr std::array kFootMovement{
             Line{kForward, GO_FORWARD},
@@ -83,28 +98,28 @@ namespace parallax::sa::key_bindings
             Line{kLeft, GO_LEFT},
             Line{kRight, GO_RIGHT},
             Line{kSprint, PED_SPRINT},
-            Line{{"Walk", "Marcher", "Gehen", "Cammina", "Caminar", "Йти", "Идти", "Andar"}, kWalk},
+            Line{{"Walk", "Marcher", "Gehen", "Cammina", "Caminar", "Йти", "Идти", "Andar", "Yürü"}, kWalk},
             Line{{"Jump / Climb", "Sauter / Grimper", "Springen / Klettern", "Salta / Arrampicati", "Saltar / Trepar",
-                  "Стрибок / Залізти", "Прыжок / Залезть", "Pular / Escalar"},
+                  "Стрибок / Залізти", "Прыжок / Залезть", "Pular / Escalar", "Zıpla / Tırman"},
                  PED_JUMPING},
             Line{kCrouch, PED_DUCK},
         };
         constexpr std::array kFootActions{
             Line{{"Enter Vehicle", "Monter en véhicule", "Einsteigen", "Sali sul veicolo", "Subir al vehículo",
-                  "Сісти в машину", "Сесть в машину", "Entrar no veículo"},
+                  "Сісти в машину", "Сесть в машину", "Entrar no veículo", "Araca Bin"},
                  VEHICLE_ENTER_EXIT},
             Line{{"Action / Phone", "Action / Téléphone", "Aktion / Telefon", "Azione / Telefono", "Acción / Teléfono",
-                  "Дія / Телефон", "Действие / Телефон", "Ação / Telefone"},
+                  "Дія / Телефон", "Действие / Телефон", "Ação / Telefone", "Eylem / Telefon"},
                  kAction},
             Line{{"Answer Yes", "Répondre oui", "Ja sagen", "Rispondi sì", "Responder sí", "Відповісти «так»",
-                  "Ответить «да»", "Responder sim"}, CONVERSATION_YES},
+                  "Ответить «да»", "Responder sim", "Evet De"}, CONVERSATION_YES},
             Line{{"Answer No", "Répondre non", "Nein sagen", "Rispondi no", "Responder no", "Відповісти «ні»",
-                  "Ответить «нет»", "Responder não"}, CONVERSATION_NO},
+                  "Ответить «нет»", "Responder não", "Hayır De"}, CONVERSATION_NO},
             Line{{"Gang: Follow", "Gang : suivre", "Gang: folgen", "Gang: seguimi", "Banda: seguir",
-                  "Банда: за мною", "Банда: за мной", "Gangue: seguir"},
+                  "Банда: за мною", "Банда: за мной", "Gangue: seguir", "Çete: Takip Et"},
                  GROUP_CONTROL_FWD},
             Line{{"Gang: Wait", "Gang : attendre", "Gang: warten", "Gang: aspetta", "Banda: esperar",
-                  "Банда: чекати", "Банда: ждать", "Gangue: esperar"},
+                  "Банда: чекати", "Банда: ждать", "Gangue: esperar", "Çete: Bekle"},
                  GROUP_CONTROL_BWD},
             Line{kLookBehind, PED_LOOKBEHIND},
             Line{kCamera, CAMERA_CHANGE_VIEW_ALL_SITUATIONS},
@@ -128,20 +143,22 @@ namespace parallax::sa::key_bindings
             Line{kRight, GO_RIGHT},
             Line{kCrouch, PED_DUCK},
             Line{{"Roll (Crouched)", "Roulade (accroupi)", "Rolle (geduckt)", "Rotola (accovacciato)",
-                  "Rodar (agachado)", "Перекид (присівши)", "Перекат (присев)", "Rolar (agachado)"},
+                  "Rodar (agachado)", "Перекид (присівши)", "Перекат (присев)", "Rolar (agachado)",
+                  "Yuvarlan (Çömelik)"},
                  PED_JUMPING},
         };
         constexpr std::array kAimCamera{
             Line{{"Scope: Zoom In", "Lunette : zoom +", "Zielfernrohr: näher", "Mirino: zoom +", "Mira: acercar",
-                  "Приціл: ближче", "Прицел: ближе", "Mira: aproximar"},
+                  "Приціл: ближче", "Прицел: ближе", "Mira: aproximar", "Dürbün: Yakınlaştır"},
                  PED_SNIPER_ZOOM_IN},
             Line{{"Scope: Zoom Out", "Lunette : zoom -", "Zielfernrohr: weiter", "Mirino: zoom -", "Mira: alejar",
-                  "Приціл: далі", "Прицел: дальше", "Mira: afastar"},
+                  "Приціл: далі", "Прицел: дальше", "Mira: afastar", "Dürbün: Uzaklaştır"},
                  PED_SNIPER_ZOOM_OUT},
         };
         constexpr std::array kAimCombat{
             Line{kAim, PED_LOCK_TARGET},
-            Line{{"Fire", "Tirer", "Schießen", "Spara", "Disparar", "Стріляти", "Стрелять", "Atirar"}, PED_FIREWEAPON},
+            Line{{"Fire", "Tirer", "Schießen", "Spara", "Disparar", "Стріляти", "Стрелять", "Atirar",
+                  "Ateş Et"}, PED_FIREWEAPON},
             Line{kNextWeapon, PED_CYCLE_WEAPON_RIGHT},
             Line{kPreviousWeapon, PED_CYCLE_WEAPON_LEFT},
         };
@@ -156,14 +173,15 @@ namespace parallax::sa::key_bindings
             Line{kRight, GO_RIGHT},     Line{kSprint, PED_SPRINT},
         };
         constexpr std::array kMeleeCombat{
-            Line{{"Attack", "Frapper", "Schlagen", "Colpisci", "Golpear", "Удар", "Удар", "Atacar"}, PED_FIREWEAPON},
+            Line{{"Attack", "Frapper", "Schlagen", "Colpisci", "Golpear", "Удар", "Удар", "Atacar",
+                  "Vur"}, PED_FIREWEAPON},
             Line{{"Lock On", "Verrouiller la cible", "Ziel erfassen", "Aggancia bersaglio", "Fijar objetivo",
-                  "Взяти на приціл", "Захват цели", "Travar mira"},
+                  "Взяти на приціл", "Захват цели", "Travar mira", "Hedefe Kilitlen"},
                  PED_LOCK_TARGET},
             Line{{"Special Attack", "Attaque spéciale", "Spezialangriff", "Attacco speciale", "Ataque especial",
-                  "Особливий удар", "Особый удар", "Ataque especial"},
+                  "Особливий удар", "Особый удар", "Ataque especial", "Özel Saldırı"},
                  VEHICLE_ENTER_EXIT},
-            Line{{"Block", "Parer", "Blocken", "Para", "Bloquear", "Блок", "Блок", "Bloquear"}, PED_JUMPING},
+            Line{{"Block", "Parer", "Blocken", "Para", "Bloquear", "Блок", "Блок", "Bloquear", "Blokla"}, PED_JUMPING},
             Line{kNextWeapon, PED_CYCLE_WEAPON_RIGHT},
             Line{kPreviousWeapon, PED_CYCLE_WEAPON_LEFT},
         };
@@ -174,26 +192,26 @@ namespace parallax::sa::key_bindings
 
         constexpr std::array kDriveMovement{
             Line{{"Accelerate", "Accélérer", "Beschleunigen", "Accelera", "Acelerar", "Газ",
-                  "Газ", "Acelerar"}, VEHICLE_ACCELERATE},
+                  "Газ", "Acelerar", "Gaz"}, VEHICLE_ACCELERATE},
             Line{kBrake, VEHICLE_BRAKE},
             Line{kSteerLeft, VEHICLE_STEERLEFT},
             Line{kSteerRight, VEHICLE_STEERRIGHT},
             Line{{"Handbrake", "Frein à main", "Handbremse", "Freno a mano", "Freno de mano", "Ручне гальмо",
-                  "Ручной тормоз", "Freio de mão"}, VEHICLE_HANDBRAKE},
+                  "Ручной тормоз", "Freio de mão", "El Freni"}, VEHICLE_HANDBRAKE},
             Line{kLeanForward, VEHICLE_STEERUP},
             Line{kLeanBack, VEHICLE_STEERDOWN},
             Line{{"Horn / Siren", "Klaxon / Sirène", "Hupe / Sirene", "Clacson / Sirena", "Claxon / Sirena",
-                  "Сигнал / Сирена", "Сигнал / Сирена", "Buzina / Sirene"},
+                  "Сигнал / Сирена", "Сигнал / Сирена", "Buzina / Sirene", "Korna / Siren"},
                  VEHICLE_HORN},
         };
         constexpr std::array kDriveActions{
             Line{{"Get Out", "Descendre", "Aussteigen", "Scendi", "Bajar", "Вийти", "Выйти",
-                  "Sair"}, VEHICLE_ENTER_EXIT},
+                  "Sair", "Araçtan İn"}, VEHICLE_ENTER_EXIT},
             Line{{"Side Mission", "Mission annexe", "Nebenmission", "Missione extra", "Misión secundaria",
-                  "Побічна місія", "Побочная миссия", "Missão paralela"},
+                  "Побічна місія", "Побочная миссия", "Missão paralela", "Yan Görev"},
                  TOGGLE_SUBMISSIONS},
             Line{{"Skip Trip", "Passer le trajet", "Fahrt überspringen", "Salta viaggio", "Omitir viaje",
-                  "Пропустити поїздку", "Пропустить поездку", "Pular viagem"},
+                  "Пропустити поїздку", "Пропустить поездку", "Pular viagem", "Yolculuğu Geç"},
                  CONVERSATION_YES},
             Line{kLookLeft, VEHICLE_LOOKLEFT},
             Line{kLookRight, VEHICLE_LOOKRIGHT},
@@ -203,95 +221,102 @@ namespace parallax::sa::key_bindings
         };
         constexpr std::array kDriveCombat{
             Line{{"Fire", "Tirer", "Schießen", "Spara", "Disparar", "Стріляти", "Стрелять",
-                  "Atirar"}, VEHICLE_FIREWEAPON},
+                  "Atirar", "Ateş Et"}, VEHICLE_FIREWEAPON},
             Line{{"Second Fire / Nitro", "Tir 2 / Nitro", "Zweitfeuer / Nitro", "Fuoco 2 / Nitro", "Disparo 2 / Nitro",
-                  "Друга зброя / Нітро", "Второе оружие / Нитро", "Segundo tiro / Nitro"},
+                  "Друга зброя / Нітро", "Второе оружие / Нитро", "Segundo tiro / Nitro", "İkincil Ateş / Nitro"},
                  kSecondFire},
         };
         constexpr std::array kDriveRadio{
             Line{{"Next Station", "Station suivante", "Nächster Sender", "Stazione succ.", "Emisora siguiente",
-                  "Наступна станція", "Следующая станция", "Próxima estação"},
+                  "Наступна станція", "Следующая станция", "Próxima estação", "Sonraki İstasyon"},
                  VEHICLE_RADIO_STATION_UP},
             Line{{"Previous Station", "Station précédente", "Voriger Sender", "Stazione prec.", "Emisora anterior",
-                  "Попередня станція", "Предыдущая станция", "Estação anterior"},
+                  "Попередня станція", "Предыдущая станция", "Estação anterior", "Önceki İstasyon"},
                  VEHICLE_RADIO_STATION_DOWN},
             Line{{"Skip User Track", "Piste perso suivante", "Eigenen Titel weiter", "Salta brano", "Saltar pista propia",
-                  "Наступна своя пісня", "Следующая своя песня", "Pular música própria"},
+                  "Наступна своя пісня", "Следующая своя песня", "Pular música própria", "Sonraki Parça"},
                  kTrackSkip},
         };
         constexpr std::array kDriveBlocks{
             Block{Group::Movement, {"DRIVING", "CONDUITE", "FAHREN", "GUIDA", "CONDUCCIÓN", "ВОДІННЯ",
-                                    "ВОЖДЕНИЕ", "DIREÇÃO"}, kDriveMovement, 0},
+                                    "ВОЖДЕНИЕ", "DIREÇÃO", "SÜRÜŞ"}, kDriveMovement, 0},
             Block{Group::Actions, kActionsTitle, kDriveActions, 1},
             Block{Group::Combat, kCombatTitle, kDriveCombat, 2},
-            Block{Group::Radio, Same("RADIO", "РАДІО", "РАДИО", "RÁDIO"), kDriveRadio, 2},
+            Block{Group::Radio, Same("RADIO", "РАДІО", "РАДИО", "RÁDIO", "RADYO"), kDriveRadio, 2},
         };
 
         // The stock game calls these "special controls": the arrow part of the number pad by default. Up on the
         // number pad is the action named DOWN, because the game counts a stick pushed forward as negative.
         constexpr std::array kMachineMovement{
             Line{{"Raise Front / Up", "Lever l'avant / Haut", "Vorn heben / Hoch", "Alza davanti / Su",
-                  "Subir delante / Arriba", "Перед / Угору", "Перед / Вверх", "Erguer frente / Cima"},
+                  "Subir delante / Arriba", "Перед / Угору", "Перед / Вверх", "Erguer frente / Cima",
+                  "Önü Kaldır / Yukarı"},
                  VEHICLE_TURRETDOWN},
             Line{{"Raise Back / Down", "Lever l'arrière / Bas", "Hinten heben / Runter", "Alza dietro / Giù",
-                  "Subir detrás / Abajo", "Зад / Униз", "Зад / Вниз", "Erguer traseira / Baixo"},
+                  "Subir detrás / Abajo", "Зад / Униз", "Зад / Вниз", "Erguer traseira / Baixo",
+                  "Arkayı Kaldır / Aşağı"},
                  VEHICLE_TURRETUP},
             Line{{"Raise Left / Left", "Lever la gauche / Gauche", "Links heben / Links", "Alza sinistra / Sinistra",
-                  "Subir izquierda / Izq.", "Лівий бік / Ліворуч", "Левый бок / Влево", "Erguer esquerda / Esq."},
+                  "Subir izquierda / Izq.", "Лівий бік / Ліворуч", "Левый бок / Влево", "Erguer esquerda / Esq.",
+                  "Solu Kaldır / Sol"},
                  VEHICLE_TURRETLEFT},
             Line{{"Raise Right / Right", "Lever la droite / Droite", "Rechts heben / Rechts", "Alza destra / Destra",
-                  "Subir derecha / Der.", "Правий бік / Праворуч", "Правый бок / Вправо", "Erguer direita / Dir."},
+                  "Subir derecha / Der.", "Правий бік / Праворуч", "Правый бок / Вправо", "Erguer direita / Dir.",
+                  "Sağı Kaldır / Sağ"},
                  VEHICLE_TURRETRIGHT},
         };
         constexpr std::array kMachineActions{
             Line{{"Hydraulics On / Off", "Hydraulique oui / non", "Hydraulik an / aus", "Idraulica sì / no",
-                  "Hidráulica sí / no", "Гідравліка увімк. / вимк.", "Гидравлика вкл. / выкл.", "Hidráulica sim / não"},
+                  "Hidráulica sí / no", "Гідравліка увімк. / вимк.", "Гидравлика вкл. / выкл.", "Hidráulica sim / não",
+                  "Hidrolik Aç / Kapat"},
                  VEHICLE_HORN},
             Line{{"Hop", "Bond", "Hüpfen", "Salto", "Salto", "Підстрибнути", "Подпрыгнуть",
-                  "Pulo"}, TOGGLE_SUBMISSIONS},
+                  "Pulo", "Zıplat"}, TOGGLE_SUBMISSIONS},
         };
         constexpr std::array kMachineBlocks{
             Block{Group::Movement, {"HYDRAULICS, TURRETS, ARMS", "HYDRAULIQUE, TOURELLES", "HYDRAULIK, TÜRME, ARME",
                                     "IDRAULICA, TORRETTE", "HIDRÁULICA, TORRETAS", "ГІДРАВЛІКА, ВЕЖІ, СТРІЛИ",
-                                    "ГИДРАВЛИКА, БАШНИ, СТРЕЛЫ", "HIDRÁULICA, TORRES, BRAÇOS"},
+                                    "ГИДРАВЛИКА, БАШНИ, СТРЕЛЫ", "HIDRÁULICA, TORRES, BRAÇOS",
+                                    "HİDROLİK, TARETLER, KOLLAR"},
                   kMachineMovement, 0},
             Block{Group::Actions, {"LOWRIDERS", "LOWRIDERS", "LOWRIDER", "LOWRIDER", "LOWRIDERS", "ЛОУРАЙДЕРИ",
-                                   "ЛОУРАЙДЕРЫ", "LOWRIDERS"}, kMachineActions, 1},
+                                   "ЛОУРАЙДЕРЫ", "LOWRIDERS", "LOWRIDER'LAR"}, kMachineActions, 1},
         };
 
         constexpr std::array kFlyMovement{
             Line{{"Throttle / Climb", "Gaz / Monter", "Gas / Steigen", "Potenza / Sali", "Gas / Subir",
-                  "Газ / Угору", "Газ / Вверх", "Acelerar / Subir"},
+                  "Газ / Угору", "Газ / Вверх", "Acelerar / Subir", "Gaz / Yüksel"},
                  VEHICLE_ACCELERATE},
             Line{{"Slow Down / Descend", "Ralentir / Descendre", "Bremsen / Sinken", "Rallenta / Scendi",
-                  "Frenar / Bajar", "Повільніше / Униз", "Медленнее / Вниз", "Reduzir / Descer"},
+                  "Frenar / Bajar", "Повільніше / Униз", "Медленнее / Вниз", "Reduzir / Descer", "Yavaşla / Alçal"},
                  VEHICLE_BRAKE},
             Line{{"Nose Down", "Piquer", "Nase runter", "Muso giù", "Bajar el morro", "Ніс униз",
-                  "Нос вниз", "Nariz para baixo"}, VEHICLE_STEERUP},
+                  "Нос вниз", "Nariz para baixo", "Burnu Aşağı"}, VEHICLE_STEERUP},
             Line{{"Nose Up", "Cabrer", "Nase hoch", "Muso su", "Subir el morro", "Ніс угору",
-                  "Нос вверх", "Nariz para cima"}, VEHICLE_STEERDOWN},
+                  "Нос вверх", "Nariz para cima", "Burnu Yukarı"}, VEHICLE_STEERDOWN},
             Line{{"Roll Left", "Roulis à gauche", "Nach links rollen", "Rollio a sinistra", "Alabeo a la izquierda",
-                  "Крен ліворуч", "Крен влево", "Girar para a esquerda"},
+                  "Крен ліворуч", "Крен влево", "Girar para a esquerda", "Sola Yatır"},
                  VEHICLE_STEERLEFT},
             Line{{"Roll Right", "Roulis à droite", "Nach rechts rollen", "Rollio a destra", "Alabeo a la derecha",
-                  "Крен праворуч", "Крен вправо", "Girar para a direita"},
+                  "Крен праворуч", "Крен вправо", "Girar para a direita", "Sağa Yatır"},
                  VEHICLE_STEERRIGHT},
             Line{{"Turn Left", "Lacet à gauche", "Nach links gieren", "Imbardata a sinistra", "Guiñada a la izquierda",
-                  "Поворот ліворуч", "Поворот влево", "Virar à esquerda"},
+                  "Поворот ліворуч", "Поворот влево", "Virar à esquerda", "Sola Dön"},
                  VEHICLE_LOOKLEFT},
             Line{{"Turn Right", "Lacet à droite", "Nach rechts gieren", "Imbardata a destra", "Guiñada a la derecha",
-                  "Поворот праворуч", "Поворот вправо", "Virar à direita"},
+                  "Поворот праворуч", "Поворот вправо", "Virar à direita", "Sağa Dön"},
                  VEHICLE_LOOKRIGHT},
         };
         constexpr std::array kFlyActions{
-            Line{{"Get Out", "Sortir", "Aussteigen", "Esci", "Salir", "Вийти", "Выйти", "Sair"}, VEHICLE_ENTER_EXIT},
+            Line{{"Get Out", "Sortir", "Aussteigen", "Esci", "Salir", "Вийти", "Выйти", "Sair",
+                  "Araçtan İn"}, VEHICLE_ENTER_EXIT},
             Line{{"Landing Gear", "Train d'atterrissage", "Fahrwerk", "Carrello", "Tren de aterrizaje", "Шасі",
-                  "Шасси", "Trem de pouso"},
+                  "Шасси", "Trem de pouso", "İniş Takımı"},
                  TOGGLE_SUBMISSIONS},
             Line{{"Hydra: Fly", "Hydra : voler", "Hydra: fliegen", "Hydra: vola", "Hydra: volar", "Hydra: політ",
-                  "Hydra: полёт", "Hydra: voar"}, VEHICLE_TURRETDOWN},
+                  "Hydra: полёт", "Hydra: voar", "Hydra: Uçuş"}, VEHICLE_TURRETDOWN},
             Line{{"Hydra: Hover", "Hydra : planer", "Hydra: schweben", "Hydra: libra", "Hydra: flotar",
-                  "Hydra: зависання", "Hydra: зависание", "Hydra: pairar"},
+                  "Hydra: зависання", "Hydra: зависание", "Hydra: pairar", "Hydra: Havada Asılı"},
                  VEHICLE_TURRETUP},
             Line{kLookBehind, VEHICLE_LOOKBEHIND},
             Line{kMouseLook, VEHICLE_MOUSELOOK},
@@ -299,33 +324,36 @@ namespace parallax::sa::key_bindings
         };
         constexpr std::array kFlyCombat{
             Line{{"Rockets / Flares", "Roquettes / Leurres", "Raketen / Täuschkörper", "Razzi / Diversivi",
-                  "Cohetes / Bengalas", "Ракети / Пастки", "Ракеты / Ловушки", "Foguetes / Sinalizadores"},
+                  "Cohetes / Bengalas", "Ракети / Пастки", "Ракеты / Ловушки", "Foguetes / Sinalizadores",
+                  "Roketler / İşaret Fişeği"},
                  VEHICLE_FIREWEAPON},
             Line{{"Guns / Hydra Missiles", "Canons / Missiles", "Kanonen / Hydra-Raketen", "Cannoni / Missili",
-                  "Cañones / Misiles", "Кулемети / Ракети Hydra", "Пулемёты / Ракеты Hydra", "Metralhadoras / Mísseis"},
+                  "Cañones / Misiles", "Кулемети / Ракети Hydra", "Пулемёты / Ракеты Hydra", "Metralhadoras / Mísseis",
+                  "Silahlar / Hydra Füzeleri"},
                  kSecondFire},
         };
         constexpr std::array kFlyBlocks{
             Block{Group::Movement, {"FLYING", "PILOTAGE", "FLIEGEN", "VOLO", "VUELO", "ПОЛІТ",
-                                    "ПОЛЁТ", "VOO"}, kFlyMovement, 0},
+                                    "ПОЛЁТ", "VOO", "UÇUŞ"}, kFlyMovement, 0},
             Block{Group::Actions, kActionsTitle, kFlyActions, 1},
             Block{Group::Combat, kCombatTitle, kFlyCombat, 2},
         };
 
         constexpr std::array kBikeMovement{
             Line{{"Pedal", "Pédaler", "Treten", "Pedala", "Pedalear", "Крутити педалі",
-                  "Крутить педали", "Pedalar"}, VEHICLE_ACCELERATE},
-            Line{{"Brake", "Freiner", "Bremsen", "Frena", "Frenar", "Гальма", "Тормоз", "Frear"}, VEHICLE_BRAKE},
+                  "Крутить педали", "Pedalar", "Pedal Çevir"}, VEHICLE_ACCELERATE},
+            Line{{"Brake", "Freiner", "Bremsen", "Frena", "Frenar", "Гальма", "Тормоз", "Frear",
+                  "Fren"}, VEHICLE_BRAKE},
             Line{kSteerLeft, VEHICLE_STEERLEFT},
             Line{kSteerRight, VEHICLE_STEERRIGHT},
             Line{kLeanForward, VEHICLE_STEERUP},
             Line{kLeanBack, VEHICLE_STEERDOWN},
             Line{{"Bunny Hop", "Bunny hop", "Bunny Hop", "Bunny hop", "Bunny hop", "Стрибок", "Прыжок",
-                  "Bunny hop"}, kSecondFire},
+                  "Bunny hop", "Zıpla"}, kSecondFire},
         };
         constexpr std::array kBikeActions{
             Line{{"Get Off", "Descendre", "Absteigen", "Scendi", "Bajar", "Злізти", "Слезть",
-                  "Descer"}, VEHICLE_ENTER_EXIT},
+                  "Descer", "İn"}, VEHICLE_ENTER_EXIT},
             Line{kLookLeft, VEHICLE_LOOKLEFT},
             Line{kLookRight, VEHICLE_LOOKRIGHT},
             Line{kLookBehind, VEHICLE_LOOKBEHIND},
@@ -334,11 +362,11 @@ namespace parallax::sa::key_bindings
         };
         constexpr std::array kBikeCombat{
             Line{{"Fire", "Tirer", "Schießen", "Spara", "Disparar", "Стріляти", "Стрелять",
-                  "Atirar"}, VEHICLE_FIREWEAPON},
+                  "Atirar", "Ateş Et"}, VEHICLE_FIREWEAPON},
         };
         constexpr std::array kBikeBlocks{
             Block{Group::Movement, {"RIDING", "CONDUITE", "FAHREN", "GUIDA", "CONDUCCIÓN", "ЇЗДА",
-                                    "ЕЗДА", "PEDALAR"}, kBikeMovement, 0},
+                                    "ЕЗДА", "PEDALAR", "BİSİKLET"}, kBikeMovement, 0},
             Block{Group::Actions, kActionsTitle, kBikeActions, 1},
             Block{Group::Combat, kCombatTitle, kBikeCombat, 2},
         };
@@ -349,42 +377,44 @@ namespace parallax::sa::key_bindings
             Line{kLeft, GO_LEFT},
             Line{kRight, GO_RIGHT},
             Line{{"Swim Faster", "Nager plus vite", "Schneller schwimmen", "Nuota più veloce", "Nadar más rápido",
-                  "Пливти швидше", "Плыть быстрее", "Nadar mais rápido"},
+                  "Пливти швидше", "Плыть быстрее", "Nadar mais rápido", "Hızlı Yüz"},
                  PED_SPRINT},
             Line{{"Dive", "Plonger", "Tauchen", "Immergiti", "Bucear", "Пірнути", "Нырнуть",
-                  "Mergulhar"}, PED_FIREWEAPON},
+                  "Mergulhar", "Dal"}, PED_FIREWEAPON},
             Line{{"Surface / Climb Out", "Remonter / Sortir", "Auftauchen / Rausklettern", "Riemergi / Esci",
-                  "Emerger / Salir", "Випливти / Вилізти", "Всплыть / Вылезти", "Emergir / Sair da água"},
+                  "Emerger / Salir", "Випливти / Вилізти", "Всплыть / Вылезти", "Emergir / Sair da água",
+                  "Yüzeye Çık / Sudan Çık"},
                  PED_JUMPING},
         };
         constexpr std::array kSwimActions{
             Line{{"Board a Boat", "Monter en bateau", "Boot besteigen", "Sali in barca", "Subir a un barco",
-                  "Сісти в човен", "Сесть в лодку", "Subir em um barco"},
+                  "Сісти в човен", "Сесть в лодку", "Subir em um barco", "Tekneye Bin"},
                  VEHICLE_ENTER_EXIT},
             Line{kLookBehind, PED_LOOKBEHIND},
             Line{kCamera, CAMERA_CHANGE_VIEW_ALL_SITUATIONS},
         };
         constexpr std::array kSwimBlocks{
             Block{Group::Movement, {"SWIMMING", "NAGE", "SCHWIMMEN", "NUOTO", "NATACIÓN", "ПЛАВАННЯ",
-                                    "ПЛАВАНИЕ", "NATAÇÃO"}, kSwimMovement, 0},
+                                    "ПЛАВАНИЕ", "NATAÇÃO", "YÜZME"}, kSwimMovement, 0},
             Block{Group::Actions, kActionsTitle, kSwimActions, 1},
         };
 
         constexpr std::array kParachuteMovement{
             Line{{"Dive / Speed Up", "Piquer / Accélérer", "Sturzflug / Schneller", "Picchiata / Accelera",
-                  "Picado / Acelerar", "Униз / Швидше", "Вниз / Быстрее", "Mergulho / Mais rápido"},
+                  "Picado / Acelerar", "Униз / Швидше", "Вниз / Быстрее", "Mergulho / Mais rápido", "Dal / Hızlan"},
                  GO_FORWARD},
             Line{{"Slow Down", "Ralentir", "Bremsen", "Rallenta", "Frenar", "Повільніше", "Медленнее",
-                  "Mais devagar"}, GO_BACK},
+                  "Mais devagar", "Yavaşla"}, GO_BACK},
             Line{kLeft, GO_LEFT},
             Line{kRight, GO_RIGHT},
         };
         constexpr std::array kParachuteActions{
             Line{{"Open Parachute", "Ouvrir le parachute", "Fallschirm öffnen", "Apri il paracadute",
-                  "Abrir el paracaídas", "Розкрити парашут", "Раскрыть парашют", "Abrir o paraquedas"},
+                  "Abrir el paracaídas", "Розкрити парашут", "Раскрыть парашют", "Abrir o paraquedas", "Paraşütü Aç"},
                  PED_FIREWEAPON},
             Line{{"Release Parachute", "Larguer le parachute", "Fallschirm abwerfen", "Sgancia il paracadute",
-                  "Soltar el paracaídas", "Відчепити парашут", "Отцепить парашют", "Soltar o paraquedas"},
+                  "Soltar el paracaídas", "Відчепити парашут", "Отцепить парашют", "Soltar o paraquedas",
+                  "Paraşütü Bırak"},
                  VEHICLE_ENTER_EXIT},
             Line{kCamera, CAMERA_CHANGE_VIEW_ALL_SITUATIONS},
         };
@@ -394,25 +424,27 @@ namespace parallax::sa::key_bindings
         };
 
         constexpr std::array kSituations{
-            Situation{{"On Foot", "À pied", "Zu Fuß", "A piedi", "A pie", "Пішки", "Пешком", "A pé"}, kFootBlocks},
+            Situation{{"On Foot", "À pied", "Zu Fuß", "A piedi", "A pie", "Пішки", "Пешком", "A pé",
+                       "Yaya"}, kFootBlocks},
             Situation{{"Aiming", "Visée", "Zielen", "Mira", "Apuntar", "Прицілювання", "Прицеливание",
-                       "Mirando"}, kAimBlocks},
+                       "Mirando", "Nişan Alma"}, kAimBlocks},
             Situation{{"Melee", "Corps à corps", "Nahkampf", "Corpo a corpo", "Cuerpo a cuerpo", "Ближній бій",
-                       "Ближний бой", "Corpo a corpo"}, kMeleeBlocks},
+                       "Ближний бой", "Corpo a corpo", "Yakın Dövüş"}, kMeleeBlocks},
             Situation{{"Land / Water Vehicles", "Véhicules / Bateaux", "Land- / Wasserfahrzeuge", "Veicoli / Barche",
-                       "Vehículos / Barcos", "Машини й човни", "Машины и лодки", "Veículos / Barcos"},
+                       "Vehículos / Barcos", "Машини й човни", "Машины и лодки", "Veículos / Barcos",
+                       "Kara / Deniz Araçları"},
                       kDriveBlocks},
             Situation{{"Special Vehicles", "Véhicules spéciaux", "Spezialfahrzeuge", "Veicoli speciali",
-                       "Vehículos especiales", "Спецтранспорт", "Спецтранспорт", "Veículos especiais"},
+                       "Vehículos especiales", "Спецтранспорт", "Спецтранспорт", "Veículos especiais", "Özel Araçlar"},
                       kMachineBlocks},
             Situation{{"Aircraft", "Aéronefs", "Luftfahrzeuge", "Velivoli", "Aeronaves", "Літаки й вертольоти",
-                       "Самолёты и вертолёты", "Aeronaves"}, kFlyBlocks},
+                       "Самолёты и вертолёты", "Aeronaves", "Hava Araçları"}, kFlyBlocks},
             Situation{{"Bicycle", "Vélo", "Fahrrad", "Bicicletta", "Bicicleta", "Велосипед",
-                       "Велосипед", "Bicicleta"}, kBikeBlocks},
+                       "Велосипед", "Bicicleta", "Bisiklet"}, kBikeBlocks},
             Situation{{"Swimming", "Nage", "Schwimmen", "Nuoto", "Natación", "Плавання", "Плавание",
-                       "Natação"}, kSwimBlocks},
+                       "Natação", "Yüzme"}, kSwimBlocks},
             Situation{{"Parachute", "Parachute", "Fallschirm", "Paracadute", "Paracaídas", "Парашут",
-                       "Парашют", "Paraquedas"}, kParachuteBlocks},
+                       "Парашют", "Paraquedas", "Paraşüt"}, kParachuteBlocks},
         };
 
         // --- What is active at the same time ----------------------------------------------------------
@@ -1063,10 +1095,12 @@ namespace parallax::sa::key_bindings
     {
         static constexpr std::array<Text, kReadyMadeCount + 1> kNames{{
             {"Default", "Par défaut", "Standard", "Predefinito", "Predeterminado", "Стандартна", "Стандартная",
-             "Padrão"},
-            {"Modern", "Moderne", "Modern", "Moderno", "Moderno", "Сучасна", "Современная", "Moderno"},
-            {"Left-Handed", "Gaucher", "Linkshänder", "Mancino", "Zurdo", "Для шульги", "Для левши", "Canhoto"},
-            {"Custom", "Personnalisé", "Eigene", "Personalizzato", "Personalizado", "Власна", "Своя", "Personalizado"},
+             "Padrão", "Varsayılan"},
+            {"Modern", "Moderne", "Modern", "Moderno", "Moderno", "Сучасна", "Современная", "Moderno", "Modern"},
+            {"Left-Handed", "Gaucher", "Linkshänder", "Mancino", "Zurdo", "Для шульги", "Для левши", "Canhoto",
+             "Solak"},
+            {"Custom", "Personnalisé", "Eigene", "Personalizzato", "Personalizado", "Власна", "Своя", "Personalizado",
+             "Özel"},
         }};
         return std::string(Tr(kNames[std::clamp(scheme, 0, kReadyMadeCount)]));
     }

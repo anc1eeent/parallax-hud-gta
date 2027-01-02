@@ -27,7 +27,7 @@ namespace parallax::sa::startup
 
     struct SaveSlot
     {
-        int slot = 0;                   // 1-8
+        int slot = 0;                   // 1-8, or game_start::kAutosaveSlot
         std::optional<save::Info> info; // nothing if the file can't be read
     };
 
@@ -37,11 +37,11 @@ namespace parallax::sa::startup
     // Looks for the saves again: the player may have saved since.
     void Refresh();
 
-    // Moves the save in this slot (1-8) to the Recycle Bin and looks for the saves again. Returns false if
+    // Moves the save in this slot to the Recycle Bin and looks for the saves again. Returns false if
     // Windows refuses.
     bool Delete(int slot);
 
-    // The save slot (1-8) written most recently; nothing if there are no saves.
+    // The slot of the save written most recently, which can be the autosave; nothing if there are no saves.
     std::optional<int> MostRecentSaveSlot();
 
     // What that save says about the moment it was made; nothing if there is no save or it can't be read.

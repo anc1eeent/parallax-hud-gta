@@ -70,8 +70,9 @@ namespace parallax::sa::gamepad_picture
         std::string LabelOf(const Situation& situation, Button button)
         {
             static constexpr Text kLook{"Look Around", "Regarder", "Umsehen", "Guarda intorno", "Mirar", "Огляд", "Обзор",
-                                        "Olhar em volta"};
-            static constexpr Text kPause{"Pause", "Pause", "Pause", "Pausa", "Pausa", "Пауза", "Пауза", "Pausa"};
+                                        "Olhar em volta", "Etrafa Bak"};
+            static constexpr Text kPause{"Pause", "Pause", "Pause", "Pausa", "Pausa", "Пауза", "Пауза", "Pausa",
+                                         "Duraklat"};
             if (button == Button::Start)
             {
                 return std::string(Tr(kPause));
@@ -120,7 +121,7 @@ namespace parallax::sa::gamepad_picture
             {
                 if (std::string label = LabelOf(situation, button); !label.empty())
                 {
-                    entries.push_back({button, localization::Upper(label)});
+                    entries.push_back({button, localization::Capitals(label)});
                 }
             }
 

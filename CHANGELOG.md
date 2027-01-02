@@ -2,6 +2,45 @@
 
 Every released version of ParallaxHUD. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 0.2.5
+
+The game can save itself, the menus speak Turkish, and the icons of More Radar Icons are on the 3D map. Two crashes are repaired too. Most of it was asked for in one long report, [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140).
+
+### Installation
+
+You need GTA San Andreas **1.0 US**. With any other version the mod stays off and says so in `ParallaxHUD.log`.
+
+- **With [Mod Loader](https://github.com/thelink2012/modloader):** unpack the archive into the game folder.
+- **With an ASI loader only:** copy the contents of `modloader/ParallaxHUD` from the archive into the game's `scripts` folder.
+
+**To update,** unpack the archive over the old version. Your keys and settings are kept, and after 0.2.1 or later the 3D map is not made again.
+
+### Added
+
+- **Autosave** in Settings, Game: after missions, or also every 5, 10 or 30 minutes. It is off at first. The game waits until you stand in the street and nothing is going on. The autosave has its own file, `GTASAsf9.b`, and its own row in Load Game, so your eight slots are never touched. ([#147](https://github.com/anc1eeent/parallax-hud-gta/issues/147))
+- **Turkish** in Settings, Language, Menu Language. If a translation has made the game itself Turkish, the mod follows by itself and shows its letters. Corrections are welcome.
+- **Icons of More Radar Icons** and of other scripts that add them with CLEO+: they are on the 3D map and in its index.
+
+### Changed
+
+- **Settings:** Display is called **Game** now and has the autosave, the interface and the gallery. Resolution, Brightness and Widescreen are in **Graphics**.
+
+### Fixed
+
+- Loading another save could crash the game at `0x749B7B` together with mods that draw effects, such as HeatDistortion.
+- Quit Game could end with an error of Windows about memory that "could not be read".
+- With GInput, Start on the gamepad didn't open the pause menu. ([#150](https://github.com/anc1eeent/parallax-hud-gta/issues/150))
+- A crash in CLEO+ while it draws something that a script has attached to a person or an object, and whose model is gone. The mod hides it now and writes a line into `ParallaxHUD.log`. ([#151](https://github.com/anc1eeent/parallax-hud-gta/issues/151))
+- The route on the map went straight across the country from places next to a path over a field that no road leads to. Now it begins at the nearest road that leads on.
+
+### Known issues
+
+- The icons of CLEO+ and the repair of its crash need the version of it from September 2023. With another one they are left out, and `ParallaxHUD.log` says so.
+- In games with very many mods there were crashes whose cause isn't known yet: in the settings with **Q** and **E**, and in Proper Streaming after leaving a building. If you see one, please send `ParallaxHUD.crash.log`: [#140](https://github.com/anc1eeent/parallax-hud-gta/issues/140).
+- The [known issues of 0.2.4](https://github.com/anc1eeent/parallax-hud-gta/releases/tag/v0.2.4) are still open, except for the icons of More Radar Icons.
+
+Thanks to **Zifir** ([sdksahintr-lab](https://github.com/sdksahintr-lab)) for the Turkish translation, for the first versions of the autosave, of the icons and of the repair for CLEO+, and for all the reports and logs. Thanks to [Abhi-nax](https://github.com/Abhi-nax/parallax-hud-gta), whose fork had an autosave and these icons early too.
+
 ## 0.2.4
 
 The whole menu: every page of the pause menu has the look of the mod now, and all of it works with a gamepad.

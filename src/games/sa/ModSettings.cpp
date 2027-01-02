@@ -29,12 +29,16 @@ namespace parallax::sa::mod_settings
             int mapHeight = 0;
             Menus menuLanguage = Menus::LikeGame;
             Buttons buttonIcons = Buttons::Automatic;
+            Autosaves autosave = Autosaves::Off;
         };
 
         // How the file names the languages, in the order of Menus. The first one isn't written.
-        constexpr std::array<std::string_view, 5> kLanguages{"", "en", "uk", "ru", "pt"};
+        constexpr std::array<std::string_view, 6> kLanguages{"", "en", "uk", "ru", "pt", "tr"};
         // The same for the gamepads, in the order of Buttons.
         constexpr std::array<std::string_view, 3> kButtons{"", "xbox", "playstation"};
+
+        // The same for the times of an autosave, in the order of Autosaves.
+        constexpr std::array<std::string_view, 5> kAutosaves{"", "missions", "5 minutes", "10 minutes", "30 minutes"};
 
         std::filesystem::path File()
         {
@@ -77,6 +81,7 @@ namespace parallax::sa::mod_settings
             };
             readName("menuLanguage", kLanguages, settings.menuLanguage);
             readName("buttonIcons", kButtons, settings.buttonIcons);
+            readName("autosave", kAutosaves, settings.autosave);
             if (const auto found = root.find("mapResolution"); found != root.end() && found->is_number_integer())
             {
                 const auto known = std::ranges::find(kMapHeights, found->get<int>());
@@ -100,6 +105,10 @@ namespace parallax::sa::mod_settings
             if (settings.buttonIcons != Buttons::Automatic)
             {
                 root["buttonIcons"] = kButtons[static_cast<std::size_t>(settings.buttonIcons)];
+            }
+            if (settings.autosave != Autosaves::Off)
+            {
+                root["autosave"] = kAutosaves[static_cast<std::size_t>(settings.autosave)];
             }
             if (settings.mapHeight > 0)
             {
@@ -157,6 +166,33 @@ namespace parallax::sa::mod_settings
     void SetButtonIcons(Buttons buttons)
     {
         Change(&Settings::buttonIcons, buttons);
+    }
+
+    Autosaves Autosave()
+    {
+        return Current().autosave;
+    }
+
+    void SetAutosave(Autosaves when)
+    {
+        Change(&Settings::autosave, when);
+    }
+
+    int AutosaveMinutes()
+    {
+        switch (Current().autosave)
+        {
+        case Autosaves::Every5Minutes:
+            return 5;
+        case Autosaves::Every10Minutes:
+            return 10;
+        case Autosaves::Every30Minutes:
+            return 30;
+        case Autosaves::Off:
+        case Autosaves::AfterMissions:
+            break;
+        }
+        return 0;
     }
 
     bool Panorama()

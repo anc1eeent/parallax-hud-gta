@@ -8,12 +8,15 @@
 #include "core/Log.h"
 #include "core/Version.h"
 #include "core/Watch.h"
+#include "games/sa/Autosave.h"
 #include "games/sa/Brief.h"
 #include "games/sa/Brightness.h"
+#include "games/sa/CleoPlusFix.h"
 #include "games/sa/Diagnostics.h"
 #include "games/sa/EffectsFix.h"
 #include "games/sa/Fonts.h"
 #include "games/sa/GameLoop.h"
+#include "games/sa/GameStart.h"
 #include "games/sa/GamepadPicture.h"
 #include "games/sa/Icons.h"
 #include "games/sa/KeyBindings.h"
@@ -71,10 +74,12 @@ namespace
             parallax::sa::game_loop::BeforeFrame("reading the keys and the gamepad", &parallax::sa::menu_keys::Update);
             parallax::sa::brightness::Install();
             parallax::sa::effects_fix::Install();
+            parallax::sa::cleo_plus_fix::Install();
             parallax::sa::fonts::Install();
             parallax::sa::icons::Install();
             parallax::sa::scenes::Install();
             parallax::sa::panorama::Install();
+            parallax::sa::game_start::Install();
             parallax::sa::startup::Install();
             parallax::sa::screen_background::Install();
             parallax::sa::load_screen::Install();
@@ -91,6 +96,7 @@ namespace
             parallax::sa::brief::Install();
             parallax::sa::page_fade::Install();
             parallax::sa::pause_menu::Install();
+            parallax::sa::autosave::Install();
 #if defined(DEBUG)
             parallax::sa::render_test::Install();
             parallax::sa::scene_tools::Install();

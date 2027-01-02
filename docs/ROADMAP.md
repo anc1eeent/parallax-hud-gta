@@ -154,6 +154,10 @@ Nothing of the stock menu is left: every page has the look of the mod, and all o
 | [#137][137] | Test with real gamepads |
 | [#138][138] | Release v0.2.4 ✓ |
 
+**After the release**
+
+- v0.2.5: an autosave, Turkish, and the icons of CLEO+ on the 3D map
+
 ---
 
 ## Later versions

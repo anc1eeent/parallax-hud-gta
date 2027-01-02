@@ -11,7 +11,7 @@ namespace parallax::sa::mod_settings
     // All of them in one line, for the log.
     std::string Describe();
 
-    // The language of the mod's own texts. The game's own setting doesn't know the last three.
+    // The language of the mod's own texts. The game's own setting doesn't know the last four.
     enum class Menus
     {
         LikeGame,
@@ -19,6 +19,7 @@ namespace parallax::sa::mod_settings
         Ukrainian,
         Russian,
         Portuguese,
+        Turkish,
     };
     Menus MenuLanguage();
     void SetMenuLanguage(Menus language);
@@ -32,6 +33,20 @@ namespace parallax::sa::mod_settings
     };
     Buttons ButtonIcons();
     void SetButtonIcons(Buttons buttons);
+
+    // When the game is saved by itself.
+    enum class Autosaves
+    {
+        Off,
+        AfterMissions,
+        // After missions, and when so much time has passed since the last one.
+        Every5Minutes,
+        Every10Minutes,
+        Every30Minutes,
+    };
+    Autosaves Autosave();
+    void SetAutosave(Autosaves when);
+    int AutosaveMinutes(); // 0 without a time
 
     // Behind the start menu is a living town. Otherwise it has a plain background, and the game doesn't load a town for it.
     bool Panorama();
