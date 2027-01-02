@@ -49,4 +49,5 @@ namespace parallax::sa::game_info
 
     // "$64,020"
     std::string Money();
+    std::string Dollars(long long amount);
 }

@@ -15,6 +15,11 @@
 
 #pragma once
 
+namespace parallax::map
+{
+    struct Scene;
+}
+
 namespace parallax::sa::map_screen
 {
     // Registers the event handlers. Call once, after the game version check.
@@ -39,6 +44,10 @@ namespace parallax::sa::map_screen
     // The key or button for "back" was pressed. Returns true if the map has used it itself, to leave a list of its
     // index. Otherwise it is the menu's turn to close the map.
     bool GoBack();
+
+    // The scene of the map, which the small map on the HUD shows too: there is only one in memory. Reads it if that hasn't
+    // happened yet, which takes a moment. Null as long as its file isn't ready, or if it can't be used.
+    const map::Scene* SharedScene();
 
     // Call both once per frame while the map is open, but not the first one when "back" was pressed.
     void HandleInput();

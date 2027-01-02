@@ -1,7 +1,7 @@
 // The marks that the game has on its radar and on its stock map, and those that scripts add with CLEO+, for the 3D map.
 //
 // The world stands still while the map is open, so they are read once, when it opens. They follow the rules
-// of the stock map: what that one hides is hidden here too.
+// of the stock map: what that one hides is hidden here too. The small map on the HUD reads them in every frame.
 
 #pragma once
 
@@ -48,9 +48,13 @@ namespace parallax::sa::blips
         {
             return size < 1.0f;
         }
+        bool nearOnly = false; // the radar shows it only while the player is near
     };
 
     // Everything that the stock map would show now, except the player and the waypoint. The most important marks
     // come first.
     std::vector<Blip> Read();
+
+    // The same for the radar, by its own rules. Nobody reads a name there, so the marks have none.
+    std::vector<Blip> ReadForRadar();
 }

@@ -11,6 +11,7 @@
 
 #include "core/map/Outline.h"
 #include "core/render/Color.h"
+#include "games/sa/map/MapRoute.h"
 
 namespace parallax::sa
 {
@@ -26,9 +27,6 @@ namespace parallax::sa
         // The gangs' own colors, a little lighter than on the radar: 0xAARRGGBB.
         constexpr std::array<std::uint32_t, 3> kGangColors{0xE0B45AD6, 0xE04CB04A, 0xE0E9BE34};
         constexpr std::uint32_t kAttackColor = 0xFFE5342F;
-        // The color of the waypoint's pin, on a dark line that sets it off from white roads.
-        constexpr std::uint32_t kRouteColor = 0xFF27DCC0;
-        constexpr std::uint32_t kRouteShade = 0xB0123A3C;
 
         // Lays a color over a pixel whose color is multiplied by its opacity.
         std::uint32_t Blend(std::uint32_t below, render::Color color, float opacity)
@@ -221,12 +219,7 @@ namespace parallax::sa
         {
             return;
         }
-        route_.clear();
-        if (!points.empty())
-        {
-            route_.push_back({points, false, kRouteShade, 8.0f, 0.0f});
-            route_.push_back({std::move(points), false, kRouteColor, 5.0f, 0.0f});
-        }
+        route_ = LinesOf(std::move(points));
         CollectLines();
     }
 

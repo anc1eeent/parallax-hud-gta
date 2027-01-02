@@ -107,12 +107,16 @@ namespace parallax::sa::game_info
     std::string Money()
     {
         // The amount on the game's HUD counts up to this one and may lag behind.
-        const long long money = CWorld::Players[CWorld::PlayerInFocus].m_nMoney;
-        std::string digits = std::to_string(std::llabs(money));
+        return Dollars(CWorld::Players[CWorld::PlayerInFocus].m_nMoney);
+    }
+
+    std::string Dollars(long long amount)
+    {
+        std::string digits = std::to_string(std::llabs(amount));
         for (int place = static_cast<int>(digits.size()) - 3; place > 0; place -= 3)
         {
             digits.insert(static_cast<std::size_t>(place), ",");
         }
-        return (money < 0 ? "-$" : "$") + digits;
+        return (amount < 0 ? "-$" : "$") + digits;
     }
 }

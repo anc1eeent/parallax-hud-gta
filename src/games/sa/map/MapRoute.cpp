@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <utility>
 
 #include "core/map/Outline.h"
 #include "core/map/Roads.h"
@@ -74,7 +76,7 @@ namespace parallax::sa
         const Vector goal{x, y, ground.At(x, y)};
         const float direct = Distance(player, goal);
 
-        Way way{{player}, 0.0f};
+        Way way{{player}, 0.0f, {}};
         if (const std::optional<map::Route> route = scene.roads.FindRoute(player, goal))
         {
             const float toRoad = Distance(player, route->points.front());
@@ -86,9 +88,23 @@ namespace parallax::sa
                 const std::vector<Vector> line = RoundCorners(route->points);
                 way.points.insert(way.points.end(), line.begin() + 1, line.end());
                 way.length += route->length;
+                way.junctions = route->junctions;
             }
         }
         GoStraight(way, goal, ground);
         return way;
+    }
+
+    std::vector<map::Line> LinesOf(std::vector<Vector> points)
+    {
+        constexpr std::uint32_t kColor = 0xFF27DCC0;
+        constexpr std::uint32_t kShade = 0xB0123A3C;
+        std::vector<map::Line> lines;
+        if (!points.empty())
+        {
+            lines.push_back({points, false, kShade, 8.0f, 0.0f});
+            lines.push_back({std::move(points), false, kColor, 5.0f, 0.0f});
+        }
+        return lines;
     }
 }

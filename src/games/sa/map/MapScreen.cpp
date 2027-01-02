@@ -581,6 +581,14 @@ namespace parallax::sa::map_screen
         return state.scene && state.scene->isFlat;
     }
 
+    const map::Scene* SharedScene()
+    {
+        // Not the flat one: it knows no roads, and the 3D map takes its place later.
+        const State& state = Current();
+        const bool ready = (state.scene && !state.scene->isFlat) || (!state.failed && map_baking::SceneFile());
+        return ready && HasScene() && !state.scene->isFlat ? &*state.scene : nullptr;
+    }
+
     bool TakesAllKeys()
     {
 #if defined(DEBUG)

@@ -247,13 +247,16 @@ namespace parallax::sa::blips
                    CTheZones::GetCurrentZoneLockedOrUnlocked(place.x, place.y);
         }
 
-        void Describe(const Kind& kind, int sprite, Blip& blip)
+        void Describe(const Kind& kind, int sprite, bool withName, Blip& blip)
         {
             blip.sprite = sprite;
             blip.section = kind.section;
             blip.shape = kind.shape;
             blip.color = Color::FromHex(kind.color);
-            blip.name = LegendText(kind.name);
+            if (withName)
+            {
+                blip.name = LegendText(kind.name);
+            }
         }
 
         // "radar_gas_station" becomes "Gas Station": better than no name for a picture that nobody here knows.
@@ -327,7 +330,7 @@ namespace parallax::sa::blips
             blip.name = NameFromFile(mark.textureName);
         }
 
-        void AddCleoMarks(std::vector<Blip>& blips)
+        void AddCleoMarks(std::vector<Blip>& blips, bool withNames)
         {
             for (const cleo_blips::Mark& mark : cleo_blips::Read())
             {
@@ -342,69 +345,81 @@ namespace parallax::sa::blips
                 blip.x = place.x;
                 blip.y = place.y;
                 blip.z = place.z;
+                blip.nearOnly = mark.shortRange;
                 if (mark.texture)
                 {
                     DescribePicture(mark, blip);
                 }
                 else
                 {
-                    Describe(kKinds[mark.sprite], mark.sprite, blip);
+                    Describe(kKinds[mark.sprite], mark.sprite, withNames, blip);
                 }
             }
+        }
+
+        std::vector<Blip> ReadAll(bool withNames)
+        {
+            std::vector<Blip> blips;
+            for (unsigned int i = 0; i < MAX_RADAR_TRACES; ++i)
+            {
+                const tRadarTrace& trace = CRadar::ms_RadarTrace[i];
+                if (!IsShown(trace))
+                {
+                    continue;
+                }
+                std::optional<CVector> place = PlaceOfTarget(trace);
+                if (!place || !IsDiscovered(trace.m_bShortRange, *place))
+                {
+                    continue;
+                }
+                if (trace.m_pEntryExit)
+                {
+                    trace.m_pEntryExit->GetPositionRelativeToOutsideWorld(*place);
+                }
+
+                Blip& blip = blips.emplace_back();
+                blip.x = place->x;
+                blip.y = place->y;
+                blip.z = place->z;
+                blip.nearOnly = trace.m_bShortRange;
+                const Kind& kind = kKinds[trace.m_nRadarSprite];
+                if (kind.name != 0)
+                {
+                    Describe(kind, trace.m_nRadarSprite, withNames, blip);
+                }
+                else
+                {
+                    blip.shape = Shape::Diamond;
+                    blip.color = MarkColor(trace);
+                    if (withNames)
+                    {
+                        blip.name = LegendText(NameOfColoredMark(trace));
+                    }
+                    if (multiplayer::IsActive())
+                    {
+                        DescribeOnline(trace, blip);
+                    }
+                }
+            }
+            AddCleoMarks(blips, withNames);
+            // What a mission wants comes before everything else, and the small marks come last.
+            std::ranges::stable_sort(blips, {}, [](const Blip& blip)
+                                     {
+                                         const bool colorOnly = blip.sprite == 0 && !blip.picture;
+                                         return std::tuple(blip.IsSmall(), !colorOnly, blip.section);
+                                     });
+            return blips;
         }
     }
 
     std::vector<Blip> Read()
     {
-        std::vector<Blip> blips;
-        if (CTheScripts::HideAllFrontEndMapBlips || CTheScripts::bPlayerIsOffTheMap)
-        {
-            return blips;
-        }
-        for (unsigned int i = 0; i < MAX_RADAR_TRACES; ++i)
-        {
-            const tRadarTrace& trace = CRadar::ms_RadarTrace[i];
-            if (!IsShown(trace))
-            {
-                continue;
-            }
-            std::optional<CVector> place = PlaceOfTarget(trace);
-            if (!place || !IsDiscovered(trace.m_bShortRange, *place))
-            {
-                continue;
-            }
-            if (trace.m_pEntryExit)
-            {
-                trace.m_pEntryExit->GetPositionRelativeToOutsideWorld(*place);
-            }
+        const bool hidden = CTheScripts::HideAllFrontEndMapBlips || CTheScripts::bPlayerIsOffTheMap;
+        return hidden ? std::vector<Blip>() : ReadAll(true);
+    }
 
-            Blip& blip = blips.emplace_back();
-            blip.x = place->x;
-            blip.y = place->y;
-            blip.z = place->z;
-            const Kind& kind = kKinds[trace.m_nRadarSprite];
-            if (kind.name != 0)
-            {
-                Describe(kind, trace.m_nRadarSprite, blip);
-            }
-            else
-            {
-                blip.shape = Shape::Diamond;
-                blip.color = MarkColor(trace);
-                blip.name = LegendText(NameOfColoredMark(trace));
-                if (multiplayer::IsActive())
-                {
-                    DescribeOnline(trace, blip);
-                }
-            }
-        }
-        AddCleoMarks(blips);
-        // What a mission wants comes before everything else, and the small marks come last.
-        std::ranges::stable_sort(blips, {}, [](const Blip& blip)
-                                 {
-                                     const bool colorOnly = blip.sprite == 0 && !blip.picture;
-                                     return std::tuple(blip.IsSmall(), !colorOnly, blip.section);
-                                 });
-        return blips;
+    std::vector<Blip> ReadForRadar()
+    {
+        return ReadAll(false);
     }
 }

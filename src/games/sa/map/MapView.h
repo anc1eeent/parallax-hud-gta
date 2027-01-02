@@ -71,6 +71,10 @@ namespace parallax::sa::map_screen
     render::Vec2 WaypointCenter(render::Vec2 waypoint);
     bool IsOnPlayer(render::Vec2 cursor, render::Vec2 player);
 
+    // The arrow of the player and the pin of the waypoint, also for the small map, where they are smaller.
+    void DrawPlayer(render::Painter& painter, const PlayerMark& mark, float size = 1.0f);
+    void DrawWaypoint(render::Painter& painter, render::Vec2 place, float size = 1.0f);
+
     // From the back to the front: the player and the waypoint, the texts around the map, and what the player points
     // with. The marks of the game go before the first one, the index between the last two.
     void DrawPlaces(render::Painter& painter, const View& view);

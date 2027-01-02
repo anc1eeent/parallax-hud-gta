@@ -30,7 +30,7 @@ namespace parallax::sa::map_screen
         constexpr Color kWhite = render::colors::kWhite;
         constexpr Color kDark = widgets::kInk;
         constexpr Color kPlaceFill = Color::FromHex(0x2C6636);
-        constexpr Color kWaypoint = Color::FromHex(0x2FE3C6); // as the route: see MapOverlay.cpp
+        constexpr Color kWaypoint = Color::FromHex(0x2FE3C6); // as the route: see MapRoute.cpp
 
         // Layout in virtual units (1920x1080 reference), after GTA 6's proportions.
         constexpr float kSideMargin = 52.0f;
@@ -264,30 +264,30 @@ namespace parallax::sa::map_screen
             painter.FillPolygon(outline, color);
         }
 
-        void DrawWaypoint(Painter& painter, Vec2 place)
-        {
-            const Vec2 center{place.x, place.y - kPinHeight};
-            FillPin(painter, center, kPinRadius + 2.0f, kPinHeight + 3.4f, kDark);
-            FillPin(painter, center, kPinRadius, kPinHeight, kWaypoint);
-            FillDisk(painter, center, 5.4f, kDark);
-        }
-
         // A point given for a shape that looks to the top, turned and moved to its place.
-        Vec2 Turned(Vec2 point, const PlayerMark& mark)
+        Vec2 Turned(Vec2 point, const PlayerMark& mark, float size)
         {
-            const float sine = std::sin(mark.angle);
-            const float cosine = std::cos(mark.angle);
+            const float sine = std::sin(mark.angle) * size;
+            const float cosine = std::cos(mark.angle) * size;
             return {mark.position.x + point.x * cosine - point.y * sine, mark.position.y + point.x * sine + point.y * cosine};
         }
+    }
 
-        void DrawPlayer(Painter& painter, const PlayerMark& mark)
-        {
-            FillDisk(painter, mark.position, kPlayerRadius + 2.0f, kWhite);
-            FillDisk(painter, mark.position, kPlayerRadius, kDark);
-            const std::array<Vec2, 4> arrow{Turned({0.0f, -11.0f}, mark), Turned({8.5f, 9.0f}, mark), Turned({0.0f, 4.5f}, mark),
-                                            Turned({-8.5f, 9.0f}, mark)};
-            painter.FillPolygon(arrow, kWhite);
-        }
+    void DrawPlayer(Painter& painter, const PlayerMark& mark, float size)
+    {
+        FillDisk(painter, mark.position, (kPlayerRadius + 2.0f) * size, kWhite);
+        FillDisk(painter, mark.position, kPlayerRadius * size, kDark);
+        const std::array<Vec2, 4> arrow{Turned({0.0f, -11.0f}, mark, size), Turned({8.5f, 9.0f}, mark, size),
+                                        Turned({0.0f, 4.5f}, mark, size), Turned({-8.5f, 9.0f}, mark, size)};
+        painter.FillPolygon(arrow, kWhite);
+    }
+
+    void DrawWaypoint(Painter& painter, Vec2 place, float size)
+    {
+        const Vec2 center{place.x, place.y - kPinHeight * size};
+        FillPin(painter, center, (kPinRadius + 2.0f) * size, (kPinHeight + 3.4f) * size, kDark);
+        FillPin(painter, center, kPinRadius * size, kPinHeight * size, kWaypoint);
+        FillDisk(painter, center, 5.4f * size, kDark);
     }
 
     bool IsOnWaypoint(Vec2 cursor, Vec2 waypoint)
