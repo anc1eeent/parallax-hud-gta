@@ -156,6 +156,14 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
     </ClCompile>
+    <ClCompile Include="..\..\core\map\Follow.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
+    <ClCompile Include="..\..\core\map\Guide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles />
+    </ClCompile>
     <ClCompile Include="..\..\core\map\Outline.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles />
@@ -268,6 +276,11 @@
     <ClCompile Include="Multiplayer.cpp" />
     <ClCompile Include="GameSettings.cpp" />
     <ClCompile Include="Hooks.cpp" />
+    <ClCompile Include="hud\Hud.cpp" />
+    <ClCompile Include="hud\HudMeter.cpp" />
+    <ClCompile Include="hud\HudValues.cpp" />
+    <ClCompile Include="hud\HudView.cpp" />
+    <ClCompile Include="hud\Minimap.cpp" />
     <ClCompile Include="Icons.cpp" />
     <ClCompile Include="Loading.cpp" />
     <ClCompile Include="LoadingView.cpp" />
@@ -329,6 +342,8 @@
     <ClInclude Include="..\..\core\Log.h" />
     <ClInclude Include="..\..\core\map\Camera.h" />
     <ClInclude Include="..\..\core\map\FlatPicture.h" />
+    <ClInclude Include="..\..\core\map\Follow.h" />
+    <ClInclude Include="..\..\core\map\Guide.h" />
     <ClInclude Include="..\..\core\map\HeightGrid.h" />
     <ClInclude Include="..\..\core\map\Outline.h" />
     <ClInclude Include="..\..\core\map\Overlay.h" />
@@ -339,6 +354,7 @@
     <ClInclude Include="..\..\core\Memory.h" />
     <ClInclude Include="..\..\core\ModLoaderSettings.h" />
     <ClInclude Include="..\..\core\Module.h" />
+    <ClInclude Include="..\..\core\Presence.h" />
     <ClInclude Include="..\..\core\render\Canvas.h" />
     <ClInclude Include="..\..\core\render\Color.h" />
     <ClInclude Include="..\..\core\render\CrossFade.h" />
@@ -382,6 +398,11 @@
     <ClInclude Include="Multiplayer.h" />
     <ClInclude Include="GameSettings.h" />
     <ClInclude Include="Hooks.h" />
+    <ClInclude Include="hud\Hud.h" />
+    <ClInclude Include="hud\HudMeter.h" />
+    <ClInclude Include="hud\HudValues.h" />
+    <ClInclude Include="hud\HudView.h" />
+    <ClInclude Include="hud\Minimap.h" />
     <ClInclude Include="Icons.h" />
     <ClInclude Include="Loading.h" />
     <ClInclude Include="LoadingView.h" />

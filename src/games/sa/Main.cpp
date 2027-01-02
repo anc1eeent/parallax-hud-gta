@@ -35,6 +35,7 @@
 #include "games/sa/SettingsScreen.h"
 #include "games/sa/StartScreen.h"
 #include "games/sa/StartupLoad.h"
+#include "games/sa/hud/Hud.h"
 #include "games/sa/map/MapBaking.h"
 #include "games/sa/map/MapScreen.h"
 #include "games/sa/map/ServerZones.h"
@@ -95,6 +96,7 @@ namespace
             parallax::sa::server_zones::Install();
             parallax::sa::brief::Install();
             parallax::sa::page_fade::Install();
+            parallax::sa::hud::Install();
             parallax::sa::pause_menu::Install();
             parallax::sa::autosave::Install();
 #if defined(DEBUG)
