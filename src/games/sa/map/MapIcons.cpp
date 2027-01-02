@@ -33,7 +33,7 @@ namespace parallax::sa::map_icons
         constexpr int kFileScale = 4; // pixels for one unit of the canvas
         constexpr int kSignSide = 24;
         constexpr int kSignsInRow = 10;
-        constexpr int kSignRows = 8;
+        constexpr int kSignRows = 11; // the last rows hold the signs of More Radar Icons
         constexpr int kSignCount = kSignsInRow * kSignRows;
         constexpr int kShapeWidth = 40;
         constexpr int kShapeHeight = 44;

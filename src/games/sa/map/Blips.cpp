@@ -282,7 +282,9 @@ namespace parallax::sa::blips
             return name.empty() ? LegendText(56) : name;
         }
 
-        // A mark with a picture of its own.
+        // A mark with a picture of its own. The pictures of More Radar Icons become signs of the map, drawn like the
+        // others: a dark sign on a colored shape, in the section that the stock map would give such a place. Any other
+        // picture of a script stays a picture.
         void DescribePicture(const cleo_blips::Mark& mark, Blip& blip)
         {
             using localization::Same;
@@ -295,32 +297,61 @@ namespace parallax::sa::blips
                 std::uint32_t color;
                 Text name;
             };
-            // The pictures of More Radar Icons.
+            // The pictures of More Radar Icons, in alphabetical order: the sign of each is kMoreRadarSigns plus its place
+            // here, and its glyph is the same place in tools/art/more_radar_glyphs.png.
             static constexpr std::array kKnown{
-                Known{"radar_store", Section::Food, Shape::Square, kPaleBlue, Same("24/7", "24/7", "24/7", "24/7", "24/7 Market")},
-                Known{"radar_donuts", Section::Food, Shape::Square, kPaleBlue,
-                      {"Donuts", "Donuts", "Donuts", "Ciambelle", "Rosquillas", "Пончики", "Пончики", "Rosquinhas",
-                       "Donut Dükkanı"}},
-                Known{"radar_train", Section::Vehicles, Shape::Square, kPeach,
-                      {"Train Station", "Gare", "Bahnhof", "Stazione", "Estación de tren", "Вокзал", "Вокзал",
-                       "Estação de trem", "Tren İstasyonu"}},
-                Known{"radar_intrack", Section::Activities, Shape::Crest, kPeriwinkle,
-                      Same("Inside Track", "Inside Track", "Inside Track", "Inside Track", "At Yarışı")},
+                Known{"radar_bank", Section::Services, Shape::Square, kWhite, Same("Bank")},
+                Known{"radar_baseball", Section::Activities, Shape::Crest, kPeriwinkle, Same("Baseball")},
+                Known{"radar_basketball", Section::Activities, Shape::Crest, kPeriwinkle, Same("Basketball Courts")},
+                Known{"radar_bigear", Section::Services, Shape::Square, kWhite, Same("The Big Ear")},
+                Known{"radar_building", Section::Services, Shape::Square, kWhite, Same("Office Building")},
+                Known{"radar_burglary", Section::Activities, Shape::Crest, kPeriwinkle, Same("Burglary")},
+                Known{"radar_campus", Section::Activities, Shape::Crest, kPeriwinkle, Same("Campus")},
+                Known{"radar_carbomb", Section::Vehicles, Shape::Square, kPeach, Same("Car Bomb Shop")},
                 Known{"radar_casino", Section::Activities, Shape::Crest, kPeriwinkle,
                       {"Casino", "Casino", "Casino", "Casinò", "Casino", "Казино", "Казино", "Cassino", "Kumarhane"}},
+                Known{"radar_cemetery", Section::Services, Shape::Square, kWhite, Same("Cemetery")},
+                Known{"radar_church", Section::Services, Shape::Square, kWhite, Same("Church")},
+                Known{"radar_crane", Section::Activities, Shape::Crest, kPeriwinkle, Same("Construction Site")},
+                Known{"radar_cycling", Section::Activities, Shape::Crest, kPeriwinkle, Same("Cycle Race")},
                 Known{"radar_datenude", Section::Activities, Shape::Crest, kPeriwinkle,
                       {"Strip Club", "Club de strip-tease", "Stripclub", "Strip club", "Club de striptease",
                        "Стриптиз-клуб", "Стриптиз-клуб", "Clube de strip-tease", "Striptiz Kulübü"}},
+                Known{"radar_donuts", Section::Food, Shape::Square, kPaleBlue,
+                      {"Donuts", "Donuts", "Donuts", "Ciambelle", "Rosquillas", "Пончики", "Пончики", "Rosquinhas",
+                       "Donut Dükkanı"}},
+                Known{"radar_factory", Section::Services, Shape::Square, kWhite, Same("Factory")},
+                Known{"radar_ferriswheel", Section::Activities, Shape::Crest, kPeriwinkle, Same("Ferris Wheel")},
+                Known{"radar_film", Section::Activities, Shape::Crest, kPeriwinkle, Same("Movie Studios")},
+                Known{"radar_golf", Section::Activities, Shape::Crest, kPeriwinkle, Same("Golf")},
+                Known{"radar_intrack", Section::Activities, Shape::Crest, kPeriwinkle,
+                      Same("Inside Track", "Inside Track", "Inside Track", "Inside Track", "At Yarışı")},
+                Known{"radar_junkyard", Section::Vehicles, Shape::Square, kPeach, Same("Junkyard")},
+                Known{"radar_military", Section::Services, Shape::Square, kWhite, Same("Military Area")},
+                Known{"radar_motel", Section::Services, Shape::Square, kWhite, Same("Motel")},
+                Known{"radar_plandept", Section::Services, Shape::Square, kWhite, Same("Planning Department")},
+                Known{"radar_redneck", Section::Services, Shape::Square, kWhite, Same("Redneck")},
+                Known{"radar_sexshop", Section::Style, Shape::Square, kPink, Same("Sex Shop")},
+                Known{"radar_store", Section::Food, Shape::Square, kPaleBlue,
+                      Same("24/7", "24/7", "24/7", "24/7", "24/7 Market")},
+                Known{"radar_studio", Section::Activities, Shape::Crest, kPeriwinkle, Same("Recording Studio")},
+                Known{"radar_tennis", Section::Activities, Shape::Crest, kPeriwinkle, Same("Tennis Courts")},
+                Known{"radar_train", Section::Vehicles, Shape::Square, kPeach,
+                      {"Train Station", "Gare", "Bahnhof", "Stazione", "Estación de tren", "Вокзал", "Вокзал",
+                       "Estação de trem", "Tren İstasyonu"}},
+                Known{"radar_triathlon", Section::Activities, Shape::Crest, kPeriwinkle, Same("Triathlon")},
             };
-            blip.picture = mark.texture;
+            static_assert(static_cast<int>(kKnown.size()) == map_icons::kMoreRadarSignCount);
             if (const auto known = std::ranges::find(kKnown, mark.textureName, &Known::file); known != kKnown.end())
             {
+                blip.sprite = map_icons::kMoreRadarSigns + static_cast<int>(known - kKnown.begin());
                 blip.section = known->section;
                 blip.shape = known->shape;
                 blip.color = Color::FromHex(known->color);
                 blip.name = localization::Tr(known->name);
                 return;
             }
+            blip.picture = mark.texture;
             blip.section = Section::Services;
             blip.shape = Shape::Square;
             blip.color = render::Mix(mark.color, render::colors::kWhite, 0.25f);

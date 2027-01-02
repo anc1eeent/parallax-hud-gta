@@ -4,7 +4,8 @@ One picture for all of them lets the mod draw every icon on the map with a singl
 
 - Signs, 10 in a row, white on a transparent background; the mod tints them. The first 64 have the numbers of
   the game's own radar sprites, so the sign of a blip is found by its sprite. The signs after them belong to
-  the index at the left of the map.
+  the index at the left of the map. From 70 on come the 31 signs of More Radar Icons, copied from
+  tools/art/more_radar_glyphs.png, in the order of Blips.cpp.
 - Shapes, in a row below the signs: what a sign lies on, and marks without a sign. White with a black
   outline, so a tint colors the inside only.
 
@@ -38,7 +39,10 @@ FONT = ROOT / "assets" / "fonts" / "SairaExtraCondensed" / "SairaExtraCondensed-
 SCALE = 4
 SIGN = 24  # a sign is laid out on a 24x24 grid
 SIGNS_IN_ROW = 10
-SIGN_ROWS = 8
+SIGN_ROWS = 11  # the rows of signs; the shapes come below them
+MORE_RADAR_FIRST = 70  # kMoreRadarSigns in MapIcons.h
+MORE_RADAR_COUNT = 31  # kMoreRadarSignCount in MapIcons.h
+MORE_RADAR_GLYPHS = ROOT / "tools" / "art" / "more_radar_glyphs.png"  # 96 px cells, 10 to a row
 SHAPE_WIDTH, SHAPE_HEIGHT = 40, 44
 
 
@@ -884,6 +888,15 @@ def main():
     # Transparent pixels are white too: the edges of a sign blend with the pixels around them.
     white = Image.new("L", size, 255)
     picture = Image.merge("RGBA", (white, white, white, straight(surface).split()[3]))
+
+    # The signs of More Radar Icons: their glyphs are white too, and go where Blips.cpp expects them.
+    glyphs = Image.open(MORE_RADAR_GLYPHS).convert("RGBA")
+    cell = SIGN * SCALE
+    for index in range(MORE_RADAR_COUNT):
+        x, y = index % SIGNS_IN_ROW * cell, index // SIGNS_IN_ROW * cell
+        number = MORE_RADAR_FIRST + index
+        target = (number % SIGNS_IN_ROW * cell, number // SIGNS_IN_ROW * cell)
+        picture.paste(glyphs.crop((x, y, x + cell, y + cell)), target)
 
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, *size)
     for number, draw in enumerate(SHAPES):
