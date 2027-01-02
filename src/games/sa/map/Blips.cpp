@@ -10,10 +10,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <tuple>
 
@@ -282,6 +284,28 @@ namespace parallax::sa::blips
             return name.empty() ? LegendText(56) : name;
         }
 
+        // "radar_Bank.tga" and "bank" both become "bank".
+        std::string PictureKey(std::string_view file)
+        {
+            std::string key;
+            for (const char letter : file)
+            {
+                if (letter == '.')
+                {
+                    break;
+                }
+                if (std::isalnum(static_cast<unsigned char>(letter)))
+                {
+                    key += static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+                }
+            }
+            if (key.starts_with("radar"))
+            {
+                key.erase(0, 5);
+            }
+            return key;
+        }
+
         // A mark with a picture of its own. The pictures of More Radar Icons become signs of the map, drawn like the
         // others: a dark sign on a colored shape, in the section that the stock map would give such a place. Any other
         // picture of a script stays a picture.
@@ -342,7 +366,11 @@ namespace parallax::sa::blips
                 Known{"radar_triathlon", Section::Activities, Shape::Crest, kPeriwinkle, Same("Triathlon")},
             };
             static_assert(static_cast<int>(kKnown.size()) == map_icons::kMoreRadarSignCount);
-            if (const auto known = std::ranges::find(kKnown, mark.textureName, &Known::file); known != kKnown.end())
+            // The game may report the name with other capitals, an extension or the prefix: compare the letters only.
+            const std::string wanted = PictureKey(mark.textureName);
+            const auto known = std::ranges::find_if(kKnown, [&](const Known& entry)
+                                                    { return PictureKey(entry.file) == wanted; });
+            if (known != kKnown.end())
             {
                 blip.sprite = map_icons::kMoreRadarSigns + static_cast<int>(known - kKnown.begin());
                 blip.section = known->section;
